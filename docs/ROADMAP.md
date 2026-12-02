@@ -17,8 +17,8 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 | M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso in `integrazione/M1`, non chiusa: mancano P0.4, P0.8, P0.14 e la prova su dispositivo) |
 | M1 | Profilo e posizione | M0 | Completata in `integrazione/M1`, in attesa di merge; resta la prova su dispositivo |
 | M2 | Papà vicini | M1 | Completata in `integrazione/M2`, in attesa di merge (specifica: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
-| M3 | Contatti e sicurezza tra utenti | M2 | Da fare |
-| M4 | Chat 1:1 | M3 | Da fare |
+| M3 | Contatti e sicurezza tra utenti | M2 | In corso in `integrazione/M3-M4`, ciclo unico con M4 (specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md); passi P3.1–P3.6) |
+| M4 | Chat 1:1 | M3 | In corso in `integrazione/M3-M4`, ciclo unico con M3 (specifica [chat.md](specifiche/chat.md); passi P4.1–P4.6) |
 | M5 | Eventi e chat dell'evento | M1 (eventi), M4 (chat evento) | Da fare |
 | M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare |
 | M7 | Rifinitura e beta chiusa (fine MVP) | M0–M6 | Da fare |
@@ -159,13 +159,19 @@ emulatori. Restano la prova su dispositivo (P2.5-R1). Esito dettagliato in
 essere bloccato e segnalato.
 
 **Funzionalità incluse**
+Specifiche: [contatti.md](specifiche/contatti.md) (CC1–CC17, RC1–RC22) e
+[sicurezza.md](specifiche/sicurezza.md) (CS1–CS15, RB1–RB9, RG1–RG10).
+
 - Richiesta di contatto con breve saluto; accetta / rifiuta; elenco richieste e contatti;
   rimozione di un contatto
 - Blocca utente: chi è bloccato e chi blocca non si vedono più in elenco, profili, richieste
   (e, nelle milestone successive, chat ed eventi)
 - Segnala utente con motivo (collezione delle segnalazioni, letta solo dalla console)
 - Modello di blocco e segnalazione riusabile da chat ed eventi
-- Affidabilità: esito delle segnalazioni deciso da Bruno, ricalcolo del livello con la prima Cloud Function (richiede Blaze, anticipato da M6; da confermare), "Chiedi un controllo"
+- ~~Affidabilità: esito delle segnalazioni, ricalcolo con Cloud Function, "Chiedi un controllo"~~:
+  **rinviata** all'attivazione di Blaze (sicurezza.md §12; DECISIONI, in vece di Bruno)
+- Limite di 20 richieste al giorno, attese di 24 ore / 30 giorni dopo una chiusura, avviso al
+  proprietario di un profilo sospeso
 
 **Milestone completata quando**
 1. Una richiesta può essere inviata una sola volta alla stessa persona finché è in attesa.
@@ -178,6 +184,11 @@ essere bloccato e segnalato.
 
 **Dipendenze:** M2.
 
+**Stato (2026-12-02):** in corso in `integrazione/M3-M4` (creato da `integrazione/M2`), in un
+unico ciclo con M4 su richiesta di Bruno ("una chat tra utenti"). Specifiche scritte (P3.1);
+passi e modelli in [consegne/M3-M4-contatti-chat.md](consegne/M3-M4-contatti-chat.md).
+Prossimo passo: backend dello sviluppatore (P3.2 + P4.2).
+
 ---
 
 ## M4 — Chat 1:1
@@ -185,6 +196,9 @@ essere bloccato e segnalato.
 **Obiettivo:** i contatti si scrivono in tempo reale.
 
 **Funzionalità incluse**
+Specifica: [chat.md](specifiche/chat.md) (CM1–CM18, RM1–RM17). Senza Cloud Functions (piano
+Spark): ultimo messaggio e non letti aggiornati nel batch di invio, garantiti dalle regole.
+
 - Chat di solo testo tra contatti accettati, in tempo reale, con paginazione
 - Elenco conversazioni ordinate per ultimo messaggio con contatore non letti
 - Segnala messaggio; il blocco chiude la conversazione
@@ -198,6 +212,8 @@ essere bloccato e segnalato.
 5. Con conversazioni lunghe i messaggi più vecchi si caricano scorrendo.
 
 **Dipendenze:** M3.
+
+**Stato (2026-12-02):** in corso insieme a M3 (vedi sopra). Notifiche push escluse (M6).
 
 ---
 
@@ -306,9 +322,9 @@ lavoro della relativa milestone.
 | 2 | `modello-dati.md` | M0–M1 | Panoramica di collezioni Firestore, campi pubblici e privati, chi legge e scrive cosa: riferimento comune per tutte le specifiche successive |
 | 3 | `profilo.md` | M1 | Onboarding, profilo, interessi, figli, foto, posizione arrotondata e consenso |
 | 4 | `papa-vicini.md` | M2 | Elenco, raggio, fasce di distanza, filtri, profilo pubblico (**scritta**, P1.7) |
-| 5 | `contatti.md` | M3 | Richiesta, accettazione, rifiuto, rimozione |
-| 6 | `sicurezza.md` | M3 (trasversale) | Blocca e segnala per utenti, messaggi ed eventi; effetti del blocco in ogni sezione |
-| 7 | `chat.md` | M4 (e M5) | Chat 1:1 e motore riusabile per la chat dell'evento |
+| 5 | `contatti.md` | M3 | Richiesta, accettazione, rifiuto, rimozione (**scritta**, P3.1) |
+| 6 | `sicurezza.md` | M3 (trasversale) | Blocca e segnala per utenti, messaggi ed eventi; effetti del blocco in ogni sezione (**scritta**, P3.1) |
+| 7 | `chat.md` | M4 (e M5) | Chat 1:1 e motore riusabile per la chat dell'evento (**scritta**, P4.1) |
 | 8 | `eventi.md` | M5 | Creazione, modifica, annullamento, mappa, partecipazione, chat dell'evento |
 | 9 | `notifiche.md` | M6 | Tipi di notifica, preferenze, Cloud Functions |
 | 10 | `eliminazione-account.md` | M6 | Flusso, dati cancellati o anonimizzati, Cloud Function |
