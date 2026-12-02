@@ -1,12 +1,29 @@
 rules_version = '2';
 
-// Regole di Cloud Storage per POPI.
-// In M0 non si carica nessun file: tutto è negato.
-// In M1 si aprirà solo il percorso profili/{uid}/foto.jpg (vedi modello-dati.md §6).
+// Regole di Cloud Storage per POPI — M1 (profilo.md §7.6, RS1–RS10).
+// Si apre solo la foto del profilo `profili/{uid}/foto.jpg`; ogni altro
+// percorso non ha regole ed è quindi NEGATO (RS8).
+// Il limite di 1 MB è lo stesso di CostantiProfilo.fotoCaricataMassimaByte.
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{tuttiIPercorsi=**} {
-      allow read, write: if false;
+
+    // Autenticato con email verificata.
+    function verificato() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    match /profili/{uid}/foto.jpg {
+      // RS2 consentito; RS1, RS3 negati.
+      allow read: if verificato();
+
+      // RS4 consentito; RS1, RS5, RS6, RS7 negati.
+      allow create, update: if verificato()
+        && request.auth.uid == uid
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+
+      // RS9 consentito; RS10 negato.
+      allow delete: if verificato() && request.auth.uid == uid;
     }
   }
 }

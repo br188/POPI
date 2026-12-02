@@ -1,22 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tipografia (PROVVISORIA): carattere di sistema, nessun font da scaricare.
+/// Tipografia direzione A: Fraunces (titoli) e Inter (testi), inclusi come
+/// asset in assets/fonts/ (nessun download a runtime).
 class TipografiaApp {
   const TipografiaApp._();
 
-  /// Applica pesi e altezze di riga alla base Material 3.
+  static const String famigliaTitoli = 'Fraunces';
+  static const String famigliaTesti = 'Inter';
+
+  /// Applica famiglie, pesi e altezze di riga alla base Material 3.
   static TextTheme applica(TextTheme base) {
-    return base.copyWith(
-      headlineMedium: base.headlineMedium
-          ?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
-      titleLarge:
-          base.titleLarge?.copyWith(fontWeight: FontWeight.w600, height: 1.25),
-      titleMedium:
-          base.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3),
-      bodyLarge: base.bodyLarge?.copyWith(height: 1.45),
-      bodyMedium: base.bodyMedium?.copyWith(height: 1.45),
-      labelLarge: base.labelLarge
-          ?.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
+    final testi = base.apply(fontFamily: famigliaTesti);
+    TextStyle? titolo(TextStyle? s, FontWeight peso, double altezza) =>
+        s?.copyWith(
+          fontFamily: famigliaTitoli,
+          fontWeight: peso,
+          height: altezza,
+        );
+    return testi.copyWith(
+      headlineMedium: titolo(testi.headlineMedium, FontWeight.w700, 1.2),
+      titleLarge: titolo(testi.titleLarge, FontWeight.w700, 1.25),
+      titleMedium: titolo(testi.titleMedium, FontWeight.w600, 1.3),
+      bodyLarge: testi.bodyLarge?.copyWith(height: 1.45),
+      bodyMedium: testi.bodyMedium?.copyWith(height: 1.45),
+      labelLarge: testi.labelLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+      ),
     );
   }
 }

@@ -1,9 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/firebase_repository_profili.dart';
 import '../services/firebase_servizio_accesso.dart';
 import '../services/firestore_repository_utenti.dart';
+import '../services/geolocator_servizio_posizione.dart';
+import '../services/piattaforma_servizio_geocodifica.dart';
+import '../services/repository_profili.dart';
 import '../services/repository_utenti.dart';
 import '../services/servizio_accesso.dart';
+import '../services/servizio_foto.dart';
+import '../services/servizio_geocodifica.dart';
+import '../services/servizio_posizione.dart';
+import '../services/servizio_zona.dart';
 
 /// Servizio di accesso usato da tutta l'app.
 ///
@@ -19,3 +27,43 @@ final servizioAccessoProvider = Provider<ServizioAccesso>(
 final repositoryUtentiProvider = Provider<RepositoryUtenti>(
   (ref) => creaRepositoryUtentiFirestore(),
 );
+
+// ---------- M1: profilo ----------
+
+/// Repository del profilo pubblico `profili/{uid}` e della foto in Storage.
+/// Nei test: `repositoryProfiliProvider.overrideWithValue(finto)`.
+final repositoryProfiliProvider = Provider<RepositoryProfili>(
+  (ref) => creaRepositoryProfiliFirebase(),
+);
+
+/// Posizione del telefono (geolocator). Nei test: override con un finto.
+final servizioPosizioneProvider = Provider<ServizioPosizione>(
+  (ref) => const GeolocatorServizioPosizione(),
+);
+
+/// Geocoder del sistema operativo. Nei test: override con un finto.
+final servizioGeocodificaProvider = Provider<ServizioGeocodifica>(
+  (ref) => PiattaformaServizioGeocodifica(),
+);
+
+/// Selettore di immagini (image_picker). Nei test: override con un finto.
+final selettoreImmaginiProvider = Provider<SelettoreImmagini>(
+  (ref) => ImagePickerSelettore(),
+);
+
+/// Logica della zona (arrotondamento, filtro dei paesi): usa i due servizi sopra.
+final servizioZonaProvider = Provider<ServizioZona>(
+  (ref) => ServizioZona(
+    ref.watch(servizioPosizioneProvider),
+    ref.watch(servizioGeocodificaProvider),
+  ),
+);
+
+/// Scelta ed elaborazione della foto (512 px, JPEG, senza EXIF).
+final servizioFotoProvider = Provider<ServizioFoto>(
+  (ref) => ServizioFoto(ref.watch(selettoreImmaginiProvider)),
+);
+
+/// Ora corrente. Nei test si sostituisce per provare i limiti di 10 s e 24 ore:
+/// `orologioProvider.overrideWithValue(() => DateTime(2026, 12, 2, 10))`.
+final orologioProvider = Provider<DateTime Function()>((ref) => DateTime.now);

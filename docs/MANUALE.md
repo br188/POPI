@@ -169,6 +169,18 @@ flutter test     # modelli, validatori, traduzione errori, servizi con finti, pr
 ```
 I finti riutilizzabili sono in `test/providers/finti_accesso.dart`.
 
+### Ricontrollo automatico della verifica email (P0.15-O3)
+
+Chi si registra apre il link nell'app di posta e poi torna in POPI: senza aiuto
+dovrebbe premere "Ho confermato". Per evitarlo, `lib/providers/ricontrollo_verifica_provider.dart`
+contiene un `WidgetsBindingObserver` che ascolta il ciclo di vita dell'app. Quando l'app torna
+in primo piano (`AppLifecycleState.resumed`) e la fase è `daVerificare` (S2), chiama
+`ricaricaUtente()`: se `emailVerified` è diventato `true`, il flusso di stato cambia e il router
+porta avanti da solo. Regole: una sola chiamata per ripresa, nessuna se ce n'è già una in corso,
+errori (rete assente) ignorati in silenzio. Il provider è tenuto vivo da `statoAccessoProvider`
+(che il router già osserva), quindi non serve toccare schermate né `main.dart`. La logica è
+separata in una classe con funzioni iniettate, così si prova nei test senza Firebase.
+
 ## P0.10 e P0.13 — Tema provvisorio e schermate di accesso
 
 Obiettivo: dare all'app un aspetto sobrio e coerente e realizzare le schermate di accesso
@@ -194,3 +206,185 @@ collegate ai provider, senza chiamare Firebase dalle schermate.
    (un `Timer.periodic` cancellato in `dispose`) per "Invia di nuovo l'email"; conferma prima di "Esci".
 8. **Verifica:** `flutter analyze`, `flutter test`, `flutter build web`; prova ogni schermata in chiaro e
    scuro a 360x640 dp con testo al 130% per escludere overflow.
+
+## P1.2 — Profilo: backend
+
+Obiettivo: tutto ciò che serve alle schermate del profilo (onboarding, Il mio profilo,
+Modifica) senza che le schermate tocchino Firebase, la posizione o la fotocamera; e regole
+di sicurezza che proteggono la privacy anche se qualcuno scrive direttamente sulle API.
+Riferimento: `docs/specifiche/profilo.md` (§4 posizione, §5 dati, §7 regole).
+
+### 1. Dipendenze e permessi
+```bash
+flutter pub add firebase_storage geolocator geocoding image_picker image
+```
+Ognuna è motivata in `docs/DECISIONI.md`. Poi i permessi minimi (§7.2):
+- **Android** (`android/app/src/main/AndroidManifest.xml`): solo `ACCESS_COARSE_LOCATION`.
+  Attenzione: il plugin `geolocator` aggiunge da solo `ACCESS_FINE_LOCATION` e altri permessi
+  al manifest finale. Per toglierli si dichiara `xmlns:tools` e si scrive
+  `<uses-permission android:name="..." tools:node="remove" />`.
+- **iOS** (`ios/Runner/Info.plist`): solo `NSLocationWhenInUseUsageDescription` (mai "Always"),
+  più i testi per fotocamera e galleria.
+- `firebase.json`: emulatore Storage sulla porta 9199; in `inizializzazione_firebase.dart`
+  `FirebaseStorage.instance.useStorageEmulator(host, 9199)`.
+
+### 2. Costanti in un solo posto
+`lib/models/costanti_profilo.dart` contiene interessi, fasce, limiti di lunghezza, precisione
+del geohash (5 salvato, 6 solo in memoria), 24 ore, 10 secondi, dimensioni della foto e il
+filtro `paesiRicercaManuale = ['IT']`. Le regole Firestore ripetono gli stessi valori (un
+commento lo ricorda): se ne cambi uno, cambialo in entrambi.
+
+### 3. Il geohash spiegato con il codice
+`lib/core/geo/geohash.dart` è puro Dart. L'idea: si dimezza a turno l'intervallo della
+longitudine e quello della latitudine; ogni dimezzamento dà un bit, ogni 5 bit un carattere
+dell'alfabeto `0123456789bcdefghjkmnpqrstuvwxyz`. Prova con l'esempio della specifica:
+```dart
+codificaGeohash(Punto(45.4642035, 9.189982), 6); // 'u0nd9h'
+centroGeohash('u0nd9h');                          // 45.464172, 9.190063
+```
+`Punto.toString()` non stampa le coordinate: così non finiscono nei log per sbaglio.
+
+### 4. Modelli e validatori
+- `Profilo` (`fromMap`/`toMap`, 16 campi): un documento rotto diventa "non completo, non
+  visibile, sospeso", mai un profilo valido per errore.
+- `Zona`: città, quartiere, paese, geohash 5 e origine (posizione o a mano). Nessuna coordinata.
+- `BozzaProfilo`: i dati dell'onboarding in memoria, immutabile (`copia(...)`), con un getter di
+  errore per ogni passo e `dati()` che restituisce i valori puliti pronti per la scrittura.
+- `validatori_profilo.dart`: stessi controlli delle regole. Le lunghezze si contano con
+  `runes.length` (caratteri Unicode); "almeno una lettera" usa `RegExp(r'\p{L}', unicode: true)`.
+
+### 5. Servizi dietro interfacce
+Per ogni cosa "esterna" c'è un'interfaccia astratta e un'implementazione:
+
+| Interfaccia | Implementazione | Cosa fa |
+|---|---|---|
+| `ServizioPosizione` | `GeolocatorServizioPosizione` | permesso, servizi accesi, UNA lettura `LocationAccuracy.low` entro 15 s |
+| `ServizioGeocodifica` | `PiattaformaServizioGeocodifica` | geocodifica inversa e diretta con il geocoder del telefono |
+| `SelettoreImmagini` | `ImagePickerSelettore` | fotocamera o galleria |
+| `RepositoryProfili` | `FirebaseRepositoryProfili` | `profili/{uid}` su Firestore e la foto su Storage |
+
+Sopra le interfacce c'è la logica pura, provata con i finti (`test/providers/finti_profilo.dart`):
+- **`ServizioZona.zonaDallaPosizione()`**: servizi accesi? → permesso (chiesto solo se serve) →
+  lettura → `arrotonda(punto)` → geocodifica del **centro della cella 6**. Il punto letto entra
+  in `arrotonda` ed esce solo come geohash 5 + centro della cella: non viene salvato né
+  registrato. Gli errori diventano codici `ErroreProfilo` (permesso negato, negato per sempre,
+  localizzazione spenta, tempo scaduto, città non riconosciuta, nessuna rete).
+- **`ServizioZona.cercaCitta(testo)`**: geocodifica diretta, poi tiene solo i paesi della
+  costante (oggi l'Italia), toglie i doppioni e ne restituisce al massimo 5.
+- **`elaboraFoto(byte)`**: decodifica, applica l'orientamento EXIF ai pixel
+  (`bakeOrientation`), ritaglia il quadrato centrale, riduce a 512 × 512, **svuota i metadati**
+  (`exif = ExifData()`) e ricodifica in JPEG 85. Il test CP20 parte da un JPEG con GPS e
+  controlla che il risultato non abbia più il segmento APP1.
+
+### 6. Scritture su Firestore
+- Creazione (fine onboarding): un **batch** con `set` di `profili/{uid}` (tutti i 16 campi,
+  `completo: true`, `sospeso: false`, date = `FieldValue.serverTimestamp()`) e `update` di
+  `utenti/{uid}` con `cittaManuale` e `aggiornatoIl`. O riescono entrambe o nessuna.
+- Modifica: `modificheProfilo(originale, nuovi)` calcola solo i campi cambiati; se cambiano
+  nome, città, paese o geohash aggiunge `identitaCambiataIl`.
+- Lettura: `snapshots(includeMetadataChanges: true)` e si scarta il "documento assente" che
+  arriva solo dalla cache (senza rete): mai mandare in onboarding chi ha già un profilo.
+
+### 7. Stati e router
+`FaseAccesso` ha ora `profiloDaCompletare` (S4) e `attivo` (S5). `flussoStatoAccesso` ascolta
+utente → documento → profilo: finché il profilo non è arrivato non emette nulla di nuovo, e
+dopo 10 s senza risposta torna su Avvio con "Riprova". Nel router: `/onboarding` in S4;
+`/profilo` e `/profilo/modifica` (rotta figlia) in S5. Le tre schermate sono segnaposto
+marcati `// SEGNAPOSTO` che il designer riscrive.
+
+### 8. Provider per le schermate
+`profiloUtenteProvider`, `urlFotoProfiloProvider`, `bozzaOnboardingProvider`,
+`completamentoProfiloProvider`, `letturaZonaProvider`, `ricercaCittaProvider` (pausa di
+500 ms con un `Timer`, risposte vecchie ignorate), `sceltaFotoProvider`,
+`modificaProfiloProvider`. Regola comune: una seconda chiamata mentre la prima è in corso è
+ignorata e gli errori finiscono nello stato, mai come eccezioni. Prima di scrivere, la
+Modifica controlla da sé i limiti di 10 s e 24 ore per mostrare il messaggio giusto
+(le regole li controllano comunque). L'ora viene da `orologioProvider`, sostituibile nei test.
+
+### 9. Regole di sicurezza
+In `firestore.rules`:
+- `profili/{uid}` si legge se si è verificati e il profilo è del lettore oppure
+  `completo && visibile && !sospeso`; le query (`list`) devono avere quei tre filtri.
+- Creazione e aggiornamento: `keys().hasOnly(...)` e `hasAll(...)` (tutti e soli i campi),
+  liste senza ripetizioni (`lista.toSet().size() == lista.size()`), geohash con
+  `matches('[0-9b-hjkmnp-z]{5}')`, nome con `matches('(?s).*\\p{L}.*')` e senza
+  `matches('(?si).*(@|http|www|[0-9]{6}).*')`.
+- Tempo: `request.time >= resource.data.aggiornatoIl + duration.value(10, 's')` e, se
+  `diff(...).affectedKeys().hasAny([nome, città, paese, geohash])`, 24 ore da
+  `identitaCambiataIl`. `sospeso` e `creatoIl` non cambiano mai dal client.
+- `utenti/{uid}` ammette in più solo `cittaManuale` booleano.
+
+In `storage.rules` si apre solo `profili/{uid}/foto.jpg`: lettura ai verificati, scrittura al
+proprietario con `request.resource.size < 1024 * 1024` e `contentType == 'image/jpeg'`.
+
+### 10. Verifica
+```bash
+flutter analyze
+flutter test
+flutter build web --no-web-resources-cdn
+firebase emulators:exec --project demo-popi --only auth,firestore,storage \
+  "python3 -I tool/prova_regole_profilo.py"     # 124 casi RP/RS
+firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"
+```
+Lo script usa token JWT non firmati (l'emulatore li accetta) e l'amministratore (`Bearer owner`)
+per preparare documenti con date nel passato, così si provano i limiti di 10 s e 24 ore.
+## P0.10 — Design system
+
+Obiettivo: trasformare la direzione visiva scelta (A "Focolare") in un tema Flutter riutilizzabile,
+cambiando solo `lib/core/theme/`.
+
+1. **Colori.** In `colori_app.dart` ogni ruolo (primario, sfondo, superficie, testo, bordo, errore)
+   ha una costante per il tema chiaro e una per lo scuro. Prima di scriverli, calcola i contrasti
+   (testo 4,5:1, bordi 3:1) e annotali nel commento della classe.
+2. **Font come asset.** Scarica `Fraunces` e `Inter` (file .ttf variabili) da github.com/google/fonts
+   (cartella `ofl/`), mettili in `assets/fonts/` con i file di licenza OFL, poi dichiarali nella sezione
+   `fonts:` di `pubspec.yaml`. Non usare `google_fonts`: scaricherebbe i font a runtime, contro privacy e uso offline.
+3. **Tipografia.** In `tipografia_app.dart` applica Inter a tutto il `TextTheme` e Fraunces ai titoli
+   (`copyWith(fontFamily: ...)`), con pesi e altezze di riga.
+4. **Forme e spaziature.** `spaziature_app.dart` tiene la scala a multipli di 4 e il raggio (14 dp);
+   `tema_app.dart` li applica a pulsanti, campi e dialoghi, e mantiene `temaChiaro()`/`temaScuro()`.
+5. **Logo.** `LogoPopi` disegna la P-tetto con `CustomPaint`: un `Path` con asta, tetto e base
+   dell'occhiello, tratto arrotondato, più un puntino ocra. Nessuna immagine esterna.
+6. **Verifica.** `flutter analyze`, `flutter test` (incluso layout a 360x640 e testo 130%/200%),
+   `flutter build web --no-web-resources-cdn`. Per lo screenshot: un punto d'ingresso temporaneo che sostituisce
+   `statoAccessoProvider` con "ospite" (così non serve Firebase), Playwright con viewport 360 px,
+   `deviceScaleFactor` 2 e `colorScheme` chiaro/scuro, poi `montage` per comporre l'immagine.
+
+## P1.4 — Profilo: schermate
+
+Obiettivo: realizzare Onboarding, Il mio profilo e Modifica profilo collegandole ai provider
+dello sviluppatore (P1.2), senza chiamare Firebase dalle schermate e senza mostrare posizioni esatte.
+
+1. **Testi.** Crea `lib/core/testi/testi_profilo.dart`: tutte le frasi, le etichette di interessi e
+   fasce d'età (mappe codice -> etichetta), `perCampo(ErroreCampoProfilo)` e `perErrore(ErroreProfilo)`
+   con i messaggi vincolanti di profilo.md §6, e `riepilogoFigli` ("2 figli · 3–5 anni, 6–10 anni").
+2. **Widget piccoli in `lib/features/profilo/widgets/`.** `AvatarProfilo` (foto o iniziale; la variante
+   `AvatarProfiloUtente` legge l'URL da `urlFotoProfiloProvider`), `SchedaProfilo` (impaginazione unica
+   per anteprima e "Il mio profilo"), `SelettoreFoto` (foglio con fotocamera/galleria, "Rimuovi foto",
+   errori e "Apri impostazioni"), `CampoNome` e `CampoPresentazione` (contatori), `SelettoreInteressi`
+   (contatore "3 di 10", messaggio all'undicesimo), `SelettoreFigli`, `RicercaCitta` e `PassoZona`.
+3. **Un solo flusso per la zona.** `PassoZona` ha quattro fasi (spiegazione, lettura, conferma, città a
+   mano) e non scrive nulla: chiama `onConfermata(zona, mostraQuartiere)`. Lo usano l'onboarding (passo 2)
+   e Modifica (pagina "Cambia zona"). Con permesso negato, negato per sempre, localizzazione spenta o
+   posizione non trovata passa alla città a mano con il messaggio giusto; con rete assente resta in
+   spiegazione e permette di riprovare. Nessun vicolo cieco.
+4. **Condividere la bozza.** Onboarding e Modifica hanno la stessa bozza (`MetodiBozza`): i widget
+   ricevono `BozzaProfilo` e `MetodiBozza`, così si scrivono una volta sola.
+5. **Onboarding.** Stato locale `_passo` (0-4), barra con "Passo n di 5", menu "Esci" con conferma,
+   `PopScope` per tornare al passo precedente, piede con "Avanti" disattivato finché il passo non è
+   valido. Al passo 5 "Completa il profilo" chiama `completamentoProfiloProvider.completa()`; se la foto
+   fallisce compaiono "Riprova" e "Continua senza foto". Poi non si naviga: lo fa il router.
+6. **Il mio profilo.** `profiloUtenteProvider.when(...)`: caricamento, errore con "Riprova", dati.
+   Se `visibile == false` appare il riquadro "Il tuo profilo è nascosto". Solo città e quartiere.
+7. **Modifica.** Controller creati quando la bozza è caricata; "Salva" attivo solo con `puoSalvare`;
+   nome e zona disattivati con "Potrai cambiare nome e zona dopo il ..." se il limite di 24 ore non è
+   scaduto; `PopScope` con "Vuoi uscire senza salvare?"; dopo il salvataggio snackbar "Profilo aggiornato." e ritorno.
+8. **Home.** Saluto con `nomeVisualizzato` e pulsante "Il mio profilo" (`context.push(Percorsi.profilo)`).
+9. **Verifica.** `flutter analyze`, `flutter test`, `flutter build web --no-web-resources-cdn`; un test
+   temporaneo a 360x640 con testo al 130%, chiaro e scuro, per ogni schermata e per `PassoZona`.
+   Screenshot (`docs/design/screenshot-profilo.png`) con un entry point temporaneo che sostituisce i
+   provider con valori finti, Playwright a 360 px e scala 2, poi si cancella l'entry point.
+
+10. **Scheda "Come crescere".** Widget `SchedaComeCrescere` sotto la scheda profilo: calcola i giorni da
+    `profilo.creatoIl` e conta quanti elementi tra foto, presentazione e figli sono presenti (ne bastano 2).
+    È privata, solo informativa, testi in `TestiCrescere`. Il livello vero arriverà in M2 dal backend.

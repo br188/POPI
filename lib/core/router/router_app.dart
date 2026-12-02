@@ -11,6 +11,9 @@ import '../../features/auth/screens/registrati_screen.dart';
 import '../../features/auth/screens/testo_legale_screen.dart';
 import '../../features/auth/screens/verifica_email_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/profilo/screens/modifica_profilo_screen.dart';
+import '../../features/profilo/screens/onboarding_screen.dart';
+import '../../features/profilo/screens/profilo_screen.dart';
 import '../../models/stato_accesso.dart';
 import '../../models/tipo_testo_legale.dart';
 import '../../providers/stato_accesso_provider.dart';
@@ -68,6 +71,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Percorsi.home,
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.profilo,
+        builder: (context, state) => const ProfiloScreen(),
+        routes: [
+          GoRoute(
+            // Percorso relativo: diventa /profilo/modifica (Percorsi.profiloModifica).
+            path: 'modifica',
+            builder: (context, state) => const ModificaProfiloScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: Percorsi.informativa,

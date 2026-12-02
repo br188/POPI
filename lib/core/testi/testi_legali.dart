@@ -9,9 +9,23 @@ class TestiLegali {
 
   static const String informativa =
       'POPI raccoglie solo i dati necessari al servizio: la tua email, i consensi '
-      'che dai e, più avanti, le informazioni del profilo che scegli di inserire.\n\n'
-      'La tua posizione esatta non viene mai mostrata agli altri papà: si vedono '
-      'solo una distanza approssimata o la zona.\n\n'
+      'che dai e le informazioni del profilo che scegli di inserire.\n\n'
+      'Profilo: nome o soprannome, foto (facoltativa), interessi, presentazione '
+      'e, se vuoi, numero e fasce d\'età dei tuoi figli (mai nomi o foto dei '
+      'bambini). Questi dati li vedono gli altri papà iscritti a POPI. Non '
+      'mostriamo mai la tua email.\n\n'
+      'Zona: usiamo la posizione del telefono una sola volta, su tua richiesta, '
+      'per ricavare città e quartiere. Salviamo solo una zona di circa 5 km, '
+      'mai la posizione esatta; gli altri vedono città, quartiere e una '
+      'distanza approssimata. Per trovare il nome della città il telefono '
+      'può usare il servizio di Google (Android) o di Apple (iPhone). Puoi '
+      'anche inserire la città a mano.\n\n'
+      'Foto: prima del caricamento la riduciamo e togliamo i dati nascosti '
+      '(come la posizione di scatto). Puoi rimuoverla quando vuoi.\n\n'
+      'Nascondere il profilo: da Modifica profilo puoi renderlo invisibile agli '
+      'altri papà quando vuoi.\n\n'
+      'Segnalazioni: i profili falsi o scorretti possono essere segnalati e '
+      'sospesi.\n\n'
       'Puoi chiedere in qualsiasi momento la cancellazione del tuo account e dei '
       'tuoi dati.';
 

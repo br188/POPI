@@ -14,6 +14,17 @@ abstract final class Percorsi {
   static const String verificaEmail = '/verifica-email';
   static const String consensi = '/consensi';
   static const String home = '/home';
+
+  // M1 (profilo.md §2).
+  /// Onboarding in 5 passi (S4). I passi sono stati interni della schermata.
+  static const String onboarding = '/onboarding';
+
+  /// Il mio profilo (S5).
+  static const String profilo = '/profilo';
+
+  /// Modifica profilo (S5), figlia di [profilo]: con `context.go` o
+  /// `context.push` il tasto indietro torna a Il mio profilo.
+  static const String profiloModifica = '/profilo/modifica';
   static const String informativa = '/informativa';
   static const String termini = '/termini';
 }

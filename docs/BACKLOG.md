@@ -22,43 +22,45 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 | P0.0 | Definire visione, roadmap, MVP e piano di sviluppo | project-manager | Alta | Fatto | — |
 | P0.1 | Specifica `autenticazione.md` | project-manager | Alta | Fatto (giro, da approvare) | — |
 | P0.2 | Specifica `modello-dati.md` | project-manager | Alta | Fatto (giro, da approvare) | — (dopo P0.1, stessa sessione) |
-| P0.3 | Direzioni visive in `docs/design/DIREZIONI.md` | designer | Alta | Aperto: da fare, blocca P0.6 | — |
+| P0.3 | Direzioni visive in `docs/design/DIREZIONI.md` | designer | Alta | Fatto (in attesa di merge) | — |
 | P0.4 | Repository GitHub e progetto Firebase `popi-dev` | Bruno | Alta | Aperto: blocca P0.8, P0.14 e criteri M0 2 (Google), 5 | — |
 | P0.5 | Progetto Flutter, struttura, dipendenze, Emulator Suite | sviluppatore | Alta | Fatto (giro, in attesa di merge) | — |
-| P0.6 | Scelta della direzione visiva | Bruno | Alta | Aperto: da fare, blocca criterio M0 4 | P0.3 |
+| P0.6 | Scelta della direzione visiva | Bruno | Alta | Fatto (scelta di Bruno: direzione A Focolare, applicata in `integrazione/M1`) | P0.3 |
 | P0.7 | Router go_router con segnaposto e reindirizzamento | sviluppatore | Alta | Fatto (giro, in attesa di merge) | P0.5 |
 | P0.8 | CI GitHub Actions (analyze e test sulle PR) | sviluppatore | Media | Rinviato (serve P0.4) | P0.4, P0.5 |
 | P0.9 | Base di test (regole sull'emulatore, test di avvio) | tester | Media | Fatto (giro, in attesa di merge) | P0.5 |
-| P0.10 | Design system, tema chiaro/scuro, testi centralizzati | designer | Alta | Fatto (giro, tema provvisorio; da confermare dopo P0.6) | P0.5, P0.6 |
+| P0.10 | Design system, tema chiaro/scuro, testi centralizzati | designer | Alta | Fatto (giro; tema A applicato in `integrazione/M1`, in attesa di merge) | P0.5, P0.6 |
 | P0.11 | Accesso: backend | sviluppatore | Alta | Fatto (giro, in attesa di merge) | P0.1, P0.2, P0.7 |
 | P0.12 | Accesso: test di regole e servizi | tester | Alta | Fatto (giro, in attesa di merge) | P0.9, P0.11 |
 | P0.13 | Accesso: schermate | designer | Alta | Fatto (giro, in attesa di merge) | P0.1, P0.10, P0.11 |
 | P0.14 | Collegamento a `popi-dev` e login Google su dispositivo | sviluppatore + Bruno | Media | Rinviato (serve P0.4) | P0.4, P0.11 |
 | P0.15 | Verifica completa dell'accesso e dei criteri M0 | tester | Alta | Fatto (giro, CA1–CA27 e R1–R16 superati; senza Google né dispositivo) | P0.8, P0.12, P0.13 |
 | P0.16a | Revisione del giro integrato: consegne, bug, correzioni e passi rinviati | project-manager | Alta | Fatto (giro, 4°) | P0.15 |
-| P0.16 | Chiusura di M0 | project-manager | Alta | Da fare | P0.14, P0.15, correzioni Alte |
+| P0.16 | Chiusura di M0 | project-manager | Alta | Da fare (bloccata da P0.14, che a sua volta dipende da P0.4) | P0.14, P0.15, correzioni Alte |
 
 ## M1 — Profilo e posizione
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P1.1 | Specifica `profilo.md` (con conferma di Bruno su interessi e fasce d'età) | project-manager | Alta | Da fare | P0.2 |
-| P1.2 | Profilo: backend (profilo, foto, posizione arrotondata, regole) | sviluppatore | Alta | Da fare | P0.11, P1.1 |
-| P1.3 | Profilo: test di regole e servizi | tester | Alta | Da fare | P0.9, P1.2 |
-| P1.4 | Profilo: schermate (onboarding, consenso posizione, profilo) | designer | Alta | Da fare | P0.13, P1.1, P1.2 |
-| P1.5 | Verifica completa del profilo e dei criteri M1 | tester | Alta | Da fare | P0.15, P1.3, P1.4 |
-| P1.6 | Chiusura di M1 | project-manager | Alta | Da fare | P0.16, P1.5, correzioni Alte |
-| P1.7 | Specifica `papa-vicini.md` (preparazione M2) | project-manager | Media | Da fare | P1.1 |
+| P1.1 | Specifica `profilo.md` (con conferma di Bruno su interessi e fasce d'età) | project-manager | Alta | Fatto (in attesa di merge, branch `docs/P1.1-specifica-profilo`; restano 3 conferme minori in profilo.md §10: foto facoltativa, limite 24 ore, profilo nascosto e contatti) | P0.2 |
+| P1.2 | Profilo: backend (profilo, foto, posizione arrotondata, regole) | sviluppatore | Alta | Fatto (in attesa di merge, branch `feature/P1.2-profilo-backend`) | P0.11, P1.1 |
+| P1.3 | Profilo: test di regole e servizi | tester | Alta | Fatto (in attesa di merge, branch `test/P1.3-profilo-regole`) | P0.9, P1.2 |
+| P1.4 | Profilo: schermate (onboarding, consenso posizione, profilo, scheda "Come crescere") | designer | Alta | Fatto (in attesa di merge, branch `design/P1.4-profilo-schermate`) | P0.13, P1.1, P1.2 |
+| P1.5 | Verifica completa del profilo e dei criteri M1 | tester | Alta | Fatto (CP1–CP43: 42 superati, CP18 non verificabile senza SDK Android; BUG-001/002/003 Verificati) | P0.15, P1.3, P1.4 |
+| P1.6 | Chiusura di M1 | project-manager | Alta | Fatto in `integrazione/M1`, in attesa di merge (prereq. P0.16 aperto: decisione in vece di Bruno in DECISIONI.md) | P0.16, P1.5, correzioni Alte |
+| P1.7 | Specifica `papa-vicini.md` (preparazione M2) | project-manager | Media | Da fare (prossimo passo del PM) | P1.1 |
 
 ## Correzioni di bug e richieste tra agenti
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P0.15-O1 | Verifica: avviare il conto alla rovescia di 60 s all'arrivo in Verifica email (la prima email è già partita, "Invia di nuovo" è subito attivo) | designer | Media | Da fare | P0.13 |
-| P0.15-O2 | Verifica: chiedere conferma (o annullo) su "Esci per usare un'altra email"; richiede prima l'ok di Bruno perché la spec attuale non la prevede | designer | Bassa | Da fare | P0.13 |
-| P0.15-O3 | Verifica: ricontrollo automatico di `emailVerified` alla ripresa dell'app (oggi solo "Ho confermato") | sviluppatore (provider) + designer (schermata) | Media | Da fare | P0.11 |
+| P0.15-O1 | Verifica: avviare il conto alla rovescia di 60 s all'arrivo in Verifica email (la prima email è già partita, "Invia di nuovo" è subito attivo) | designer | Media | Verificato | P0.13 |
+| P0.15-O2 | Verifica: chiedere conferma (o annullo) su "Esci per usare un'altra email"; richiede prima l'ok di Bruno perché la spec attuale non la prevede | designer | Bassa | Verificato | P0.13 |
+| P0.15-O3 | Verifica: ricontrollo automatico di `emailVerified` alla ripresa dell'app (oggi solo "Ho confermato") | sviluppatore (provider) + designer (schermata) | Media | Fatto (in attesa di merge, branch `feature/P0.15-O3-ricontrollo-verifica`) | P0.11 |
 | P0.15-R1 | Provare su dispositivo/emulatore Android: avvio, SDK Flutter ↔ emulatore Auth, Avvio con errore e dialogo di uscita a 360 dp, lettore di schermo | tester (+ Bruno per il dispositivo) | Alta | Da fare (criterio M0 1) | P0.15 |
 | P0.16a-R1 | `model: sonnet` predefinito nei file `.claude/agents/*.md`: deciso da Bruno, vedi PIANO-SVILUPPO §8 | Bruno | Bassa | Fatto | — |
+| P1.4-R1 | Funzione pura del livello di affidabilità (Nuovo/Attivo) da usare nella scheda "Come crescere", così la scheda non duplica le soglie di `affidabilita.md` (richiesta del designer, M2) | sviluppatore | Media | Da fare | AFF.2 |
+| P1.3-R1 | Rimuovere `tool/prova_regole_profilo.py`: ora ridondante perché i casi RP/RS sono in `test/regole/regole_profilo.dart`; aggiornare i riferimenti nell'intestazione di quel file e in `docs/MANUALE.md` (capitolo P1.2) | sviluppatore | Bassa | Da fare | P1.3 |
 
 ## Milestone successive
 
@@ -68,3 +70,12 @@ codificati qui alla chiusura della milestone precedente. Già noto:
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
 | P2.1 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3) | project-manager | Media | Da fare | P1.7 |
+| AFF.1 | Specifica `affidabilita.md` (livelli Nuovo/Attivo/Affidabile, valutazioni dopo gli eventi) | project-manager | Alta | Fatto (da approvare: branch `docs/affidabilita`, impilato su `docs/P1.1-specifica-profilo`) | P1.1 |
+| AFF.2 | Livello Nuovo/Attivo derivato dal profilo e scheda "Come crescere": funzione pura e provider (M2) | sviluppatore | Media | Da fare | AFF.1, P1.2 |
+| AFF.3 | Chip del livello, pagina "Come funziona l'affidabilità", scheda "Come crescere" (M2) | designer | Media | Da fare | AFF.2 |
+| AFF.4 | Cloud Functions di ricalcolo, collezioni `affidabilita`, esito delle segnalazioni; serve Blaze (M3) | sviluppatore (+ Bruno per Blaze) | Media | Da fare | AFF.2, `sicurezza.md` |
+| AFF.5 | "Chiedi un controllo" e riepilogo privato, parte M3 | designer | Media | Da fare | AFF.4 |
+| AFF.6 | Presenze, valutazioni dopo l'evento, pesi, anonimizzazione: regole e funzioni (M5) | sviluppatore | Media | Da fare | AFF.4, `eventi.md` |
+| AFF.7 | Schermate di presenze, valutazione e riepilogo privato (M5) | designer | Media | Da fare | AFF.6 |
+| AFF.8 | Test CAF1–CAF20, per milestone | tester | Media | Da fare | AFF.2, AFF.4, AFF.6 |
+| AFF.9 | Riportare i punti di `affidabilita.md` §11 in `contatti.md`, `sicurezza.md`, `eventi.md` e nell'informativa | project-manager | Media | Da fare | AFF.1 |

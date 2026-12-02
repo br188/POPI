@@ -86,4 +86,7 @@ class TestiAuth {
       'Il tuo account è pronto. Qui arriveranno profilo, papà vicini ed eventi.';
   static const String esciTitolo = 'Vuoi uscire da POPI?';
   static const String esciConferma = 'Esci';
+  static const String esciVerificaTitolo = 'Vuoi usare un\'altra email?';
+  static const String esciVerificaTesto =
+      'Uscirai da questo account e tornerai alla schermata iniziale.';
 }

@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/router/percorsi.dart';
 import '../../../core/testi/testi_auth.dart';
 import '../../../core/testi/testi_errori.dart';
+import '../../../core/testi/testi_profilo.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../providers/azioni_accesso_provider.dart';
+import '../../../providers/profilo_provider.dart';
 import '../../auth/widgets/logo_popi.dart';
 import '../../auth/widgets/messaggio_errore.dart';
 import '../../auth/widgets/pulsante_con_indicatore.dart';
@@ -41,6 +45,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uscita = ref.watch(uscitaProvider);
+    final nome = ref.watch(profiloUtenteProvider).value?.nomeVisualizzato;
     return SchermataAuth(
       centraVerticalmente: true,
       children: [
@@ -49,7 +54,9 @@ class HomeScreen extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            TestiAuth.homeSaluto,
+            nome == null || nome.isEmpty
+                ? TestiAuth.homeSaluto
+                : TestiProfilo.saluto(nome),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium,
           ),
@@ -65,6 +72,12 @@ class HomeScreen extends ConsumerWidget {
           MessaggioAuth(testo: TestiErrori.perAccesso(uscita.errore!)),
         ],
         const SizedBox(height: SpaziatureApp.xl),
+        PulsanteConIndicatore(
+          chiave: const Key('home_profilo'),
+          etichetta: TestiProfilo.vaiAlProfilo,
+          onPressed: () => context.push(Percorsi.profilo),
+        ),
+        const SizedBox(height: SpaziatureApp.s),
         PulsanteConIndicatore(
           chiave: const Key('home_esci'),
           etichetta: TestiAuth.esci,

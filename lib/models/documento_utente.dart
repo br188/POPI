@@ -21,6 +21,7 @@ class DocumentoUtente {
     required this.terminiAccettatiIl,
     required this.creatoIl,
     required this.aggiornatoIl,
+    this.cittaManuale,
   });
 
   /// Nomi dei campi in Firestore (usati anche dalle regole di sicurezza).
@@ -32,6 +33,9 @@ class DocumentoUtente {
   static const String campoTerminiAccettatiIl = 'terminiAccettatiIl';
   static const String campoCreatoIl = 'creatoIl';
   static const String campoAggiornatoIl = 'aggiornatoIl';
+
+  /// Campo privato facoltativo aggiunto in M1 (profilo.md §5.6).
+  static const String campoCittaManuale = 'cittaManuale';
 
   /// Elenco completo dei campi ammessi in M0 (nessun altro è consentito).
   static const List<String> campi = [
@@ -62,6 +66,10 @@ class DocumentoUtente {
 
   /// Data dell'ultima scrittura, assegnata dal server.
   final DateTime? aggiornatoIl;
+
+  /// M1: `true` se la zona del profilo è stata scelta a mano, `false` se
+  /// viene dalla posizione, `null` se il campo non c'è (documenti di M0).
+  final bool? cittaManuale;
 
   /// `true` se l'utente è maggiorenne e ha accettato le versioni CORRENTI
   /// di informativa e termini. Se è `false` l'utente va in stato S3 (Consensi).
@@ -96,6 +104,9 @@ class DocumentoUtente {
       terminiAccettatiIl: data(campoTerminiAccettatiIl),
       creatoIl: data(campoCreatoIl),
       aggiornatoIl: data(campoAggiornatoIl),
+      cittaManuale: mappa[campoCittaManuale] is bool
+          ? mappa[campoCittaManuale] as bool
+          : null,
     );
   }
 
@@ -113,6 +124,7 @@ class DocumentoUtente {
       campoTerminiAccettatiIl: terminiAccettatiIl,
       campoCreatoIl: creatoIl,
       campoAggiornatoIl: aggiornatoIl,
+      if (cittaManuale != null) campoCittaManuale: cittaManuale,
     };
   }
 
@@ -126,7 +138,8 @@ class DocumentoUtente {
       other.terminiVersione == terminiVersione &&
       other.terminiAccettatiIl == terminiAccettatiIl &&
       other.creatoIl == creatoIl &&
-      other.aggiornatoIl == aggiornatoIl;
+      other.aggiornatoIl == aggiornatoIl &&
+      other.cittaManuale == cittaManuale;
 
   @override
   int get hashCode => Object.hash(
@@ -138,6 +151,7 @@ class DocumentoUtente {
         terminiAccettatiIl,
         creatoIl,
         aggiornatoIl,
+        cittaManuale,
       );
 
   @override

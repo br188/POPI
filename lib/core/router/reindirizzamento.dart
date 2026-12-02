@@ -4,7 +4,7 @@ import 'percorsi.dart';
 /// Testi legali: consultabili in ogni stato tranne il caricamento.
 const Set<String> _percorsiLegali = {Percorsi.informativa, Percorsi.termini};
 
-/// Schermate consentite in ogni fase (tabella di autenticazione.md §2).
+/// Schermate consentite in ogni fase (autenticazione.md §2 e profilo.md §2).
 const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
   FaseAccesso.caricamento: {Percorsi.avvio},
   FaseAccesso.ospite: {
@@ -16,7 +16,13 @@ const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
   },
   FaseAccesso.daVerificare: {Percorsi.verificaEmail, ..._percorsiLegali},
   FaseAccesso.senzaConsensi: {Percorsi.consensi, ..._percorsiLegali},
-  FaseAccesso.attivo: {Percorsi.home, ..._percorsiLegali},
+  FaseAccesso.profiloDaCompletare: {Percorsi.onboarding, ..._percorsiLegali},
+  FaseAccesso.attivo: {
+    Percorsi.home,
+    Percorsi.profilo,
+    Percorsi.profiloModifica,
+    ..._percorsiLegali,
+  },
 };
 
 /// Schermata di destinazione di ogni fase (colonna "Destinazione" di §2).
@@ -25,6 +31,7 @@ const Map<FaseAccesso, String> destinazione = {
   FaseAccesso.ospite: Percorsi.benvenuto,
   FaseAccesso.daVerificare: Percorsi.verificaEmail,
   FaseAccesso.senzaConsensi: Percorsi.consensi,
+  FaseAccesso.profiloDaCompletare: Percorsi.onboarding,
   FaseAccesso.attivo: Percorsi.home,
 };
 

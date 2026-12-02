@@ -2,16 +2,18 @@
 // regole e Auth girano in sequenza sullo stesso emulatore (la pulizia tra un
 // test e l'altro non deve interferire con altri file eseguiti in parallelo).
 //
-//   firebase emulators:exec --project demo-popi --only auth,firestore "flutter test test/regole"
+//   firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'auth_emulatore.dart';
 import 'emulatore.dart';
 import 'regole_firestore.dart';
+import 'regole_profilo.dart';
 
 void main() {
   setUpAll(preparaSalto);
   group('Regole Firestore R1-R16', definisciRegoleFirestore);
+  group('Regole profilo RP/RS', definisciRegoleProfilo);
   group('Auth sull\'emulatore', definisciProveAuth);
 }

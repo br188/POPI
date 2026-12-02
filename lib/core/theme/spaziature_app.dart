@@ -1,4 +1,4 @@
-/// Spaziature e dimensioni (multipli di 4 dp). PROVVISORIE.
+/// Spaziature e dimensioni (multipli di 4 dp).
 class SpaziatureApp {
   const SpaziatureApp._();
 
@@ -22,5 +22,5 @@ class SpaziatureApp {
   static const double altezzaPulsante = 52;
 
   /// Raggio degli angoli di campi e pulsanti.
-  static const double raggio = 12;
+  static const double raggio = 14;
 }

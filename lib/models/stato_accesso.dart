@@ -1,8 +1,9 @@
 import 'documento_utente.dart';
 import 'errore_accesso.dart';
+import 'profilo.dart';
 import 'utente_auth.dart';
 
-/// Le cinque fasi di accesso di autenticazione.md §2.
+/// Le fasi di accesso: S0–S3 di autenticazione.md §2, S4 e S5 di profilo.md §2.
 enum FaseAccesso {
   /// S0 — stato non ancora noto: si mostra solo la schermata Avvio.
   caricamento,
@@ -16,7 +17,11 @@ enum FaseAccesso {
   /// S3 — email verificata ma consensi assenti o di versione vecchia.
   senzaConsensi,
 
-  /// S4 — email verificata e consensi correnti: può usare l'app.
+  /// S4 — email verificata e consensi correnti, ma profilo assente o non
+  /// completo (`profili/{uid}.completo != true`): va in Onboarding.
+  profiloDaCompletare,
+
+  /// S5 — come S4 e con profilo completo: può usare l'app.
   attivo,
 }
 
@@ -44,13 +49,13 @@ class StatoAccesso {
         email = null,
         errore = null;
 
-  /// Fase corrente (S0–S4).
+  /// Fase corrente (S0–S5).
   final FaseAccesso fase;
 
-  /// Uid dell'utente (presente in S2, S3, S4).
+  /// Uid dell'utente (presente in S2–S5).
   final String? uid;
 
-  /// Email dell'utente (presente in S2, S3, S4): serve, ad esempio,
+  /// Email dell'utente (presente in S2–S5): serve, ad esempio,
   /// alla schermata Verifica email per scrivere "Ti abbiamo inviato un link a ...".
   final String? email;
 
@@ -73,16 +78,26 @@ class StatoAccesso {
       'StatoAccesso(${fase.name}, uid: $uid, email: $email, errore: $errore)';
 }
 
-/// Calcola la fase di accesso a partire dall'utente autenticato e dal suo
-/// documento `utenti/{uid}` (tabella di autenticazione.md §2).
+/// Calcola la fase di accesso a partire dall'utente autenticato, dal suo
+/// documento `utenti/{uid}` e dal suo profilo `profili/{uid}`
+/// (autenticazione.md §2 e profilo.md §2).
 ///
 /// - nessun utente → S1 ospite;
-/// - email non verificata → S2 (il documento non conta);
+/// - email non verificata → S2 (documento e profilo non contano);
 /// - verificata ma documento assente o consensi non correnti → S3;
-/// - altrimenti → S4.
+/// - consensi correnti ma [profilo] assente o non completo → S4;
+/// - altrimenti → S5.
+///
+/// Attenzione: [profilo] `null` significa "il profilo NON ESISTE" (letto dal
+/// server). Se la lettura non è ancora arrivata o è fallita, chi chiama non
+/// deve usare questa funzione (si resta in S0: vedi `flussoStatoAccesso`).
 ///
 /// È una funzione pura: non legge nulla da Firebase, quindi si testa facilmente.
-StatoAccesso calcolaStatoAccesso(UtenteAuth? utente, DocumentoUtente? documento) {
+StatoAccesso calcolaStatoAccesso(
+  UtenteAuth? utente,
+  DocumentoUtente? documento, [
+  Profilo? profilo,
+]) {
   if (utente == null) return const StatoAccesso.ospite();
 
   final FaseAccesso fase;
@@ -90,6 +105,8 @@ StatoAccesso calcolaStatoAccesso(UtenteAuth? utente, DocumentoUtente? documento)
     fase = FaseAccesso.daVerificare;
   } else if (documento == null || !documento.consensiCorrenti) {
     fase = FaseAccesso.senzaConsensi;
+  } else if (profilo == null || !profilo.completo) {
+    fase = FaseAccesso.profiloDaCompletare;
   } else {
     fase = FaseAccesso.attivo;
   }

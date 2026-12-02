@@ -6,8 +6,8 @@ Passo P0.2 di [PIANO-SVILUPPO.md](../PIANO-SVILUPPO.md) · Milestone M0–M1 · 
 
 Un riferimento unico per tutte le specifiche e per lo sviluppatore: quali collezioni
 Firestore esistono, quali campi hanno, quali sono pubblici o privati e chi può leggere o
-scrivere cosa. Le collezioni di M0 sono **definitive**; quelle di M1 sono **complete ma
-confermate da `profilo.md`**; le altre sono **abbozzi** che la specifica della rispettiva
+scrivere cosa. Le collezioni di M0 sono **definitive**; quelle di M1 sono **confermate da
+`profilo.md`**; le altre sono **abbozzi** che la specifica della rispettiva
 milestone può cambiare (aggiornando questo file).
 
 ## 2. Principi
@@ -41,38 +41,54 @@ schermata Consensi ([autenticazione.md](autenticazione.md) §3.3, §3.7).
 | `creatoIl` | timestamp | sì | Data del server alla creazione, poi immutabile |
 | `aggiornatoIl` | timestamp | sì | Data del server a ogni scrittura |
 
-Nessun altro campo è ammesso in M0. In M1 si aggiungono i campi privati indicati in §4.2.
+Nessun altro campo è ammesso in M0. In M1 si aggiunge il campo privato indicato in §4.2.
 L'email **non** è salvata qui.
 
-## 4. Collezioni di M1 (complete, da confermare in `profilo.md`)
+## 4. Collezioni di M1 (confermate da `profilo.md`)
+
+Definite in dettaglio, con limiti e regole attese, in [profilo.md](profilo.md) §5 e §7.5–7.6;
+qui il riassunto.
 
 ### 4.1 `profili/{uid}` — pubblico tra utenti autenticati
-Quello che gli altri papà vedono. Leggibile da utenti autenticati con email verificata
-(in M3 si aggiunge l'esclusione dei bloccati); scrivibile solo dal proprietario.
+Quello che gli altri papà vedono. Leggibile dal proprietario e, se `completo == true`, `visibile == true` e `sospeso == false`,
+da qualsiasi utente con email verificata (nessuna reciprocità: anche chi ha un profilo
+incompleto vede gli altri; in M3 si aggiunge l'esclusione dei bloccati); scrivibile solo dal proprietario; non cancellabile dal client.
+Creato una sola volta, a fine onboarding.
 
 | Campo | Tipo | Note |
 |---|---|---|
 | `nomeVisualizzato` | string | 2–30 caratteri |
-| `fotoUrl` | string o null | Percorso su Storage `profili/{uid}/foto.jpg` |
+| `fotoAggiornataIl` | timestamp o null | `null` = nessuna foto; la foto è sempre in Storage `profili/{uid}/foto.jpg` |
 | `presentazione` | string | 0–300 caratteri |
-| `interessi` | array di string | Valori dalla lista chiusa, massimo 10 |
-| `figliFasce` | array di string | Fasce d'età (es. `0-2`, `3-5`, `6-10`, `11-14`, `15-17`); nessun nome |
-| `citta` | string | Nome del comune |
-| `quartiere` | string o null | Facoltativo |
-| `geohash` | string | **Esattamente 6 caratteri** (~1 km); nessuna latitudine/longitudine |
-| `completo` | bool | `true` quando l'onboarding è terminato |
+| `interessi` | array di string | 1–10 codici dalla lista chiusa (profilo.md §5.3), senza ripetizioni |
+| `figliNumero` | int o null | 0–10; `null` = preferisce non dirlo |
+| `figliFasce` | array di string | 0–6 codici distinti tra `inArrivo`, `0-2`, `3-5`, `6-10`, `11-14`, `15-17`; nessun nome |
+| `citta` | string | Nome del comune, 1–60 caratteri |
+| `quartiere` | string o null | Facoltativo, 1–60 caratteri |
+| `paese` | string | Codice ISO 3166-1 alfa-2 maiuscolo (es. `IT`); il modello supporta l'estero, la ricerca a mano per ora solo Italia (limite temporaneo) |
+| `geohash` | string | **Esattamente 5 caratteri** (~5 km, decisione di Bruno 2026-12-02); nessuna latitudine/longitudine |
+| `visibile` | bool | `false` = profilo nascosto, non lo legge nessun altro |
+| `sospeso` | bool | `false` alla creazione; solo Bruno da console lo mette a `true` (profilo falso o segnalato); il client non lo modifica |
+| `completo` | bool | Sempre `true` in M1 |
+| `creatoIl` | timestamp | Data del server, poi immutabile |
 | `aggiornatoIl` | timestamp | Data del server |
+| `identitaCambiataIl` | timestamp | Ultimo cambio di nome o zona; tra due cambi passano almeno 24 ore (anti-profilo-falso) |
+
+Le query dei papà vicini devono includere i filtri `completo == true`, `visibile == true` e
+`sospeso == false` (altrimenti le regole le negano).
 
 Nota per `papa-vicini.md`: le query per vicinanza con `geoflutterfire_plus` di solito
 richiedono un campo `GeoPoint`. Se servisse, il punto salvato deve essere il **centro della
-cella geohash** (non la posizione letta), così non aggiunge precisione. Da decidere in M2.
+cella geohash di 5 caratteri** (non la posizione letta), così non aggiunge precisione. Da
+decidere in M2. Con celle di ~5 km le distanze mostrate saranno per fasce larghe.
 
-### 4.2 Campi privati aggiunti a `utenti/{uid}` in M1
+### 4.2 Campo privato aggiunto a `utenti/{uid}` in M1
 | Campo | Tipo | Note |
 |---|---|---|
-| `posizioneConsentita` | bool | Esito dell'ultima richiesta del permesso |
-| `cittaManuale` | bool | `true` se la città è stata indicata a mano |
-| `raggioKm` | number | Preferenza per M2: 2, 5, 10 o 25 |
+| `cittaManuale` | bool | Facoltativo (assente nei documenti di M0); `true` se la zona è stata scelta a mano |
+
+Tolti rispetto alla bozza: `posizioneConsentita` (non serve salvarlo, lo sa il sistema
+operativo) e `raggioKm` (lo definisce `papa-vicini.md`).
 
 ## 5. Abbozzi per M3–M6 (da confermare nelle specifiche)
 
@@ -80,7 +96,7 @@ cella geohash** (non la posizione letta), così non aggiunge precisione. Da deci
 |---|---|---|---|
 | `richiesteContatto/{idCoppia}` | Richiesta e contatto; `idCoppia` = due uid ordinati uniti da `_` (una sola richiesta per coppia) | `membri` [uid, uid], `mittente`, `destinatario`, `saluto` (≤200), `stato` (`inAttesa`/`accettata`), `creataIl`, `aggiornataIl` | Solo i due membri; il destinatario cambia lo stato; il rifiuto cancella la richiesta |
 | `blocchi/{bloccante_bloccato}` | Blocco | `bloccante`, `bloccato`, `creatoIl` | Da decidere in `sicurezza.md` (il bloccato non deve vedere il bloccante senza scoprire di essere bloccato) |
-| `segnalazioni/{id}` | Segnalazioni lette da Bruno in console | `autore`, `tipo` (`utente`/`messaggio`/`evento`), `oggettoId`, `motivo`, `nota` (≤500), `creataIl` | Solo creazione da parte dell'autore; nessuna lettura dal client |
+| `segnalazioni/{id}` | Segnalazioni lette da Bruno in console | `autore`, `tipo` (`utente`/`messaggio`/`evento`), `oggettoId`, `motivo` (tra cui `profiloFalso`, che porta Bruno a valutare `profili/{uid}.sospeso`), `nota` (≤500), `creataIl` | Solo creazione da parte dell'autore; nessuna lettura dal client |
 | `chat/{chatId}` + `messaggi/{id}` | Chat 1:1 ed evento | chat: `tipo`, `membri`, `ultimoMessaggio`, `ultimoMessaggioIl`, `nonLetti` {uid: n}; messaggio: `autore`, `testo` (≤2000), `inviatoIl` | Solo i membri |
 | `eventi/{id}` + `partecipanti/{uid}` | Eventi | `organizzatore`, `titolo`, `descrizione`, `inizio`, `luogoNome`, `luogo` (GeoPoint del luogo pubblico), `geohash`, `maxPartecipanti`, `numeroPartecipanti`, `adattoBambini`, `stato` | Lettura agli autenticati; scrittura all'organizzatore; partecipazione con transazione |
 | `utenti/{uid}/dispositivi/{token}` | Token per le push | `piattaforma`, `aggiornatoIl` | Solo il proprietario e le Functions |
@@ -110,6 +126,8 @@ con l'emulatore (criterio CA22 di `autenticazione.md`). Ogni riga è un caso di 
 | R16 | Utente A legge l'intera collezione `utenti` (query senza filtro sul proprio id) | Negato |
 
 Storage in M0: tutto negato (`storage.rules`), si apre in M1 per `profili/{uid}/foto.jpg`.
+Le regole attese di M1 (Firestore RP1–RP39, Storage RS1–RS10) sono in
+[profilo.md](profilo.md) §7.5–7.6.
 
 ## 7. Indici
 

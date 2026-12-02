@@ -1,10 +1,16 @@
 rules_version = '2';
 
-// Regole di sicurezza di Cloud Firestore per POPI — M0.
-// Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6.
+// Regole di sicurezza di Cloud Firestore per POPI — M0 + M1.
+// Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6 e
+// RP1–RP39 di docs/specifiche/profilo.md §7.5.
 //
-// Principio: tutto ciò che non è elencato qui è NEGATO (R15).
-// In M0 esiste solo il documento privato utenti/{uid}.
+// Principio: tutto ciò che non è elencato qui è NEGATO (R15). In particolare
+// non esistono regole per `affidabilita/*`, `utenti/{uid}/affidabilita/*` o
+// altre sottocollezioni: sono quindi negate al client.
+//
+// I limiti numerici e gli elenchi (interessi, fasce, 24 ore, 10 secondi...)
+// sono gli stessi di lib/models/costanti_profilo.dart: se ne cambi uno,
+// cambialo in entrambi i posti.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -20,7 +26,14 @@ service cloud.firestore {
       return autenticato() && request.auth.uid == uid;
     }
 
-    // Tutti e soli i campi ammessi in M0 (modello-dati §3).
+    // Autenticato e con email verificata (RP2, RP8).
+    function verificato() {
+      return autenticato() && request.auth.token.email_verified == true;
+    }
+
+    // ---------- utenti/{uid} ----------
+
+    // Campi obbligatori di M0 (modello-dati §3).
     function campiUtente() {
       return [
         'maggiorenne', 'maggiorenneDichiaratoIl',
@@ -30,17 +43,25 @@ service cloud.firestore {
       ];
     }
 
+    // Campi ammessi: quelli di M0 più il campo privato facoltativo di M1
+    // `cittaManuale` (profilo.md §5.6). RP23: niente posizioneConsentita,
+    // raggioKm, lat...
+    function campiUtenteAmmessi() {
+      return campiUtente().concat(['cittaManuale']);
+    }
+
     // Una versione di un testo legale: stringa di 1–40 caratteri.
     function versioneValida(valore) {
       return valore is string && valore.size() >= 1 && valore.size() <= 40;
     }
 
     // Controlli comuni a creazione e aggiornamento:
-    // - nessun campo in più (R8) e nessuno mancante (R9);
+    // - nessun campo in più (R8, RP23) e nessuno obbligatorio mancante (R9);
     // - maggiorenne sempre true (R7);
-    // - versioni stringhe valide; date di tipo timestamp.
+    // - versioni stringhe valide; date di tipo timestamp;
+    // - cittaManuale, se c'è, è un booleano (RP22, RP23).
     function documentoUtenteValido(dati) {
-      return dati.keys().hasOnly(campiUtente())
+      return dati.keys().hasOnly(campiUtenteAmmessi())
         && dati.keys().hasAll(campiUtente())
         && dati.maggiorenne == true
         && versioneValida(dati.informativaVersione)
@@ -49,7 +70,8 @@ service cloud.firestore {
         && dati.informativaAccettataIl is timestamp
         && dati.terminiAccettatiIl is timestamp
         && dati.creatoIl is timestamp
-        && dati.aggiornatoIl is timestamp;
+        && dati.aggiornatoIl is timestamp
+        && (!('cittaManuale' in dati) || dati.cittaManuale is bool);
     }
 
     // In aggiornamento un campo data può restare com'era oppure diventare
@@ -66,7 +88,6 @@ service cloud.firestore {
         : request.resource.data[campoData] == request.time;
     }
 
-    // ---------- utenti/{uid}: privato del proprietario ----------
     match /utenti/{uid} {
       // R3 consentito; R1, R4 negati. Solo "get" (un documento alla volta):
       // le query sull'intera collezione sono negate (R16).
@@ -83,7 +104,7 @@ service cloud.firestore {
         && request.resource.data.creatoIl == request.time
         && request.resource.data.aggiornatoIl == request.time;
 
-      // R11 consentito; R2, R12, R13 negati.
+      // R11, RP22 consentiti; R2, R12, R13, RP23 negati.
       allow update: if proprietario(uid)
         && documentoUtenteValido(request.resource.data)
         && request.resource.data.creatoIl == resource.data.creatoIl
@@ -94,6 +115,141 @@ service cloud.firestore {
 
       // R14: nessuno cancella il proprio documento dal client
       // (lo farà la Cloud Function di eliminazione account in M6).
+      allow delete: if false;
+    }
+
+    // ---------- profili/{uid}: pubblico tra utenti verificati (M1) ----------
+
+    // Tutti e soli i campi di profilo.md §5.5. Nessun GeoPoint, lat, lng,
+    // email, livello di affidabilità o altro (RP10).
+    function campiProfilo() {
+      return [
+        'nomeVisualizzato', 'fotoAggiornataIl', 'presentazione',
+        'interessi', 'figliNumero', 'figliFasce',
+        'citta', 'quartiere', 'paese', 'geohash',
+        'visibile', 'sospeso', 'completo',
+        'creatoIl', 'aggiornatoIl', 'identitaCambiataIl'
+      ];
+    }
+
+    // Lista chiusa degli interessi (profilo.md §5.3).
+    function interessiAmmessi() {
+      return [
+        'calcio', 'corsa', 'bici', 'escursioni', 'nuoto',
+        'palestra', 'parchi', 'natura', 'cucina', 'viaggi',
+        'lettura', 'musica', 'cinemaSerie', 'giochiDaTavolo', 'videogiochi',
+        'faiDaTe', 'tecnologia', 'fotografia', 'museiCultura', 'sportInTv'
+      ];
+    }
+
+    // Fasce d'età dei figli (profilo.md §5.4).
+    function fasceAmmesse() {
+      return ['inArrivo', '0-2', '3-5', '6-10', '11-14', '15-17'];
+    }
+
+    // Email (@), link (http, www) o 6+ cifre consecutive (RP38).
+    // (?s): il punto vale anche per l'a capo; (?i): maiuscole indifferenti.
+    function contenutoVietato(testo) {
+      return testo.matches('(?si).*(@|http|www|[0-9]{6}).*');
+    }
+
+    // Almeno una lettera di qualsiasi alfabeto (RP38): classe Unicode \p{L}
+    // di RE2 (verificata sull'emulatore, vedi docs/consegne/M1-profilo.md).
+    function haUnaLettera(testo) {
+      return testo.matches('(?s).*\\p{L}.*');
+    }
+
+    // Una lista senza ripetizioni, con soli valori ammessi e lunghezza min–max.
+    function listaValida(lista, ammessi, minimo, massimo) {
+      return lista is list
+        && lista.size() >= minimo && lista.size() <= massimo
+        && lista.toSet().size() == lista.size()
+        && lista.toSet().hasOnly(ammessi);
+    }
+
+    // Stringa di min–max caratteri.
+    function testo(valore, minimo, massimo) {
+      return valore is string && valore.size() >= minimo && valore.size() <= massimo;
+    }
+
+    // Controlli comuni a creazione e aggiornamento (RP10–RP17, RP32, RP38).
+    function profiloValido(d) {
+      return d.keys().hasOnly(campiProfilo())
+        && d.keys().hasAll(campiProfilo())
+        && testo(d.nomeVisualizzato, 2, 30)
+        && haUnaLettera(d.nomeVisualizzato)
+        && !contenutoVietato(d.nomeVisualizzato)
+        && (d.fotoAggiornataIl == null || d.fotoAggiornataIl is timestamp)
+        && testo(d.presentazione, 0, 300)
+        && !contenutoVietato(d.presentazione)
+        && listaValida(d.interessi, interessiAmmessi(), 1, 10)
+        && (d.figliNumero == null
+            || (d.figliNumero is int && d.figliNumero >= 0 && d.figliNumero <= 10))
+        && listaValida(d.figliFasce, fasceAmmesse(), 0, 6)
+        && testo(d.citta, 1, 60)
+        && (d.quartiere == null || testo(d.quartiere, 1, 60))
+        && d.paese is string && d.paese.matches('[A-Z]{2}')
+        && d.geohash is string && d.geohash.matches('[0-9b-hjkmnp-z]{5}')
+        && d.visibile is bool
+        && d.sospeso is bool
+        && d.completo == true
+        && d.creatoIl is timestamp
+        && d.aggiornatoIl is timestamp
+        && d.identitaCambiataIl is timestamp;
+    }
+
+    // Un profilo che gli altri possono vedere (RP4, RP25–RP27).
+    function profiloVisibile(d) {
+      return d.completo == true && d.visibile == true && d.sospeso == false;
+    }
+
+    // Limite di 24 ore su nome e zona (RP35, RP36, RP39): se cambiano nome,
+    // città, paese o geohash, identitaCambiataIl deve diventare l'ora del
+    // server e devono essere passate almeno 24 ore dal cambio precedente;
+    // altrimenti identitaCambiataIl resta com'era. Il quartiere non conta.
+    function identitaRispettata() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['nomeVisualizzato', 'citta', 'paese', 'geohash'])
+        ? (request.resource.data.identitaCambiataIl == request.time
+           && request.time >= resource.data.identitaCambiataIl + duration.value(24, 'h'))
+        : request.resource.data.identitaCambiataIl == resource.data.identitaCambiataIl;
+    }
+
+    match /profili/{uid} {
+      // RP3, RP29: il proprietario verificato legge il proprio (anche se
+      // assente, nascosto o sospeso). RP4, RP5: chiunque sia verificato legge
+      // un profilo visibile, senza reciprocità. RP1, RP2, RP25–RP27 negati.
+      allow get: if verificato()
+        && (request.auth.uid == uid || profiloVisibile(resource.data));
+
+      // RP6: query consentite solo con i tre filtri; RP28 negata senza.
+      allow list: if verificato() && profiloVisibile(resource.data);
+
+      // RP7, RP16, RP31 consentiti; RP8–RP18, RP32, RP33, RP38 negati.
+      allow create: if verificato()
+        && request.auth.uid == uid
+        && profiloValido(request.resource.data)
+        && request.resource.data.sospeso == false
+        && request.resource.data.creatoIl == request.time
+        && request.resource.data.aggiornatoIl == request.time
+        && request.resource.data.identitaCambiataIl == request.time
+        && (request.resource.data.fotoAggiornataIl == null
+            || request.resource.data.fotoAggiornataIl == request.time);
+
+      // RP19, RP30, RP36, RP39 consentiti; RP9, RP18, RP20, RP33, RP35, RP37 negati.
+      allow update: if verificato()
+        && request.auth.uid == uid
+        && profiloValido(request.resource.data)
+        && request.resource.data.creatoIl == resource.data.creatoIl
+        && request.resource.data.sospeso == resource.data.sospeso
+        && request.resource.data.aggiornatoIl == request.time
+        && request.time >= resource.data.aggiornatoIl + duration.value(10, 's')
+        && (request.resource.data.fotoAggiornataIl == resource.data.fotoAggiornataIl
+            || request.resource.data.fotoAggiornataIl == null
+            || request.resource.data.fotoAggiornataIl == request.time)
+        && identitaRispettata();
+
+      // RP21: nessuna cancellazione dal client (Cloud Function in M6).
       allow delete: if false;
     }
 
