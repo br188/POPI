@@ -144,3 +144,33 @@ provati via REST); su `profili` resta `hasOnly` + `hasAll` sui 16 campi (un camp
   l'adattamento minimo fatto in `test/schermate/aiuti_schermate.dart`.
 - **Bruno:** nessuna configurazione in console per ora (tutto su `demo-popi`); con `popi-dev`
   serviranno le regole Storage pubblicate e il bucket di Storage attivo.
+
+## Consegna — designer
+
+**Passo:** P1.4 · **Branch:** `design/P1.4-profilo-schermate` (da `integrazione/M1`) · nessun push né PR.
+
+### File creati o modificati
+- `lib/core/testi/testi_profilo.dart` (testi, etichette interessi/fasce, `perCampo`, `perErrore`);
+  `testi_legali.dart` (informativa aggiornata, provvisoria, §7.4).
+- Schermate riscritte: `onboarding_screen.dart`, `profilo_screen.dart`, `modifica_profilo_screen.dart`.
+- Widget (`lib/features/profilo/widgets/`): `avatar_profilo`, `scheda_profilo`, `selettore_foto`,
+  `campi_testo_profilo`, `selettori_scelta`, `ricerca_citta`, `passo_zona`.
+- Home: saluto con nome e pulsante "Il mio profilo".
+- `docs/MANUALE.md` (capitolo P1.4), `docs/design/screenshot-profilo.png` (chiaro, 360 px @2x).
+
+### Scelte di design
+- Stessi componenti di M0 (`PulsanteConIndicatore`, `MessaggioAuth`): coerenza con il tema Focolare.
+- Interessi e fasce come chip selezionabili; numero figli come chip 0–10.
+- Foto facoltativa: cerchio con iniziale; foglio dal basso con fotocamera/galleria.
+- Zona: solo città e quartiere, mai coordinate. In Modifica la zona si cambia in una pagina dedicata.
+- "Come crescere" (affidabilità) **non realizzata**: `docs/specifiche/affidabilita.md` non esiste in `integrazione/M1`.
+
+### Dati finti
+Nessuno nel codice. Gli screenshot usavano provider finti in un entry point temporaneo (cancellato).
+
+### Richieste
+- Tester: chiavi dei widget (`onboarding_avanti`, `zona_usa_posizione`, `modifica_salva`, `modifica_visibile`, `home_profilo`, ...).
+- Da provare su dispositivo: permessi reali, foto da fotocamera/galleria, `Image.network` della foto salvata.
+
+### Esito (2026-12-02)
+analyze pulito; test tutti superati; build web riuscita; nessun overflow a 360x640 con testo 130%, chiaro e scuro (test temporaneo, rimosso).
