@@ -172,21 +172,8 @@ class _ConversazioneScreenState extends ConsumerState<ConversazioneScreen>
             label: TestiChat.caricamento,
             child: const ScheletroBolle(),
           ),
-          DisponibilitaConversazione.nonDisponibile => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
-              child: StatoMessaggio(
-                icona: Icons.chat_bubble_outline,
-                titolo: TestiChat.nonDisponibile,
-                azioni: [
-                  FilledButton(
-                    key: const Key('chat_torna'),
-                    onPressed: () => context.go(Percorsi.messaggi),
-                    child: const Text(TestiChat.tornaMessaggi),
-                  ),
-                ],
-              ),
-            ),
+          DisponibilitaConversazione.nonDisponibile => _NonDisponibile(
+            onTorna: () => context.go(Percorsi.messaggi),
           ),
           DisponibilitaConversazione.disponibile => Column(
             children: [
@@ -252,6 +239,42 @@ class _ConversazioneScreenState extends ConsumerState<ConversazioneScreen>
             ],
           ),
         },
+      ),
+    );
+  }
+}
+
+/// Conversazione non disponibile (BUG-007): il contenuto è centrato quando
+/// ci sta, ma scorre quando il testo è ingrandito (es. 200%) e non va in
+/// overflow.
+class _NonDisponibile extends StatelessWidget {
+  const _NonDisponibile({required this.onTorna});
+
+  final VoidCallback onTorna;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, vincoli) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: vincoli.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
+              child: StatoMessaggio(
+                icona: Icons.chat_bubble_outline,
+                titolo: TestiChat.nonDisponibile,
+                azioni: [
+                  FilledButton(
+                    key: const Key('chat_torna'),
+                    onPressed: onTorna,
+                    child: const Text(TestiChat.tornaMessaggi),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
