@@ -263,7 +263,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
     <div class="pila">
       <div class="riquadro err" id="v-err" style="display:none"><svg class="i"><use href="#i-alert"/></svg><span>L'email non risulta ancora confermata.</span></div>
       <button class="btn" id="v-ok">Ho confermato</button>
-      <button class="btn vuoto" id="v-reinvia" disabled>Puoi inviarla di nuovo tra 30 s</button>
+      <button class="btn vuoto" id="v-reinvia" disabled>Puoi inviarla di nuovo tra 60 s</button>
       <button class="btn testo" id="v-esci">Esci per usare un'altra email</button>
     </div>
   </div>
@@ -568,7 +568,7 @@ $('#f-reg').addEventListener('submit',function(e){
 $('#f-acc').addEventListener('submit',function(e){e.preventDefault();var i=$$('#f-acc input'),bad=!reEmail.test(i[0].value.trim())||!i[1].value;$('#a-err').style.display=bad?'flex':'none';if(!bad)vai('onb-1')});
 $('#f-rec').addEventListener('submit',function(e){e.preventDefault();var v=$('#c-rec input').value.trim();var m=!v?'Inserisci la tua email.':(!reEmail.test(v)?'Indirizzo email non valido.':'');errCampo($('#c-rec'),m);$('#r-ok').style.display=m?'none':'flex'});
 var conto,secondi=0,tentativi=0;
-function avviaConto(){clearInterval(conto);secondi=30;tentativi=0;$('#v-err').style.display='none';agg();conto=setInterval(function(){if(secondi>0){secondi--;agg()}else clearInterval(conto)},1000)}
+function avviaConto(){clearInterval(conto);secondi=60;tentativi=0;$('#v-err').style.display='none';agg();conto=setInterval(function(){if(secondi>0){secondi--;agg()}else clearInterval(conto)},1000)}
 function agg(){var b=$('#v-reinvia');b.disabled=secondi>0;b.textContent=secondi>0?'Puoi inviarla di nuovo tra '+secondi+' s':"Invia di nuovo l'email"}
 $('#v-reinvia').addEventListener('click',function(){toast('Email inviata di nuovo.');avviaConto()});
 $('#v-ok').addEventListener('click',function(){tentativi++;if(tentativi<2){$('#v-err').style.display='flex'}else{vai('onb-1')}});
