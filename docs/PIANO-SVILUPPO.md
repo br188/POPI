@@ -699,3 +699,27 @@ passo e l'altro. Vale **solo** per questo giro; dopo si torna al protocollo dell
 | 4 | project-manager | Revisione delle consegne, backlog, bug, piano delle correzioni e dei passi rinviati | — |
 
 Le correzioni dei bug emersi seguono la sezione 1.4, sempre sullo stesso branch e in sequenza.
+
+## 8. Scelta del modello per passo
+
+Obiettivo: usare il modello meno costoso che basta al compito (haiku < sonnet < opus).
+Predefinito di tutti gli agenti: **sonnet** (campo `model:` in `.claude/agents/`).
+
+- **haiku**: operazioni meccaniche (stati di backlog/roadmap, chiusure di milestone, rilancio dei
+  comandi di verifica, test ripetitivi, correzioni di bug evidenti già descritti in BUG.md).
+- **sonnet**: lavoro ordinario (schermate da specifica, servizi CRUD e provider, test unitari e
+  widget, specifiche semplici, revisioni, verifiche dei criteri di accettazione).
+- **opus**: solo complessità reale (regole Firestore/Storage, privacy, geolocalizzazione e query
+  per vicinanza, chat in tempo reale, transazioni, decisioni architetturali, debug difficili,
+  specifiche con forti implicazioni di privacy: accesso, profilo, papà vicini, blocchi, chat,
+  eliminazione account).
+
+Assegnazioni principali: P0.11, P1.2 e i backend di M2–M6 su opus; P0.8, P0.16, P1.6 su haiku;
+tutto il resto su sonnet. Nel dubbio si parte dal livello più basso.
+
+**Escalation:** si ripete solo il pezzo fallito con il modello superiore se l'agente fallisce due
+volte lo stesso criterio o incontra un problema di sicurezza/privacy.
+
+**Risparmio token:** prompt brevi che rimandano ai file; resoconti concisi; `grep` o intervalli di
+righe invece di rileggere file interi; test mirati prima della suite completa; più passi collegati
+nella stessa sessione.

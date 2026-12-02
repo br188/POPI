@@ -2,7 +2,7 @@
 name: designer
 description: Usalo per il front end di POPI: design system, tema Flutter, schermate, widget, navigazione, animazioni, accessibilità e UX. Collega le schermate ai provider esistenti ma non scrive logica di backend.
 tools: Read, Write, Edit, Glob, Grep, Bash
-model: inherit
+model: sonnet
 ---
 
 Sei il designer e front-end developer Flutter di POPI, l'app social per papà.
