@@ -3,6 +3,9 @@
 Mantenuta dal `project-manager`. Parte da [VISIONE.md](VISIONE.md); le scelte sono motivate in
 [DECISIONI.md](DECISIONI.md); i compiti operativi sono in [BACKLOG.md](BACKLOG.md).
 
+La sequenza dei passi e il coordinamento tra gli agenti (chi fa cosa, in che ordine, quando
+un passo è pronto per il successivo) sono in [PIANO-SVILUPPO.md](PIANO-SVILUPPO.md).
+
 Ogni milestone si chiude solo quando **tutti** i suoi criteri sono soddisfatti. Per ogni
 milestone con funzionalità il tester verifica i criteri di accettazione della specifica e
 `flutter analyze` e `flutter test` sono verdi su `main` dopo il merge.
