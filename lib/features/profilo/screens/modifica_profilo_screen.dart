@@ -67,7 +67,12 @@ class _ModificaProfiloScreenState extends ConsumerState<ModificaProfiloScreen> {
     final messaggi = ScaffoldMessenger.of(context);
     if (await notifier.salva() && mounted) {
       messaggi.showSnackBar(
-        const SnackBar(content: Text(TestiProfilo.profiloAggiornato)),
+        // Durata breve: la snackbar floating non deve coprire a lungo
+        // il pulsante "Modifica profilo" (BUG-003).
+        const SnackBar(
+          content: Text(TestiProfilo.profiloAggiornato),
+          duration: Duration(seconds: 2),
+        ),
       );
       _chiudi();
     }

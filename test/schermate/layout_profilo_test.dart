@@ -36,9 +36,6 @@ Future<AmbienteProfilo> _onboarding(WidgetTester t, Vista v,
   return a;
 }
 
-/// La scheda "Come crescere" va in overflow (Row senza Expanded): vedi BUG-002.
-/// Togliere lo skip quando il bug è risolto.
-
 void main() {
   final schermate = <(String, _Preparazione)>[
     ('Onboarding passo 1 (nome e foto)', (t, v) => _onboarding(t, v)),
@@ -168,11 +165,11 @@ void main() {
     for (final scuro in [false, true]) {
       for (final s in schermate) {
         testWidgets(
-            'CP35${s.$1.startsWith('Il mio profilo') ? ' [BUG-002 aperto]' : ''}: ${s.$1} senza overflow a 360x640, testo ${(scala * 100).round()}%, tema ${scuro ? 'scuro' : 'chiaro'}',
+            'CP35: ${s.$1} senza overflow a 360x640, testo ${(scala * 100).round()}%, tema ${scuro ? 'scuro' : 'chiaro'}',
             (t) async {
           await s.$2(t, Vista(testo: scala, scuro: scuro));
           expect(t.takeException(), isNull);
-        }, skip: s.$1.startsWith('Il mio profilo'));
+        });
       }
     }
   }

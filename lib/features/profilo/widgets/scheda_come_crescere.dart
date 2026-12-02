@@ -84,7 +84,7 @@ class SchedaComeCrescere extends StatelessWidget {
                       semanticLabel: e.$2 ? 'fatto' : 'da fare',
                     ),
                     const SizedBox(width: SpaziatureApp.s),
-                    Text(e.$1),
+                    Expanded(child: Text(e.$1)),
                   ],
                 ),
               if (!attivo) ...[
