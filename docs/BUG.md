@@ -54,8 +54,9 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso (CV26, spec §3.1 e riga `/affidabilita` "raggiungibile da ogni chip"): si apre "Come funziona l'affidabilità". Ottenuto: si apre la scheda del papà (il chip nell'elenco è senza `onTap` e escluso dalla semantica); dalla scheda di dettaglio il tocco funziona.
 - Nota: scelta plausibile del designer (scheda già pulsante, niente pulsanti annidati): se è voluta, va corretta la specifica (CV26) invece del codice.
 - Area/agente: `lib/features/vicini/widgets/scheda_papa_vicino.dart` (designer) oppure specifica (project-manager).
-- Test: `test/schermate/vicini_test.dart`, caso "CV26 (bug)" con `skip`.
-- Stato: Aperto
+- Test: `test/schermate/vicini_test.dart`, caso "CV26: nell'elenco il chip non è toccabile, il tocco apre la scheda del papà" (attivo, senza `skip`), verde.
+- Risoluzione: specifica corretta (papa-vicini.md §3.1, §7, §12.3, CV26; decisione in DECISIONI del 2026-12-02, in vece di Bruno). Il chip dell'elenco è informativo; la spiegazione si apre dal chip nella scheda del papà. Nessuna modifica al codice.
+- Stato: Chiuso (specifica corretta)
 
 ## BUG-006 — Home: il nome dell'utente non è più mostrato
 

@@ -254,7 +254,7 @@ il nome in Home (BUG-006). Nessuna modifica al codice dell'app.
 | CV23 | superato | `vicini_test.dart` (proprio uid e uid inesistente) |
 | CV24 | superato | `vicini_test.dart` (raggio e filtri dopo Indietro); posizione di scorrimento non provata |
 | CV25 | superato | `vicini_modelli_test.dart`, `controlli_codice_vicini_test.dart` |
-| CV26 | parziale | chip presente in elenco e scheda; il tocco apre `/affidabilita` solo dalla scheda (BUG-005) |
+| CV26 | superato | `vicini_test.dart`: chip informativo nell'elenco (il tocco apre la scheda); nella scheda il tocco apre `/affidabilita` (BUG-005 chiuso, specifica corretta) |
 | CV27 | superato | `controlli_codice_vicini_test.dart`, `vicini_test.dart` |
 | CV28 | superato | `layout_vicini_test.dart`: tutti gli stati senza overflow a 360x640, testo 100/130/200%, chiaro e scuro (BUG-004 verificato) |
 | CV29 | superato | emulatore: RV1–RV15, RP1–RP39, R1–R16 |

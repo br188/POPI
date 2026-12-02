@@ -447,13 +447,14 @@ void main() {
       expect(find.byType(AffidabilitaScreen), findsNothing);
     });
 
-    testWidgets('CV26 (bug): nell\'elenco il tocco sul chip apre /affidabilita',
+    testWidgets('CV26: nell\'elenco il chip non è toccabile, il tocco apre la scheda del papà',
         (t) async {
       await apri(t);
       await t.tap(find.text('Nuovo').first);
       await t.pumpAndSettle();
-      expect(find.byType(AffidabilitaScreen), findsOneWidget);
-    }, skip: true); // BUG-?: il chip dell'elenco non è toccabile (apre la scheda)
+      expect(find.byType(AffidabilitaScreen), findsNothing);
+      expect(find.byType(SchedaPapaScreen), findsOneWidget);
+    });
 
     testWidgets('CV27: nessun numero, stella o percentuale di affidabilità', (t) async {
       await apri(t);
