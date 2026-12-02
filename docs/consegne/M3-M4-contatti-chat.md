@@ -549,10 +549,10 @@ Legenda file: **RC/RB/RG/RM** = `test/regole/regole_{contatti,sicurezza,chat}.da
 | CM14 | Superato | WS "segnala un messaggio ricevuto con pressione lunga", "sui propri non si offre Segnala" |
 | CM15 | Superato | CK "CM15" (nessuna Cloud Function, nessun allegato, link non toccabili) |
 | CM16 | Superato | CK "i widget generici della chat non dipendono da contatti o coppie" e `RepositoryChat`/`Messaggio` |
-| CM17 | Superato con riserva | LY: tutti gli stati senza overflow tranne "Conversazione non disponibile" a 200% (**BUG-007**, Bassa, test saltato) |
+| CM17 | Superato | LY: tutti gli stati senza overflow a 360x640, 100/130/200%, chiaro e scuro (**BUG-007** verificato, correzione `1f340b1`) |
 | CM18 | Superato | CK "nessun print/debugPrint", "i log contengono solo operazione e tipo" |
 
-**Totale: 50 criteri su 50 superati** (CM17 con riserva per BUG-007). Regressione M0–M2 verde, CV20 incluso
+**Totale: 50 criteri su 50 superati** (CM17 verificato dopo la correzione di BUG-007). Regressione M0–M2 verde, CV20 incluso
 (PC "uidEsclusi", `vicini_provider_test.dart`).
 
 ### Bug

@@ -73,5 +73,6 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi: a 360x640 dp con testo al 200% aprire `/chat/<chatId>` di una chat altrui, inesistente o di un papà escluso.
 - Atteso (CM17): nessun overflow. Ottenuto: `A RenderFlex overflowed by 93 pixels on the bottom.` (chiaro e scuro; a 100% e 130% va bene). Stesso difetto di BUG-004: `StatoMessaggio` dentro un `Center` non scorrevole.
 - Area/agente: `lib/features/chat/screens/conversazione_screen.dart` (ramo `DisponibilitaConversazione.nonDisponibile`, riga 175), **designer**: rendere il contenuto scorrevole (`SingleChildScrollView`).
-- Test: `test/schermate/layout_contatti_chat_test.dart`, i due casi a 200% sono saltati (`skip`) finché il bug è aperto; da riattivare dopo la correzione.
-- Stato: Aperto
+- Test: `test/schermate/layout_contatti_chat_test.dart`, i due casi a 200% (chiaro e scuro) riattivati, senza `skip`.
+- Stato: Verificato
+- Verifica (tester, 2026-12-02): correzione `1f340b1`; `flutter analyze` senza problemi, `flutter test` suite completa verde (esito 0), casi a 200% eseguiti e superati.
