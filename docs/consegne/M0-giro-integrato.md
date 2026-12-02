@@ -460,3 +460,155 @@ documento esistente) con `update` di tutti i campi tranne `creatoIl`. Nessuna em
   risultano modificati (riga `model:` da `inherit` a `sonnet`) già dall'ambiente, non da me.
   Non li ho toccati né committati: decidi tu se tenerli o ripristinarli.
 - CI (P0.8), `popi-dev` e login Google (P0.14) restano da fare.
+
+## Consegna — designer
+
+**Passi:** P0.10 (provvisorio) + P0.13 · **Branch:** `feature/m0-scheletro-accesso` · nessun push né PR.
+
+### Schermate e componenti
+- **Tema** (`lib/core/theme/`): `tema_app.dart` (`temaChiaro()`, `temaScuro()`), `colori_app.dart`,
+  `spaziature_app.dart`, `tipografia_app.dart`. Material 3, carattere di sistema, nessuna nuova dipendenza.
+- **Testi** (`lib/core/testi/`): `testi_auth.dart`, `testi_errori.dart` (`TestiErrori.perCampo(ErroreCampo)`,
+  `perAccesso(ErroreAccesso)`; `passwordDebole` usa il testo "password non conforme"), `testi_legali.dart` (provvisori).
+- **Schermate riscritte** (stessi nomi e file del contratto 2.1): Avvio, Benvenuto, Registrati, Accedi, Recupero
+  password, Verifica email (conto alla rovescia 60 s), Consensi, Testo legale, Home segnaposto con "Esci" e conferma.
+- **Widget** (`lib/features/auth/widgets/`): `SchermataAuth`, `LogoPopi`, `CampoEmail`, `CampoPassword`,
+  `CaselleConsensi`, `PulsanteConIndicatore`, `MessaggioAuth`. Rimosso `.gitkeep`.
+- `docs/design/DESIGN-SYSTEM.md` (PROVVISORIO) e capitolo in `docs/MANUALE.md`.
+
+### Scelte di design
+- Palette neutra blu-grigio, contrasti alti; errori con icona e testo (mai solo colore).
+- Moduli scorrevoli con larghezza massima 480 dp; pulsanti alti 52 dp; link come `TextButton` da 48 dp.
+- I link a informativa e termini sono due pulsanti sotto le caselle (non testo cliccabile in linea), per l'area toccabile.
+- Errori di campo (validatori, email già registrata, password debole) sotto il campo; gli altri in un riquadro sopra il pulsante.
+- Avvio mostra il testo "Caricamento…" e non uno spinner animato: il test `router_test.dart` ("S0 mostra Avvio")
+  usa `pumpAndSettle`, che non termina con un'animazione infinita.
+- "Registrati" e "Accedi" si aprono con `push` da Benvenuto; tra loro si scambiano con `pushReplacement`.
+  "Password dimenticata?" passa l'email pulita come `extra`.
+
+### Chiavi effettive
+Tutte quelle del contratto 2.5, applicate al widget interattivo (TextField, CheckboxListTile, FilledButton/OutlinedButton/TextButton).
+In più: `avvio_riprova`, `registrati_errore`, `accedi_errore`, `recupero_errore`, `recupero_esito`, `recupero_torna`,
+`verifica_errore`, `verifica_non_confermata`, `verifica_reinviata`, `consensi_errore`, `home_esci_conferma`, `home_esci_annulla`.
+Il pulsante di reinvio ha sempre la chiave `verifica_reinvia`; durante l'attesa l'etichetta è "Puoi inviarla di nuovo tra N s".
+Il pulsante "Esci" di Verifica ha etichetta "Esci per usare un'altra email" (chiave `verifica_esci`).
+
+### Ripieghi rimasti
+Nessun dato finto e nessun `TODO: collegare al provider`: tutto è collegato ai provider reali.
+Logo e testi legali sono provvisori.
+
+### Richieste
+- **Sviluppatore:** nessuna.
+- **Tester:** le schermate sono più alte dello schermo a 360x640: nei widget test usare `tester.ensureVisible(...)`
+  prima di `tap` sui pulsanti in fondo. Per Avvio con errore: `pump(Duration(seconds: 11))` poi cercare `avvio_riprova`.
+  Verifiche già fatte a mano con test usa-e-getta (non nel repository): nessun overflow a 360x640 con testo 130% in chiaro e scuro
+  su Benvenuto, Accedi, Registrati, Recupero, Informativa, Termini, Verifica email, Consensi.
+  Non provate visivamente: Avvio con errore, Home e il dialogo di conferma (nessun test usa-e-getta; compilano e analizzano).
+
+### Esito reale dei comandi
+- `flutter analyze` → "No issues found!"
+- `flutter test` → "+110: All tests passed!"
+- `flutter build web` → "✓ Built build/web"
+- `grep -rn "SEGNAPOSTO" lib/features lib/core/theme` → nessun risultato.
+- `grep -rn "package:firebase_\|package:cloud_firestore" lib/features` → nessun risultato.
+- Tutte le 22 chiavi del contratto 2.5 trovate con grep in `lib/features`.
+
+## Consegna — tester
+
+**Passi:** P0.9 + P0.12 + P0.15 · **Branch:** `feature/m0-scheletro-accesso` · nessun push né PR.
+
+### Scelta per la base di test (P0.9)
+Test Dart in `test/regole/` con solo `dart:io` (nessuna dipendenza nuova): parlano con le API
+REST di Auth e Firestore dell'emulatore, come un client esterno. Se gli emulatori sono spenti i
+test si saltano con un messaggio, quindi `flutter test` da solo resta verde. Regole e prove Auth
+stanno in un solo file d'ingresso (`emulatori_test.dart`) perché due file di test girano in
+parallelo e la pulizia dell'emulatore tra un test e l'altro li farebbe interferire.
+
+### Test aggiunti
+- `test/regole/emulatore.dart` (aiuti REST), `regole_firestore.dart` (R1–R16 + R11b),
+  `auth_emulatore.dart` (CA1, CA2, CA5, CA7/8, CA10, CA11, CA17–CA19), `emulatori_test.dart` (ingresso). 26 test.
+- `test/schermate/`: `aiuti_schermate.dart`, `registrazione_test.dart` (CA3 ×10 casi, CA4, CA6, rete, esito),
+  `accesso_recupero_test.dart` (CA11–CA13, CA17/18 W, doppio tocco, account disattivato/troppi tentativi),
+  `layout_test.dart` (CA27: 9 schermate × chiaro/scuro × testo 130% e 200%).
+- `test/flussi/flussi_accesso_test.dart`: CA7–CA10, CA14–CA16, CA20, CA21, avvio senza rete, sessione beta.
+
+### Esito dei criteri
+| Criterio | Esito | Note |
+|---|---|---|
+| CA1 | Superato | REST su emulatore: utente Auth + documento con 8 campi e date del server |
+| CA2 | Superato | codice `VERIFY_EMAIL` presente |
+| CA3 | Superato | 10 casi (W), 0 chiamate al servizio |
+| CA4 | Superato | |
+| CA5 | Superato (parziale) | emulatore: l'email già pulita è registrata e duplicata rifiutata; la pulizia `  Papa@Esempio.IT ` -> minuscolo è nel servizio, coperta da `test/services/firebase_servizio_accesso_test.dart` e dal test di Registrati con servizio finto. Mancano prove end-to-end SDK Flutter ↔ emulatore (nessun device) |
+| CA6 | Superato | |
+| CA7 | Superato | W su 6 percorsi; lato E: `emailVerified` false finché non si applica il codice |
+| CA8 | Superato | Home e Consensi (W); verifica con codice applicato (E) |
+| CA9 | Superato | |
+| CA10 | Superato | W: conto alla rovescia 60→0 e secondo tocco ignorato; E: nuovo codice a ogni invio |
+| CA11 | Superato | |
+| CA12 | Superato | stesso messaggio e password svuotata |
+| CA13 | Superato | campi compilati |
+| CA14 | Superato | uscita, indietro e `/home` diretto |
+| CA15 | Superato | |
+| CA16 | Superato | |
+| CA17 | Superato | |
+| CA18 | Superato | W: stesso messaggio, nessun errore; E: nessun codice per email ignota |
+| CA19 | Superato | nuova password ok, vecchia rifiutata |
+| CA20 | Superato | |
+| CA21 | Superato | |
+| CA22 | Superato | 17 test sulle regole, tutti verdi |
+| CA23 | Superato | nessun file sensibile tracciato; solo `demo-api-key`; nessun campo email nel documento |
+| CA24 | Superato | nessun import `firebase_*`/`cloud_firestore` in `lib/features` e `lib/core` |
+| CA25 | Superato | analyze pulito, test verdi |
+| CA26 | Superato | |
+| CA27 | Superato | 36 combinazioni (anche testo al 200%) senza eccezioni di overflow. Non provato: Avvio con errore a 360 dp |
+
+| Regola | Esito | | Regola | Esito |
+|---|---|---|---|---|
+| R1 | Superato | | R9 | Superato (tutti gli 8 campi omessi uno a uno) |
+| R2 | Superato | | R10 | Superato (tutte e 5 le date) |
+| R3 | Superato | | R11 | Superato (+ R11b: versione cambiata senza data nuova negata) |
+| R4 | Superato | | R12 | Superato |
+| R5 | Superato (email non verificata) | | R13 | Superato |
+| R6 | Superato | | R14 | Superato |
+| R7 | Superato | | R15 | Superato (anche sotto-percorso di utenti/{uid}) |
+| R8 | Superato | | R16 | Superato |
+
+Nessun buco nelle regole di sicurezza trovato.
+
+### Esito reale dei comandi
+- `flutter analyze` → "No issues found!"
+- `flutter test` → "+192 ~26: All tests passed!" (26 saltati = test emulatore, emulatori spenti)
+- `firebase emulators:exec --project demo-popi --only auth,firestore "flutter test test/regole"` → "+26: All tests passed!", codice 0
+- `flutter build web` → "✓ Built build/web"
+
+### Bug
+Nessuno aperto (`docs/BUG.md`). Durante la scrittura dei test due fallimenti erano errori miei
+(testo di Avvio e finto che non simula l'uscita automatica), corretti nei test.
+
+### Osservazioni da beta test (non difetti)
+1. Dopo la registrazione la prima email è già partita ma il pulsante "Invia di nuovo" è subito attivo:
+   il conto alla rovescia di 60 s parte solo dopo un reinvio manuale. Un papà impaziente può
+   inviarne più di una; valutare di far partire il conto alla rovescia all'arrivo in Verifica (designer).
+2. "Esci per usare un'altra email" esce senza conferma (a differenza di Home): coerente con la spec, ma un tocco sbagliato fa perdere la registrazione già fatta (si può riaccedere).
+3. Il controllo "Ho confermato" è solo manuale: non c'è ricontrollo alla ripresa dell'app (già noto dallo sviluppatore).
+4. Layout tenuto anche con testo al 200%; Avvio con errore e dialogo di uscita non verificati visivamente a 360 dp.
+5. Non verificabile qui: collegamento reale SDK Flutter ↔ emulatore Auth, device Android/iOS, accessibilità con lettore di schermo.
+6. `git status` iniziale mostrava modifiche ai file `.claude/agents/*` non mie (segnalate dallo sviluppatore).
+
+## Chiusura del giro — project-manager
+
+**Esito:** giro completato. Sviluppatore, designer e tester hanno chiuso i loro passi senza
+bug aperti; CA1–CA27 e R1–R16 superati (192 test verdi, 26 su emulatore). M0 **non è chiusa**:
+mancano i criteri 5 (CI), 2 per Google, 4 (scelta visiva) e la parte Android del criterio 1.
+BACKLOG e ROADMAP aggiornati; le tre osservazioni di usabilità sono P0.15-O1, O2, O3.
+
+**Prossimi passi**
+- **Bruno:** rivedere e unire la PR del giro; creare repository e `popi-dev` (P0.4); scegliere
+  la direzione visiva (P0.3/P0.6, serve prima il designer); decidere sui file `.claude/agents/*`
+  e su O2; fornire un dispositivo/emulatore Android.
+- **Sviluppatore:** P0.15-O3 (ricontrollo alla ripresa); CI (P0.8) e Google (P0.14) dopo P0.4.
+- **Designer:** P0.3 direzioni visive; P0.15-O1 (conto alla rovescia all'arrivo in Verifica);
+  poi aggiornare il tema dopo P0.6; O2 solo se Bruno approva.
+- **Tester:** P0.15-R1 (prova su dispositivo); rifare CA10 dopo O1 e un test per O3.
+- **Project-manager:** P0.16 alla chiusura dei punti aperti; poi P1.1 (specifica profilo).

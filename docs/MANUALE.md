@@ -168,3 +168,29 @@ firebase emulators:exec --project demo-popi --only auth,firestore "node prova_re
 flutter test     # modelli, validatori, traduzione errori, servizi con finti, provider, router
 ```
 I finti riutilizzabili sono in `test/providers/finti_accesso.dart`.
+
+## P0.10 e P0.13 — Tema provvisorio e schermate di accesso
+
+Obiettivo: dare all'app un aspetto sobrio e coerente e realizzare le schermate di accesso
+collegate ai provider, senza chiamare Firebase dalle schermate.
+
+1. **Raccogli le scelte di stile in costanti.** In `lib/core/theme/` crea `colori_app.dart`
+   (palette chiara e scura), `spaziature_app.dart` (multipli di 4 dp, area minima 48 dp),
+   `tipografia_app.dart` (pesi e altezze di riga). Nessun colore o misura "a mano" nelle schermate.
+2. **Costruisci il tema.** In `tema_app.dart` le funzioni `temaChiaro()` e `temaScuro()` creano un
+   `ColorScheme` esplicito e personalizzano pulsanti, campi, caselle e dialoghi con un'unica
+   funzione `_costruisci`. Controlla che il contrasto del testo sia almeno 4,5:1.
+3. **Centralizza i testi.** In `lib/core/testi/`: `testi_auth.dart` (etichette e titoli),
+   `testi_errori.dart` (messaggi di spec §4: `perCampo(ErroreCampo)` e `perAccesso(ErroreAccesso)`),
+   `testi_legali.dart` (informativa e termini provvisori). Così la localizzazione futura tocca un solo posto.
+4. **Crea i widget piccoli** in `lib/features/auth/widgets/`: struttura scorrevole, campi, caselle,
+   pulsante con indicatore, riquadro messaggi. Le schermate li compongono.
+5. **Collega le schermate ai provider** con `ConsumerWidget`/`ConsumerStatefulWidget`:
+   `ref.watch(registrazioneProvider)` per leggere "in corso" ed errore, `ref.read(...notifier)` per
+   lanciare l'azione. Prima di ogni azione convalida i campi con i validatori e mostra l'errore sotto
+   il campo: se c'è un errore, l'azione non parte.
+6. **Non navigare a mano dopo le azioni**: il router porta alla schermata della nuova fase.
+7. **Gestisci i dettagli:** password svuotata dopo "credenziali errate"; conto alla rovescia di 60 s
+   (un `Timer.periodic` cancellato in `dispose`) per "Invia di nuovo l'email"; conferma prima di "Esci".
+8. **Verifica:** `flutter analyze`, `flutter test`, `flutter build web`; prova ogni schermata in chiaro e
+   scuro a 360x640 dp con testo al 130% per escludere overflow.
