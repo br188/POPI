@@ -23,7 +23,7 @@ Profilo _profiloVecchio({bool visibile = true}) {
 Future<AmbienteProfilo> _onboarding(WidgetTester t, Vista v,
     {AmbienteProfilo? ambiente, int passo = 0}) async {
   final a = ambiente ?? AmbienteProfilo();
-  await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+  await avviaProfilo(t, a, vista: v);
   if (passo >= 1) await passoNome(t, 'Gian Luca Maria Esposito Bianchi');
   if (passo >= 2) await passoZonaConPosizione(t);
   if (passo >= 3) await passoInteressi(t);
@@ -97,7 +97,7 @@ void main() {
       final a = AmbienteProfilo(
           selettore: SelettoreImmaginiFinto(byte: immagineDiProva()));
       a.profili.prossimiErrori['caricaFoto'] = ErroreProfilo.caricamentoFotoFallito;
-      await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+      await avviaProfilo(t, a, vista: v);
       await scegliFotoDaGalleria(t);
       await passoNome(t, 'Luca');
       await passoZonaConPosizione(t);
@@ -111,7 +111,7 @@ void main() {
     ('Il mio profilo', (t, v) async {
       final a = AmbienteProfilo();
       a.profili.imposta(utenteVerificato.uid, _profiloVecchio());
-      await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+      await avviaProfilo(t, a, vista: v);
       await tocca(t, 'home_profilo');
       await t.pumpAndSettle();
       return a;
@@ -119,7 +119,7 @@ void main() {
     ('Il mio profilo (nascosto)', (t, v) async {
       final a = AmbienteProfilo();
       a.profili.imposta(utenteVerificato.uid, _profiloVecchio(visibile: false));
-      await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+      await avviaProfilo(t, a, vista: v);
       await tocca(t, 'home_profilo');
       await t.pumpAndSettle();
       return a;
@@ -127,7 +127,7 @@ void main() {
     ('Modifica profilo', (t, v) async {
       final a = AmbienteProfilo();
       a.profili.imposta(utenteVerificato.uid, _profiloVecchio());
-      await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+      await avviaProfilo(t, a, vista: v);
       vaiA(t, '/profilo/modifica');
       await t.pumpAndSettle();
       return a;
@@ -141,7 +141,7 @@ void main() {
               adesso: adesso.subtract(const Duration(days: 30)),
               identitaCambiataIl: adesso.subtract(const Duration(hours: 2))));
       a.profili.prossimiErrori['aggiornaProfilo'] = ErroreProfilo.nessunaRete;
-      await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+      await avviaProfilo(t, a, vista: v);
       vaiA(t, '/profilo/modifica');
       await t.pumpAndSettle();
       await scrivi(t, 'campo_presentazione', 'x');
@@ -152,7 +152,7 @@ void main() {
     ('Modifica profilo (cambia zona)', (t, v) async {
       final a = AmbienteProfilo();
       a.profili.imposta(utenteVerificato.uid, _profiloVecchio());
-      await avviaProfilo(t, a, vista: v, ignoraOverflowCrescere: false);
+      await avviaProfilo(t, a, vista: v);
       vaiA(t, '/profilo/modifica');
       await t.pumpAndSettle();
       await tocca(t, 'modifica_zona_mano');

@@ -255,7 +255,7 @@ Branch `integrazione/M1`. Metodo: W = widget/flusso con servizi finti, E = emula
 | 32 | superato | controlli_codice_profilo |
 | 33 | superato | controlli_codice_profilo |
 | 34 | superato | analyze, test e `flutter build web` riusciti |
-| 35 | **fallito** per "Il mio profilo" (BUG-002); onboarding e Modifica superati | layout_profilo_test |
+| 35 | superato (BUG-002 verificato dopo la correzione del designer) | layout_profilo_test (90/90) |
 | 36 | superato | flussi_profilo (CP15/CP36) + servizio_zona_test |
 | 37 | superato | regole_profilo (E) |
 | 38 | superato | flussi_profilo (CP38) + regole_profilo |
@@ -265,7 +265,7 @@ Branch `integrazione/M1`. Metodo: W = widget/flusso con servizi finti, E = emula
 | 42 | superato | flussi_profilo (due test) + regole_profilo |
 | 43 | superato | flussi_profilo + controlli_codice_profilo |
 
-Conteggio: 41 superati, 1 fallito (CP35), 1 parziale non verificabile qui (CP18, solo il manifest finale).
+Conteggio: 42 superati, 0 falliti (CP35 aggiornato dopo BUG-002), 1 parziale non verificabile qui (CP18, solo il manifest finale).
 Scheda "Come crescere": logica corretta (20 giorni con 2 elementi = nessun livello "Nuovo"; con 1 elemento o 3 giorni resta "Nuovo"), solo per il proprietario; il solo difetto è l'overflow di BUG-002.
 
 ### Regressione M0 e sicurezza

@@ -51,9 +51,7 @@ Future<void> avviaProfilo(
   AmbienteProfilo a, {
   Vista vista = const Vista(),
   bool attendi = true,
-  bool ignoraOverflowCrescere = true,
 }) async {
-  if (ignoraOverflowCrescere) ignoraOverflowSchedaCrescere();
   tester.view.physicalSize = Size(vista.larghezza, vista.altezza);
   tester.view.devicePixelRatio = 1.0;
   tester.platformDispatcher.textScaleFactorTestValue = vista.testo;
@@ -128,23 +126,6 @@ Future<void> passoInteressi(WidgetTester t) async {
   await tocca(t, 'interesse_calcio');
   await tocca(t, 'onboarding_avanti');
   await t.pumpAndSettle();
-}
-
-/// BUG-002: la scheda "Come crescere" va in overflow anche a 360 dp con testo
-/// 100% (Row senza Expanded). Finché non è risolto, i flussi che passano da
-/// Il mio profilo ignorano SOLO quell'overflow, per poter verificare il resto.
-/// I test di layout (layout_profilo_test.dart) NON lo ignorano.
-void ignoraOverflowSchedaCrescere() {
-  final precedente = FlutterError.onError;
-  addTearDown(() => FlutterError.onError = precedente);
-  FlutterError.onError = (d) {
-    final testo = d.toString();
-    if (testo.contains('overflowed') &&
-        testo.contains('scheda_come_crescere.dart')) {
-      return;
-    }
-    precedente?.call(d);
-  };
 }
 
 /// Sceglie la foto dalla galleria. L'elaborazione gira in un isolate vero

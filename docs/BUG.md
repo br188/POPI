@@ -24,7 +24,8 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Area/agente: `lib/features/profilo/widgets/scheda_come_crescere.dart` (riga 79), **designer**: avvolgere il `Text` in `Expanded`.
 - Test: `test/schermate/layout_profilo_test.dart` (skip e tag rimossi dopo la correzione: 90/90 verdi). I flussi in `test/flussi/flussi_profilo_test.dart` ignorano ancora questo overflow (`ignoraOverflowSchedaCrescere` in `test/schermate/aiuti_profilo.dart`: da rimuovere dal tester).
 - Correzione: `Text` avvolto in `Expanded` nella riga della lista (designer, integrazione/M1).
-- Stato: Risolto
+- Verifica (tester, 2026-12-02): `layout_profilo_test.dart` 90/90 verdi senza ignorare l'overflow (font di prova, 100/130/200%, chiaro e scuro); `ignoraOverflowSchedaCrescere` rimosso.
+- Stato: Verificato
 
 ## BUG-003 — La snackbar "Profilo aggiornato." copre "Modifica profilo"
 
@@ -33,4 +34,5 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso: il pulsante "Modifica profilo" è subito toccabile. Ottenuto: per circa 4 secondi la snackbar copre il pulsante in basso (a 360x640 il tocco finisce sulla snackbar).
 - Area/agente: `modifica_profilo_screen.dart` / `profilo_screen.dart`, **designer** (margine inferiore della snackbar o `SnackBarBehavior.floating` con margine).
 - Correzione: durata della snackbar "Profilo aggiornato." ridotta a 2 s (il tema è già `SnackBarBehavior.floating`).
-- Stato: Risolto
+- Verifica (tester, 2026-12-02): controllo del codice (`modifica_profilo_screen.dart`, durata 2 s) e suite completa verde; nessun test dedicato alla durata della snackbar (da aggiungere, se si vuole una copertura specifica).
+- Stato: Verificato
