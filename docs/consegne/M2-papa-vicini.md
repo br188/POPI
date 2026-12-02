@@ -144,3 +144,31 @@ chip con `livelloAffidabilita`. Nessuna schermata deve importare `geolocator` n�
   le chiamate alle funzioni.
 - **tester:** RV1–RV15 in `test/regole/` con RV2 a 24 celle; i tre test adattati sono elencati
   sopra.
+
+## Consegna — tester (P2.2)
+
+Branch `test/P2.2-vicini-regole` da `integrazione/M2`. Nessun push né PR.
+
+### Test aggiunti
+- `test/regole/regole_profilo.dart` (+ gruppo in `test/regole/emulatori_test.dart`):
+  `definisciRegoleVicini`, 52 casi sull'emulatore. RV1–RV15 con limite reale **24 celle**
+  (RV2 con 24 consentito; RV2b con 25 e RV2c con 117 celle rifiutate), query senza uno dei tre
+  filtri, non verificato e non autenticato, `limit` 51/1000/assente negati e 1/50 consentiti,
+  esclusione di nascosto/sospeso/incompleto sui dati di §12.1 (RV7 e RV7b su tutto il piano a
+  25 km: trovati solo P0–P6), paginazione con `startAt` senza duplicati né perdite, risultati
+  senza posizione/email/`raggioKm`, `utenti/A` non leggibile da B né elencabile, `raggioKm`
+  5/10/25 ok e 2/7/50/0/-5/"10"/10.5/10.0/100 negati, senza `request.time` negato, su
+  `utenti/B` negato, `posizione`/`geohash6` su profili negati.
+- Funzioni pure (`vicinanza`, `livelloAffidabilita`): già coperte dallo sviluppatore
+  (`test/core/vicinanza_test.dart`: 5/17/117 celle, fasce, piano 5-12-24-24-24-24-4;
+  `test/models/vicini_modelli_test.dart`); riletti, nessuna aggiunta necessaria.
+- Modifiche dello sviluppatore ai miei test (limit 20, RP23 con `raggioKm: 7`, CP33,
+  `documento_utente_test.dart`): coerenti con la specifica, tutti verdi.
+
+### Esito
+- `flutter analyze`: nessun problema. `flutter test`: 507 superati, 196 saltati (emulatori
+  spenti), 0 falliti.
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`:
+  197 test, tutti superati.
+- Bug aperti: nessuno nuovo (nessun buco di privacy o sicurezza trovato). Nota alla
+  specifica: RV2 dice 30 celle, il limite reale è 24 (correzione in corso del PM).
