@@ -33,3 +33,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Font inclusi come asset (licenza OFL in assets/fonts/): nessun download a runtime.
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf

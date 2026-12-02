@@ -4,41 +4,41 @@ import 'colori_app.dart';
 import 'spaziature_app.dart';
 import 'tipografia_app.dart';
 
-/// Tema chiaro dell'app (PROVVISORIO, vedi docs/design/DESIGN-SYSTEM.md).
+/// Tema chiaro dell'app.
 ThemeData temaChiaro() => _costruisci(
-      const ColorScheme(
-        brightness: Brightness.light,
-        primary: ColoriApp.primario,
-        onPrimary: ColoriApp.suPrimario,
-        secondary: ColoriApp.secondario,
-        onSecondary: ColoriApp.suSecondario,
-        error: ColoriApp.errore,
-        onError: ColoriApp.suErrore,
-        surface: ColoriApp.superficie,
-        onSurface: ColoriApp.testo,
-        onSurfaceVariant: ColoriApp.testoSecondario,
-        outline: ColoriApp.bordo,
-      ),
-      sfondo: ColoriApp.sfondo,
-    );
+  const ColorScheme(
+    brightness: Brightness.light,
+    primary: ColoriApp.primario,
+    onPrimary: ColoriApp.suPrimario,
+    secondary: ColoriApp.secondario,
+    onSecondary: ColoriApp.suSecondario,
+    error: ColoriApp.errore,
+    onError: ColoriApp.suErrore,
+    surface: ColoriApp.superficie,
+    onSurface: ColoriApp.testo,
+    onSurfaceVariant: ColoriApp.testoSecondario,
+    outline: ColoriApp.bordo,
+  ),
+  sfondo: ColoriApp.sfondo,
+);
 
-/// Tema scuro dell'app (PROVVISORIO).
+/// Tema scuro dell'app.
 ThemeData temaScuro() => _costruisci(
-      const ColorScheme(
-        brightness: Brightness.dark,
-        primary: ColoriApp.primarioScuro,
-        onPrimary: ColoriApp.suPrimarioScuro,
-        secondary: ColoriApp.secondarioScuro,
-        onSecondary: ColoriApp.suSecondarioScuro,
-        error: ColoriApp.erroreScuro,
-        onError: ColoriApp.suErroreScuro,
-        surface: ColoriApp.superficieScuro,
-        onSurface: ColoriApp.testoScuro,
-        onSurfaceVariant: ColoriApp.testoSecondarioScuro,
-        outline: ColoriApp.bordoScuro,
-      ),
-      sfondo: ColoriApp.sfondoScuro,
-    );
+  const ColorScheme(
+    brightness: Brightness.dark,
+    primary: ColoriApp.primarioScuro,
+    onPrimary: ColoriApp.suPrimarioScuro,
+    secondary: ColoriApp.secondarioScuro,
+    onSecondary: ColoriApp.suSecondarioScuro,
+    error: ColoriApp.erroreScuro,
+    onError: ColoriApp.suErroreScuro,
+    surface: ColoriApp.superficieScuro,
+    onSurface: ColoriApp.testoScuro,
+    onSurfaceVariant: ColoriApp.testoSecondarioScuro,
+    outline: ColoriApp.bordoScuro,
+  ),
+  sfondo: ColoriApp.sfondoScuro,
+);
 
 ThemeData _costruisci(ColorScheme colori, {required Color sfondo}) {
   final forma = RoundedRectangleBorder(
