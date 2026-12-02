@@ -24,6 +24,8 @@ flutter run                                         # in un altro terminale
 # dall'emulatore Android: flutter run --dart-define=HOST_EMULATORI=10.0.2.2
 ```
 
+Guida completa passo passo (installazione, emulatori, percorso di prova): [docs/PROVA-IN-LOCALE.md](docs/PROVA-IN-LOCALE.md).
+
 Verifiche: `flutter analyze`, `flutter test`, `flutter build web`.
 Dettagli nel [manuale](docs/MANUALE.md) (capitoli P0.5, P0.7, P0.11).
 
