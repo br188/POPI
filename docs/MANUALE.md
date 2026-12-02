@@ -697,3 +697,53 @@ controllo dei blocchi sulle foto non funziona nell'emulatore. In quel caso avvia
 emulatori con `env -u HTTPS_PROXY -u https_proxy firebase emulators:exec ...`. Sul progetto
 reale, al primo deploy di `storage.rules`, la console chiede di autorizzare Storage a leggere
 Firestore: va accettato.
+
+## P3.4–P4.4 — Contatti, sicurezza e chat: le schermate
+
+Obiettivo: dare un volto ai provider di P3.2–P4.2 senza mai toccare Firebase dalle schermate.
+Anteprima: `docs/design/screenshot-messaggi.png` (Messaggi e conversazione, chiaro e scuro).
+
+### 1. Testi e formati
+Tutti i testi stanno in `lib/core/testi/` (`testi_contatti.dart`, `testi_sicurezza.dart`,
+`testi_chat.dart`), con i messaggi vincolanti delle specifiche. Le date in italiano ("2 dicembre",
+"ieri", "lunedì 30 novembre") sono in `formati_data.dart`, senza il pacchetto `intl`. L'informativa
+(`testi_legali.dart`) ha le frasi di sicurezza §8.3.
+
+### 2. Barra di navigazione e router
+Le tre voci (Papà vicini, Messaggi, Profilo) stanno in un `ShellRoute` di go_router: il guscio
+`GuscioApp` mostra la `NavigationBar`, con un `Badge` sulla voce Messaggi alimentato da
+`totaleDaLeggereProvider` ("99+" oltre 99, etichetta per il lettore di schermo "Messaggi, 3 da
+leggere"). Le schermate a tutto schermo (scheda, conversazione, contatti, bloccati, modifica
+profilo) sono rotte "sorelle" fuori dal guscio. In `reindirizzamento.dart` `/messaggi`, `/contatti`,
+`/bloccati` e `/chat/<id>` sono consentite solo con profilo completo.
+
+### 3. Scheda del papà
+`AreaAzioniContatto` legge `relazioneProvider(uid)` e mostra il pulsante giusto per ogni stato
+(Chiedi il contatto, Richiesta inviata + Ritira, saluto + Accetta/Rifiuta, Scrivi a Luca, attesa con
+data, non disponibile). Sta subito sotto nome e zona: a 360x640 deve vedersi senza scorrere. Il menu
+⋯ (`MenuSchedaPapa`) ha Rimuovi (solo se contatto), Segnala, Blocca. Dialoghi e snackbar sono in
+funzioni riusabili (`azioni_contatti.dart`, `dialoghi_sicurezza.dart`): catturano
+`ScaffoldMessenger` prima di ogni `await`, così funzionano anche se la riga sparisce.
+
+### 4. Messaggi, contatti, bloccati
+`MessaggiScreen` mette in cima fino a 3 richieste (`SchedaRichiesta`), poi le conversazioni
+(`RigaConversazione`), con scheletri, errore, banner offline e stato vuoto. `ContattiScreen` ha tre
+sezioni nascoste se vuote. `BloccatiScreen` mostra solo l'iniziale: il profilo di un bloccato non si
+legge. Per la scelta del motivo di segnalazione non si usa `Radio` (deprecato) ma una riga con
+`Semantics(inMutuallyExclusiveGroup)`.
+
+### 5. La conversazione
+I widget di `lib/features/chat/widgets/` non conoscono i contatti, così in M5 serviranno alla chat
+degli eventi: `BollaMessaggio`, `SeparatoreGiorno`, `BarraScrittura`, `ElencoMessaggi`.
+`ElencoMessaggi` è un `ListView` **rovesciato**: le pagine vecchie si aggiungono in cima senza far
+saltare la lettura; i messaggi nuovi mentre si legge in alto fanno comparire "Nuovi messaggi ↓" e la
+posizione viene compensata. La pressione lunga apre un foglio con Copia e Segnala messaggio (solo per
+i ricevuti): così il testo si copia senza `SelectableText`, che entrerebbe in conflitto con il gesto.
+`ConversazioneScreen` è un `WidgetsBindingObserver` che chiama `impostaPrimoPiano` dal ciclo di vita.
+
+### 6. Verifica
+`test/schermate/contatti_chat_test.dart` (aiuti in `aiuti_messaggi.dart`) pilota l'app intera con i
+finti di `test/providers/` e prova ogni stato, il layout a 200% e le etichette semantiche.
+```bash
+flutter analyze && flutter test
+```
