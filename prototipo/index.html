@@ -182,6 +182,38 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .toast{position:absolute;left:16px;right:16px;bottom:16px;z-index:30;background:var(--testo);color:var(--sfondo);border-radius:14px;padding:14px 16px;font-size:15px;display:none;align-items:center;gap:10px}
 .toast.on{display:flex}
 .toast.alto{bottom:76px}
+/* Messaggi */
+.pillbg{position:relative}
+.nbadge{position:absolute;top:-4px;right:6px;min-width:20px;height:20px;border-radius:10px;background:var(--errore);color:var(--superficie);font:600 12px/20px Inter,sans-serif;text-align:center;padding:0 5px}
+.conv{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:10px 0;min-height:72px;border-bottom:1px solid var(--linea);color:var(--testo)}
+.conv .corpo{flex:1;min-width:0}
+.conv .riga{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.conv b{font:600 17px Fraunces,Georgia,serif}
+.conv .ora{font-size:13px;color:var(--testo2);flex:none}
+.conv .anteprima{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--testo2);font-size:14px}
+.conv .anteprima span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.conv.nl b,.conv.nl .anteprima span:first-child{color:var(--testo);font-weight:600}
+.conv.nl .ora{color:var(--primario);font-weight:600}
+.cnt{flex:none;min-width:24px;height:24px;border-radius:12px;background:var(--primario);color:var(--su-primario);font:600 13px/24px Inter,sans-serif;text-align:center;padding:0 7px}
+.rich{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.rich .corpo{flex:1;min-width:0}
+.rich .az{display:flex;gap:8px;margin-top:10px}
+.rich .az .btn{min-height:44px;flex:1;padding:0 8px;font-size:15px}
+#s-chat.attiva{display:flex;flex-direction:column;padding-bottom:0}
+#s-chat .barra{flex:none}
+.chat-t{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;min-height:48px;text-align:left;padding:0;color:var(--testo)}
+.chat-t b{font:600 17px Fraunces,Georgia,serif}
+.chat-t small{display:block;font-size:12px;color:var(--testo2)}
+.msgs{flex:1;min-height:0;overflow-y:auto;margin:0 -20px;padding:4px 20px 12px;display:flex;flex-direction:column;gap:6px}
+.gg{align-self:center;font-size:12px;font-weight:600;color:var(--testo2);background:var(--linea);border-radius:999px;padding:2px 12px;margin:10px 0 4px}
+.bolla{max-width:80%;border-radius:18px;padding:9px 13px;font-size:16px;line-height:1.4;text-align:left;border:1px solid var(--linea);background:var(--superficie);color:var(--testo);align-self:flex-start;border-bottom-left-radius:4px;overflow-wrap:anywhere}
+.bolla.mia{align-self:flex-end;background:var(--primario);border-color:var(--primario);color:var(--su-primario);border-bottom-left-radius:18px;border-bottom-right-radius:4px}
+.bolla small{display:block;font-size:11px;opacity:.75;margin-top:2px;text-align:right}
+.comp{flex:none;display:flex;gap:8px;align-items:center;padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--linea);margin:0 -20px;padding-left:20px;padding-right:20px;background:var(--sfondo)}
+.comp input{flex:1;min-width:0;min-height:48px;border-radius:24px;border:1.5px solid var(--bordo);background:var(--superficie);color:var(--testo);font:inherit;padding:0 16px}
+.comp input:focus{outline:none;border-color:var(--primario);box-shadow:0 0 0 3px var(--primario-bg)}
+.comp .invia{width:48px;height:48px;border-radius:50%;border:0;background:var(--primario);color:var(--su-primario);display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.comp .invia:disabled{opacity:.5}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -207,6 +239,8 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.500 3v5.500c0 4.500-3.200 8-7.500 9.500-4.300-1.500-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.500 10"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500a2 2 0 013 3L8 19z"/></symbol>
 <symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 2.500-6.500 7-6.500 0 4-2.500 6.500-7 6.500zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.500h16v10.500H9.500L5 19.500V16H4z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol>
 </defs>
 </svg>
 
@@ -418,6 +452,15 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
   <div id="papa-box"></div>
 </section>
 
+<!-- ============ ANTEPRIMA M3-M4: MESSAGGI ============ -->
+<section class="screen" id="s-messaggi" data-titolo="Messaggi" data-gruppo="Messaggi (anteprima M3-M4)" data-tab="messaggi" data-anteprima><div class="msgbox"></div></section>
+<section class="screen" id="s-messaggi-vuoto" data-titolo="Messaggi: nessuna conversazione" data-gruppo="Messaggi (anteprima M3-M4)" data-tab="messaggi" data-anteprima><div class="msgbox"></div></section>
+<section class="screen" id="s-chat" data-titolo="Chat con un papà" data-gruppo="Messaggi (anteprima M3-M4)" data-indietro="messaggi" data-anteprima>
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button><button class="chat-t" id="chat-t"></button><button class="icona-btn" id="chat-menu" aria-label="Altre azioni"><svg class="i"><use href="#i-dots"/></svg></button></div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <form class="comp" id="comp" autocomplete="off"><input id="comp-in" type="text" maxlength="500" placeholder="Scrivi un messaggio" aria-label="Scrivi un messaggio"><button class="invia" type="submit" id="comp-invia" aria-label="Invia" disabled><svg class="i"><use href="#i-send"/></svg></button></form>
+</section>
+
 <!-- ============ ANTEPRIMA M5 ============ -->
 <section class="screen" id="s-eventi" data-titolo="Eventi" data-gruppo="Anteprima futura (M5)" data-tab="eventi" data-anteprima>
   <span class="badge-anteprima">Anteprima futura</span>
@@ -433,6 +476,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
     <nav class="tabbar" id="tabbar" aria-label="Sezioni">
       <button class="tab" data-tab="home" data-vai="home"><span class="pillbg"><svg class="i"><use href="#i-users"/></svg></span>Papà vicini</button>
       <button class="tab" data-tab="eventi" data-vai="eventi"><span class="pillbg"><svg class="i"><use href="#i-cal"/></svg></span>Eventi</button>
+      <button class="tab" data-tab="messaggi" data-vai="messaggi"><span class="pillbg"><svg class="i"><use href="#i-chat"/></svg><span class="nbadge" id="nbadge" role="status"></span></span>Messaggi</button>
       <button class="tab" data-tab="profilo" data-vai="profilo"><span class="pillbg"><svg class="i"><use href="#i-user"/></svg></span>Profilo</button>
     </nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -495,12 +539,14 @@ function mostra(id){
   var s=el(id);s.scrollTop=0;
   if(id==='home'||id==='home-vuoto')disegnaHome(id);
   if(id==='papa')disegnaPapa();
+  if(id==='messaggi'||id==='messaggi-vuoto')disegnaMessaggi(id);
+  if(id==='chat')disegnaChat();
   if(id==='verifica')avviaConto();else clearInterval(conto);
   if(id==='onb-5')aggiornaAnteprima();
   if(id==='profilo')$('#p-nascosto').style.display=visibile?'none':'flex';
   var tab=s.getAttribute('data-tab');
   $('#tabbar').classList.toggle('on',!!tab);
-  $('#toast').classList.toggle('alto',!!tab);
+  $('#toast').classList.toggle('alto',!!tab||id==='chat');
   $$('.tab').forEach(function(t){if(t.getAttribute('data-tab')===tab)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
   $('#titolo-barra').textContent=s.getAttribute('data-titolo');
   $$('#menu-lato .menu-voce').forEach(function(m){m.classList.toggle('on',m.getAttribute('data-id')===id)});
@@ -661,7 +707,7 @@ function disegnaHome(id){
     if(demoVuoto){st.km=nuovo;vai('home');return}
     st.km=nuovo;st.caricando=true;disegnaHome(id);
     setTimeout(function(){st.caricando=false;if(corrente===id)disegnaHome(id)},550)}});
-  $$('[data-papa]',box).forEach(function(b){b.onclick=function(){papaSel=b.getAttribute('data-papa');vai('papa')}});
+  $$('[data-papa]',box).forEach(function(b){b.onclick=function(){papaSel=b.getAttribute('data-papa');el('papa').setAttribute('data-indietro','home');vai('papa')}});
   $$('[data-rf]',box).forEach(function(b){b.onclick=function(){st.fasce.splice(st.fasce.indexOf(b.getAttribute('data-rf')),1);disegnaHome(id)}});
   $$('[data-ri]',box).forEach(function(b){b.onclick=function(){st.int.splice(st.int.indexOf(b.getAttribute('data-ri')),1);disegnaHome(id)}});
   var x=$('#h-25',box);if(x)x.onclick=function(){st.km=25;vai('home')};
@@ -683,13 +729,108 @@ function disegnaPapa(){
   var figli=[];if(p.n!=null)figli.push(p.n===0?'Nessun figlio':p.n===1?'1 figlio':p.n+' figli');if(p.fasce.length)figli.push(p.fasce.map(function(f){return FASCE[f]}).join(', '));
   var h='<div class="dett-top">'+avatar(p.c,112,p.v)+'<h1>'+p.nome+'</h1><button class="livello '+p.liv+'" id="p-liv" aria-label="'+(p.liv==='attivo'?'Attivo':'Nuovo')+': come funziona l\'affidabilità" style="cursor:pointer;min-height:32px;padding:2px 12px">'+(p.liv==='attivo'?ICON('check')+'Attivo':'Nuovo')+'</button>'+
    '<p style="color:var(--testo2)">'+p.zona+'</p><p style="display:flex;gap:6px;align-items:center;font-weight:600;color:var(--primario)">'+ICON('pin','width:18px;height:18px')+FASCIA_SCHEDA[p.f]+'</p></div>';
+  var st=statoDi(p.id);
+  h+='<div style="margin-top:12px">';
+  if(st==='contatto')h+='<button class="btn" id="p-scrivi">'+ICON('chat')+'Scrivi a '+p.nome+'</button>';
+  else if(st==='inviata')h+='<button class="btn vuoto" disabled>'+ICON('check')+'Richiesta inviata</button>';
+  else if(st==='ricevuta')h+='<div style="display:flex;gap:8px"><button class="btn" id="p-acc">Accetta</button><button class="btn vuoto" id="p-rif">Rifiuta</button></div><p class="aiuto" style="text-align:center">'+p.nome+' vorrebbe metterti tra i suoi contatti.</p>';
+  else if(st==='bloccato')h+='<button class="btn vuoto" disabled>Papà bloccato</button>';
+  else h+='<button class="btn" id="p-chiedi">'+ICON('plus')+'Chiedi il contatto</button><p class="aiuto" style="text-align:center">Potrete scrivervi solo se accetta.</p>';
+  h+='</div>';
   if(p.pres)h+='<div class="sep"></div><h3>Chi sono</h3><p style="margin-top:6px">'+p.pres+'</p>';
   h+='<div class="sep"></div><h3 style="margin-bottom:10px">Interessi</h3><div class="chips">'+p.int.map(function(k){var c=co.indexOf(k)>=0;return '<span class="chip fisso'+(c?' comune':'')+'" style="min-height:34px;font-size:14px">'+(c?ICON('check','width:14px;height:14px'):'')+INT[k]+'</span>'}).join('')+'</div>';
   if(co.length)h+='<p class="aiuto">'+testoComuni(co.length)+' con te.</p>';
   if(figli.length)h+='<div class="sep"></div><h3 style="margin-bottom:6px">Figli</h3><p>'+figli.join(' · ')+'</p>';
   $('#papa-box').innerHTML=h;
+  var b;
+  if(b=$('#p-scrivi'))b.onclick=function(){if(!conv(p.id))CONV.push({id:p.id,ts:++tsN,non:0,msgs:[]});apriChat(p.id,'papa')};
+  if(b=$('#p-chiedi'))b.onclick=function(){STATO[p.id]='inviata';disegnaPapa();toast('Richiesta inviata a '+p.nome+'.')};
+  if(b=$('#p-acc'))b.onclick=function(){RICH.splice(RICH.indexOf(p.id),1);STATO[p.id]='contatto';CONV.push({id:p.id,ts:++tsN,non:0,msgs:[]});aggBadge();disegnaPapa();toast(p.nome+' è ora tra i tuoi contatti.')};
+  if(b=$('#p-rif'))b.onclick=function(){RICH.splice(RICH.indexOf(p.id),1);STATO[p.id]='nessuno';aggBadge();disegnaPapa();toast('Richiesta rifiutata.')};
   $('#p-liv').onclick=function(){apriFoglio('<h2>Come funziona l\'affidabilità</h2><p style="margin:12px 0"><b>Nuovo</b>: il profilo è appena nato. <b>Attivo</b>: il profilo è completo da almeno 14 giorni, con almeno 2 tra foto, presentazione e figli.</p><p style="margin-bottom:16px;color:var(--testo2)">Non è una verifica d\'identità né un giudizio sulla persona. In futuro conteranno anche le uscite agli eventi.</p><button class="btn" id="chiudi-f">Ho capito</button>');$('#chiudi-f').onclick=chiudiFoglio};
 }
+
+/* ---- Messaggi (anteprima M3-M4): richieste di contatto e chat 1:1, solo testo ---- */
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function papaDi(id){return PAPA.filter(function(x){return x.id===id})[0]}
+// stato del contatto: nessuno | inviata | ricevuta | contatto | bloccato
+var STATO={luca:'contatto',matteo:'contatto',davide:'contatto',francesco:'ricevuta',roberto:'ricevuta'};
+function statoDi(id){return STATO[id]||'nessuno'}
+var CONV=[
+ {id:'luca',ts:100,non:2,msgs:[{da:'lui',g:'Ieri',o:'18:42',t:'Ciao Marco! Sabato porto i miei al parco Sempione, vieni anche tu?'},{da:'io',g:'Ieri',o:'19:05',t:'Volentieri! Mio figlio ha 4 anni, va bene?'},{da:'lui',g:'Oggi',o:'08:15',t:'Perfetto, hanno più o meno la stessa età dei miei.'},{da:'lui',g:'Oggi',o:'08:16',t:'Ci vediamo alle 10 vicino ai giochi?'}]},
+ {id:'matteo',ts:80,non:0,msgs:[{da:'lui',g:'Ieri',o:'21:02',t:'Il giro in bici sul Naviglio di domenica è confermato?'},{da:'io',g:'Ieri',o:'21:10',t:'Sì, ci sono! Porto anche il seggiolino.'}]},
+ {id:'davide',ts:50,non:1,msgs:[{da:'lui',g:'Lunedì',o:'17:30',t:"Grazie per l'accoglienza nel gruppo, è la mia prima passeggiata da papà!"}]}
+];
+var RICH=['francesco','roberto'];
+var chatSel='luca',chatDa='messaggi',tsN=200;
+function conv(id){return CONV.filter(function(c){return c.id===id})[0]}
+function ultimo(c){return c.msgs[c.msgs.length-1]}
+function nonLetti(){return CONV.reduce(function(n,c){return n+c.non},0)+RICH.length}
+function aggBadge(){var n=nonLetti(),b=$('#nbadge');b.textContent=n>9?'9+':n;b.style.display=n?'block':'none';b.setAttribute('aria-label',n+' da leggere');}
+function disegnaMessaggi(id){
+  var box=$('#s-'+id+' .msgbox'),demo=(id==='messaggi-vuoto'),lista=demo?[]:CONV.slice().sort(function(a,b){return b.ts-a.ts}),ric=demo?[]:RICH;
+  var h='<span class="badge-anteprima">Anteprima</span><h1>Messaggi</h1><div class="riga-fissa">'+ICON('shield')+'<span>Puoi scrivere solo ai papà che hanno accettato il tuo contatto. Solo testo: niente foto, niente numeri di telefono.</span></div>';
+  if(ric.length){
+    h+='<div class="sezione">Richieste di contatto · '+ric.length+'</div>';
+    ric.forEach(function(r){var p=papaDi(r);
+      h+='<div class="scheda rich" data-rich="'+r+'">'+avatar(p.c,48,p.v)+'<div class="corpo"><b style="font:600 17px Fraunces,Georgia,serif">'+p.nome+'</b><p style="font-size:14px;color:var(--testo2)">'+p.zona+'</p><p style="font-size:14px;margin-top:2px">Vorrebbe metterti tra i suoi contatti.</p><div class="az"><button class="btn" data-acc="'+r+'">Accetta</button><button class="btn vuoto" data-rif="'+r+'">Rifiuta</button></div></div></div>'});
+  }
+  if(lista.length){
+    h+='<div class="sezione">Conversazioni</div>';
+    lista.forEach(function(c){var p=papaDi(c.id),u=c.msgs.length?ultimo(c):null;
+      var an=u?(u.da==='io'?'Tu: ':'')+esc(u.t):'Siete in contatto: scrivi il primo messaggio';
+      var quando=u?(u.g==='Oggi'?u.o:u.g):'Ora';
+      h+='<button class="conv'+(c.non?' nl':'')+'" data-chat="'+c.id+'" aria-label="'+p.nome+', '+(c.non?c.non+(c.non===1?' messaggio non letto':' messaggi non letti'):'nessun messaggio non letto')+'">'+avatar(p.c,52,p.v)+'<span class="corpo"><span class="riga"><b>'+p.nome+'</b><span class="ora">'+quando+'</span></span><span class="anteprima"><span>'+an+'</span>'+(c.non?'<span class="cnt" aria-hidden="true">'+c.non+'</span>':'')+'</span></span></button>'});
+  }else{
+    h+='<div class="vuoto-s"><svg class="i" style="width:56px;height:56px;color:var(--primario);stroke-width:1.5"><use href="#i-chat"/></svg><h2>Nessuna conversazione, per ora.</h2><p>Chiedi il contatto a un papà dalla sua scheda: quando accetta, potete scrivervi qui.</p><button class="btn piccolo" data-vai="home">Cerca papà vicini</button></div>';
+  }
+  box.innerHTML=h;
+  $$('[data-chat]',box).forEach(function(b){b.onclick=function(){apriChat(b.getAttribute('data-chat'),'messaggi')}});
+  $$('[data-acc]',box).forEach(function(b){b.onclick=function(){var r=b.getAttribute('data-acc');RICH.splice(RICH.indexOf(r),1);STATO[r]='contatto';CONV.push({id:r,ts:++tsN,non:0,msgs:[]});aggBadge();disegnaMessaggi(id);toast(papaDi(r).nome+' è ora tra i tuoi contatti.')}});
+  $$('[data-rif]',box).forEach(function(b){b.onclick=function(){var r=b.getAttribute('data-rif');RICH.splice(RICH.indexOf(r),1);STATO[r]='nessuno';aggBadge();disegnaMessaggi(id);toast('Richiesta rifiutata. Non verrà avvisato.')}});
+}
+function apriChat(id,da){chatSel=id;chatDa=da;vai('chat')}
+function disegnaChat(){
+  var c=conv(chatSel),p=papaDi(chatSel);
+  c.non=0;aggBadge();
+  el('chat').setAttribute('data-indietro',chatDa);
+  $('#chat-t').innerHTML=avatar(p.c,40,p.v)+'<span><b>'+p.nome+'</b><small>'+p.zona+'</small></span>';
+  $('#chat-t').setAttribute('aria-label','Apri la scheda di '+p.nome);
+  $('#chat-t').onclick=function(){papaSel=chatSel;el('papa').setAttribute('data-indietro','chat');vai('papa')};
+  var h='<p class="aiuto" style="text-align:center;margin:0 0 4px">Solo testo. Non condividere indirizzo o telefono.</p>',g='';
+  if(!c.msgs.length)h+='<div class="vuoto-s" style="padding:24px 8px"><p>Siete in contatto. Scrivi tu il primo messaggio a '+p.nome+'.</p></div>';
+  c.msgs.forEach(function(m,i){
+    if(m.g!==g){g=m.g;h+='<div class="gg">'+g+'</div>'}
+    if(m.da==='io')h+='<div class="bolla mia">'+esc(m.t)+'<small>'+m.o+'</small></div>';
+    else h+='<button class="bolla" data-m="'+i+'" aria-label="Messaggio di '+p.nome+': '+esc(m.t)+'. Tocca per segnalare">'+esc(m.t)+'<small style="text-align:left">'+m.o+'</small></button>';
+  });
+  $('#msgs').innerHTML=h;
+  $$('#msgs [data-m]').forEach(function(b){
+    var apri=function(e){if(e)e.preventDefault();apriFoglio('<h3>Messaggio di '+esc(p.nome)+'</h3><p style="margin:8px 0 16px;color:var(--testo2)">«'+esc(c.msgs[+b.getAttribute('data-m')].t)+'»</p><button class="btn vuoto" id="sg-m">Segnala messaggio</button><button class="btn testo" id="sg-x" style="margin-top:8px">Annulla</button>');
+      $('#sg-x').onclick=chiudiFoglio;$('#sg-m').onclick=function(){chiudiFoglio();motiviSegnala('il messaggio')}};
+    b.onclick=function(){apri()};b.oncontextmenu=apri;
+  });
+  $('#msgs').scrollTop=$('#msgs').scrollHeight;
+}
+function motiviSegnala(cosa){
+  apriFoglio('<h2>Perché vuoi segnalare '+cosa+'?</h2><div class="pila" style="margin-top:12px">'+['Linguaggio offensivo o molestie','Spam o pubblicità','Profilo falso','Altro'].map(function(m){return '<button class="btn vuoto" data-mot>'+m+'</button>'}).join('')+'<button class="btn testo" id="sg-x">Annulla</button></div>');
+  $('#sg-x').onclick=chiudiFoglio;
+  $$('[data-mot]').forEach(function(b){b.onclick=function(){chiudiFoglio();toast('Segnalazione inviata. Grazie: la guarderemo al più presto.')}});
+}
+$('#chat-menu').addEventListener('click',function(){
+  var p=papaDi(chatSel);
+  apriFoglio('<h3 style="margin-bottom:8px">'+esc(p.nome)+'</h3><button class="menu-voce" id="cm-sch" style="min-height:48px">'+ICON('user')+'Vedi scheda</button><button class="menu-voce" id="cm-seg" style="min-height:48px">'+ICON('alert')+'Segnala '+esc(p.nome)+'</button><button class="menu-voce" id="cm-blo" style="min-height:48px;color:var(--errore)">'+ICON('close')+'Blocca '+esc(p.nome)+'</button>');
+  $('#cm-sch').onclick=function(){papaSel=chatSel;el('papa').setAttribute('data-indietro','chat');vai('papa')};
+  $('#cm-seg').onclick=function(){chiudiFoglio();motiviSegnala('questo papà')};
+  $('#cm-blo').onclick=function(){chiudiFoglio();dialogo('Vuoi bloccare '+esc(p.nome)+'?','Non potrà più scriverti né vedere il tuo profilo, e la conversazione sparirà dal tuo elenco. Non verrà avvisato.',[{l:'Annulla'},{l:'Blocca',t:'',f:function(){CONV.splice(CONV.indexOf(conv(chatSel)),1);STATO[chatSel]='bloccato';aggBadge();vai('messaggi');toast(p.nome+' è stato bloccato.')}}])};
+});
+$('#comp-in').addEventListener('input',function(){$('#comp-invia').disabled=!this.value.trim()});
+$('#comp').addEventListener('submit',function(e){
+  e.preventDefault();var i=$('#comp-in'),t=i.value.trim();if(!t)return;
+  var d=new Date(),o=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),c=conv(chatSel);
+  c.msgs.push({da:'io',g:'Oggi',o:o,t:t});c.ts=++tsN;i.value='';$('#comp-invia').disabled=true;disegnaChat();i.focus();
+});
+aggBadge();
 
 /* ---- Avvio ---- */
 segnaTema();
