@@ -24,6 +24,8 @@ class DocumentoUtente {
     required this.aggiornatoIl,
     this.cittaManuale,
     this.raggioKm,
+    this.richiesteGiorno,
+    this.richiesteNelGiorno,
   });
 
   /// Nomi dei campi in Firestore (usati anche dalle regole di sicurezza).
@@ -42,6 +44,12 @@ class DocumentoUtente {
   /// Campo privato facoltativo aggiunto in M2 (papa-vicini.md §8.2):
   /// raggio di ricerca scelto, solo `5`, `10` o `25`.
   static const String campoRaggioKm = 'raggioKm';
+
+  /// Campi privati facoltativi aggiunti in M3 (contatti.md §5.2): il giorno
+  /// (mezzanotte UTC) e il numero di nuove richieste di contatto inviate in
+  /// quel giorno (1–20). Servono al limite di 20 richieste al giorno.
+  static const String campoRichiesteGiorno = 'richiesteGiorno';
+  static const String campoRichiesteNelGiorno = 'richiesteNelGiorno';
 
   /// Elenco completo dei campi ammessi in M0 (nessun altro è consentito).
   static const List<String> campi = [
@@ -80,6 +88,13 @@ class DocumentoUtente {
   /// M2: raggio salvato così com'è nel documento (`null` se assente o non
   /// intero). Per l'interfaccia usare [raggioKmEffettivo].
   final int? raggioKm;
+
+  /// M3: mezzanotte UTC del giorno dell'ultima richiesta di contatto
+  /// (`null` se il campo non c'è: nessuna richiesta mai inviata).
+  final DateTime? richiesteGiorno;
+
+  /// M3: richieste inviate in [richiesteGiorno] (`null` se assente).
+  final int? richiesteNelGiorno;
 
   /// Raggio da usare: quello salvato se ammesso (5, 10, 25), altrimenti 10
   /// (campo assente, dato vecchio o manomesso, §9).
@@ -124,6 +139,10 @@ class DocumentoUtente {
       raggioKm: mappa[campoRaggioKm] is int
           ? mappa[campoRaggioKm] as int
           : null,
+      richiesteGiorno: data(campoRichiesteGiorno),
+      richiesteNelGiorno: mappa[campoRichiesteNelGiorno] is int
+          ? mappa[campoRichiesteNelGiorno] as int
+          : null,
     );
   }
 
@@ -143,6 +162,9 @@ class DocumentoUtente {
       campoAggiornatoIl: aggiornatoIl,
       if (cittaManuale != null) campoCittaManuale: cittaManuale,
       if (raggioKm != null) campoRaggioKm: raggioKm,
+      if (richiesteGiorno != null) campoRichiesteGiorno: richiesteGiorno,
+      if (richiesteNelGiorno != null)
+        campoRichiesteNelGiorno: richiesteNelGiorno,
     };
   }
 
@@ -158,7 +180,9 @@ class DocumentoUtente {
       other.creatoIl == creatoIl &&
       other.aggiornatoIl == aggiornatoIl &&
       other.cittaManuale == cittaManuale &&
-      other.raggioKm == raggioKm;
+      other.raggioKm == raggioKm &&
+      other.richiesteGiorno == richiesteGiorno &&
+      other.richiesteNelGiorno == richiesteNelGiorno;
 
   @override
   int get hashCode => Object.hash(
@@ -172,6 +196,8 @@ class DocumentoUtente {
     aggiornatoIl,
     cittaManuale,
     raggioKm,
+    richiesteGiorno,
+    richiesteNelGiorno,
   );
 
   @override

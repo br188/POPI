@@ -9,7 +9,9 @@ abstract final class VersioniConsensi {
   /// utenti di M0 tornano alla schermata Consensi.
   /// M2 (papa-vicini.md §8.4): nuova versione per livello di affidabilità,
   /// raggio salvato e visibilità nel raggio degli altri papà.
-  static const String informativa = '2026-12-vicini-provvisoria';
+  /// M3–M4 (sicurezza.md §8.3): versione unica per contatti, saluti,
+  /// blocchi, segnalazioni, chat e contatore giornaliero delle richieste.
+  static const String informativa = '2026-12-chat-provvisoria';
 
   /// Versione corrente dei termini d'uso (testo provvisorio).
   static const String termini = '2026-12-provvisori';
