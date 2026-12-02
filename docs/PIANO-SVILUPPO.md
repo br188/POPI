@@ -476,6 +476,9 @@ milestone precedente. Ogni blocco segue il ciclo di 1.2.
    `contatti.md` e `sicurezza.md`.
 
 ### M3 — Contatti e sicurezza
+> **Ciclo unico M3 + M4 (2026-12-02):** passi P3.1–P3.6 e P4.1–P4.6 dettagliati in
+> [consegne/M3-M4-contatti-chat.md](consegne/M3-M4-contatti-chat.md), branch `integrazione/M3-M4`.
+
 1. PM: `contatti.md`, `sicurezza.md` (effetti del blocco in ogni sezione, anche future).
 2. Sviluppatore: richieste, contatti, blocchi, segnalazioni, regole; filtro dei bloccati
    applicato anche all'elenco di M2.
