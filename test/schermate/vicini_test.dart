@@ -12,6 +12,7 @@ import 'package:popi/core/testi/testi_profilo.dart';
 import 'package:popi/core/testi/testi_vicini.dart';
 import 'package:popi/features/vicini/screens/affidabilita_screen.dart';
 import 'package:popi/features/vicini/screens/scheda_papa_screen.dart';
+import 'package:popi/features/vicini/widgets/scheda_papa_vicino.dart';
 import 'package:popi/features/vicini/widgets/stati_elenco.dart';
 import 'package:popi/models/errore_profilo.dart';
 
@@ -121,13 +122,31 @@ void main() {
     });
 
     testWidgets('CV18: il proprio profilo non compare nell\'elenco', (t) async {
-      final repo = RepositoryViciniFinto();
+      // Il proprio profilo sta nella stessa cella (u0nd9) dei dati di prova:
+      // la query lo restituirebbe, quindi è il filtro del provider a escluderlo.
+      final repo = RepositoryViciniFinto()..aggiungiDatiDiProva();
       final a = AmbienteProfilo(vicini: repo);
       repo.profili[a.uid] = profiloVicino(nome: 'SonoIo');
       a.profili.imposta(a.uid, repo.profili[a.uid]);
       await avviaProfilo(t, a);
-      expect(find.textContaining('SonoIo'), findsNothing);
-      expect(testo(TestiVicini.vuotoSenzaFiltri(10)), findsOneWidget);
+      // Le card degli altri papà ci sono (non è un elenco vuoto).
+      expect(
+        find.descendant(
+          of: chiave('vicini_scroll'),
+          matching: find.byType(SchedaPapaVicino),
+        ),
+        findsWidgets,
+      );
+      expect(find.byKey(ValueKey(a.uid)), findsNothing);
+      // Dentro le card il nome non compare; il saluto in intestazione sì.
+      expect(
+        find.descendant(
+          of: find.byType(SchedaPapaVicino),
+          matching: find.textContaining('SonoIo'),
+        ),
+        findsNothing,
+      );
+      expect(testo(TestiProfilo.saluto('SonoIo')), findsOneWidget);
     });
   });
 
