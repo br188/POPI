@@ -565,3 +565,56 @@ Legenda file: **RC/RB/RG/RM** = `test/regole/regole_{contatti,sicurezza,chat}.da
   screenshot. Nessun integration test automatico su dispositivo.
 - Indici di `firestore.indexes.json` e RB9 con proxy: come nelle consegne precedenti.
 - TalkBack/VoiceOver reali; paginazione e compensazione dello scorrimento su dispositivo.
+
+---
+
+## Chiusura M3 + M4 — project-manager (P3.6 + P4.6)
+
+Branch `integrazione/M3-M4`. Nessun merge su `main`. Push del branch; la PR di integrazione verso `main`
+resta da aprire.
+
+### Controllo delle consegne (2026-12-02)
+- Consegne presenti e complete per tutti i passi: sviluppatore (P3.2 + P4.2), tester (P3.3 + P4.3), designer
+  (P3.4 + P4.4), tester (P3.5 + P4.5). Specifiche P3.1 e P4.1 scritte in questo ciclo, da approvare da Bruno.
+- Criteri di fatto: **CC1–CC17, CS1–CS15, CM1–CM18: 50 su 50 superati** (tester P3.5). CM17 dopo la correzione di
+  BUG-007 (`1f340b1`), verificata con i test a 200% riattivati (`32d7246`).
+- Regole sull'emulatore senza proxy: `test/regole` **+566 verdi**, con RC, RB, RG, RM e le regole di M0–M2.
+- Regressione M0–M2 verde, CV20 incluso (uidEsclusi reale).
+- Nessuna Cloud Function (`functions/` non creata), nessun allegato, nessun log con testi o uid.
+- Schermate: stati senza overflow a 360x640, con testo 100/130/200%, chiaro e scuro (layout di M3–M4).
+
+### Bug
+- **BUG-007** (Bassa, designer): overflow a 200% nella conversazione "non disponibile". Stato **Verificato**.
+- Nessun bug aperto in `docs/BUG.md`, né di sicurezza né di privacy. BUG-005 resta "Chiuso (specifica corretta)".
+
+### Stato nel backlog e nella roadmap
+- P3.2, P4.2, P3.3 + P4.3, P3.4 + P4.4, P3.5 + P4.5, P3.6 + P4.6: **Fatto** (`integrazione/M3-M4`, in attesa di merge).
+- M3 e M4 in [ROADMAP.md](../ROADMAP.md): "Completata in `integrazione/M3-M4`, in attesa di merge".
+- Restano aperti in backlog:
+  - **P3.5-R1** (tester con Bruno, Alta): prova su dispositivo a 360 dp e con TalkBack/VoiceOver, scorrimento
+    e compensazione della conversazione, CM1 tra due dispositivi.
+  - **P3.5-R2** (tester, Media): RB9 sul progetto reale `popi-dev` senza proxy, dopo il deploy di `storage.rules`.
+  - **P3.1-R2** (tester, Media): indici composti di `contatti` su `popi-dev`, insieme a P2.4-R2.
+  - **P3.1-R1** (Bruno, Bassa): indirizzo email di supporto per il banner del profilo sospeso.
+  - **P3.6-R1** (Bruno, Media, Rinviato): Blaze per esito delle segnalazioni, ricalcolo dell'affidabilità
+    (AFF.4, AFF.5) e notifiche push (M6).
+- Le prove sul progetto reale dipendono da P0.4 (`popi-dev`) e P0.14 (login Google su dispositivo), ancora rinviati.
+
+### Decisioni
+Nessuna decisione nuova in questa chiusura: le scelte del ciclo unico M3 + M4 sono in `docs/DECISIONI.md`
+(voce del 2026-12-02 sul ciclo unico) e in `sicurezza.md` §12 (Blaze).
+
+### Nota per Bruno
+1. **Ordine dei merge:** prima la PR #5 (`integrazione/M2` verso `main`), poi la PR #6 (agente sicurezza e
+   skill), infine la PR di integrazione `integrazione/M3-M4` verso `main`. Prima di unire l'ultima, controllare
+   che il branch non abbia conflitti con `main` dopo #5 e #6.
+2. **Cose che servono da lui:** l'indirizzo email di supporto (P3.1-R1); l'accettazione in console, al primo deploy
+   di `storage.rules`, dell'autorizzazione di Storage a leggere Firestore (serve per i blocchi sulle foto); i dispositivi
+   per P3.5-R1; il progetto `popi-dev` (P0.4) e la scelta di Blaze (P3.6-R1).
+3. Le scelte prese in sua vece restano in `docs/DECISIONI.md`, da rivedere al suo rientro.
+
+### Prossimi passi
+- **tester:** P3.5-R1 con Bruno; P3.5-R2 e P3.1-R2 (insieme a P2.4-R2) quando `popi-dev` è pronto.
+- **sviluppatore:** nessuna richiesta aperta per M3–M4; AFF.4 (Cloud Functions) solo dopo Blaze.
+- **designer:** nessuna richiesta aperta per M3–M4; AFF.5 rinviato dopo AFF.4.
+- **project-manager:** dopo il merge di Bruno, specifica `eventi.md` per M5 e chiusura di AFF.9 (resta `eventi.md`).

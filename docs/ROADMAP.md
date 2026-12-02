@@ -17,8 +17,8 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 | M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso in `integrazione/M1`, non chiusa: mancano P0.4, P0.8, P0.14 e la prova su dispositivo) |
 | M1 | Profilo e posizione | M0 | Completata in `integrazione/M1`, in attesa di merge; resta la prova su dispositivo |
 | M2 | Papà vicini | M1 | Completata in `integrazione/M2`, in attesa di merge (specifica: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
-| M3 | Contatti e sicurezza tra utenti | M2 | In corso in `integrazione/M3-M4`, ciclo unico con M4 (specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md); passi P3.1–P3.6) |
-| M4 | Chat 1:1 | M3 | In corso in `integrazione/M3-M4`, ciclo unico con M3 (specifica [chat.md](specifiche/chat.md); passi P4.1–P4.6) |
+| M3 | Contatti e sicurezza tra utenti | M2 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M4; specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md); passi P3.1–P3.6) |
+| M4 | Chat 1:1 | M3 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M3; specifica [chat.md](specifiche/chat.md); passi P4.1–P4.6) |
 | M5 | Eventi e chat dell'evento | M1 (eventi), M4 (chat evento) | Da fare |
 | M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare |
 | M7 | Rifinitura e beta chiusa (fine MVP) | M0–M6 | Da fare |
@@ -184,10 +184,13 @@ Specifiche: [contatti.md](specifiche/contatti.md) (CC1–CC17, RC1–RC22) e
 
 **Dipendenze:** M2.
 
-**Stato (2026-12-02):** in corso in `integrazione/M3-M4` (creato da `integrazione/M2`), in un
-unico ciclo con M4 su richiesta di Bruno ("una chat tra utenti"). Specifiche scritte (P3.1);
-passi e modelli in [consegne/M3-M4-contatti-chat.md](consegne/M3-M4-contatti-chat.md).
-Prossimo passo: backend dello sviluppatore (P3.2 + P4.2).
+**Stato (2026-12-02, `integrazione/M3-M4`, in attesa di merge):** M3 è completata in integrazione,
+in un unico ciclo con M4 su richiesta di Bruno ("una chat tra utenti"). Esito: criteri CC1–CC17 e
+CS1–CS15 superati, insieme a CM1–CM18 di M4 (50 criteri su 50 dopo la correzione di BUG-007,
+Verificato); regole RC, RB, RG e RM verdi sull'emulatore. Restano la prova su dispositivo e con
+TalkBack/VoiceOver (P3.5-R1), la verifica di RB9 sul progetto reale (P3.5-R2), l'indirizzo di supporto
+di Bruno (P3.1-R1), gli indici su `popi-dev` (P3.1-R2) e i rinvii a Blaze (P3.6-R1). Esito dettagliato in
+[consegne/M3-M4-contatti-chat.md](consegne/M3-M4-contatti-chat.md), sezione "Chiusura M3 + M4".
 
 ---
 
@@ -213,7 +216,11 @@ Spark): ultimo messaggio e non letti aggiornati nel batch di invio, garantiti da
 
 **Dipendenze:** M3.
 
-**Stato (2026-12-02):** in corso insieme a M3 (vedi sopra). Notifiche push escluse (M6).
+**Stato (2026-12-02, `integrazione/M3-M4`, in attesa di merge):** M4 è completata in integrazione,
+insieme a M3. Esito: criteri CM1–CM18 superati (CM17 dopo la correzione di BUG-007, Verificato); la
+regressione di M0–M2 è verde. Restano la prova su dispositivo (P3.5-R1) e gli indici su `popi-dev`
+(P3.1-R2). Notifiche push escluse (M6). Esito in
+[consegne/M3-M4-contatti-chat.md](consegne/M3-M4-contatti-chat.md), sezione "Chiusura M3 + M4".
 
 ---
 
