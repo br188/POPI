@@ -193,3 +193,168 @@ correzione per i bug, nota per Bruno sul merge di `integrazione/M3-M4` (dopo `in
 ---
 
 <!-- Le sezioni "Consegna — <agente> (<passo>)" si aggiungono qui sotto, in ordine. -->
+
+## Consegna — sviluppatore (P3.2 + P4.2)
+
+Branch `feature/P3.2-P4.2-contatti-chat-backend` (da `origin/integrazione/M3-M4`). Nessun push né
+PR: li apre chi coordina. Nessuna Cloud Function, `functions/` non esiste.
+
+### File creati o modificati
+- **Modelli e funzioni pure** (`lib/models/`): `coppia.dart` (`idCoppia`, `membriDiCoppia`,
+  `altroDellaCoppia`), `relazione_contatto.dart` (`DocumentoContatto`, `StatoContatto`,
+  `puoRiaprire`, `StatoRelazione`, `RelazioneContatto`, `calcolaRelazione`,
+  `contatoreDopoRichiesta`), `blocco.dart` (`Blocco`, `calcolaUidEsclusi`), `segnalazione.dart`
+  (`MotivoSegnalazione`, `motiviSegnalazioneUtente/Messaggio`, `validaNotaSegnalazione`),
+  `chat.dart`, `messaggio.dart` (`StatoMessaggio`, `unisciMessaggi`),
+  `riepilogo_conversazione.dart` (`ordinaRiepiloghi`, `totaleDaLeggere`, `etichettaNumero`),
+  `validatori_contatti_chat.dart` (saluto e testo del messaggio), `errore_contatti.dart`,
+  `errore_sicurezza.dart`, `errore_chat.dart`.
+- **Costanti:** `costanti_contatti.dart` (`CostantiContatti`, `CostantiSicurezza`),
+  `costanti_chat.dart`; stessi numeri nelle regole con il commento "cambialo in entrambi i posti".
+- **`DocumentoUtente`**: `richiesteGiorno`, `richiesteNelGiorno`. **Informativa**:
+  `VersioniConsensi.informativa = '2026-12-chat-provvisoria'`.
+- **Servizi:** `errori_firestore.dart` (classificazione e log senza dati), `repository_contatti.dart`
+  + `firestore_repository_contatti.dart`, `repository_sicurezza.dart` +
+  `firestore_repository_sicurezza.dart`, `dati_contatti_firestore.dart` (mappe pure),
+  `repository_chat.dart` + `firestore_repository_chat.dart` (`RiepilogoDiretta`).
+- **Provider:** `contatti_provider.dart`, `sicurezza_provider.dart`, `chat_provider.dart` (nuovi);
+  `servizi_provider.dart` (+ `repositoryContattiProvider`, `repositorySicurezzaProvider`,
+  `repositoryChatProvider`); `vicini_provider.dart` (il vecchio `uidEsclusiProvider` è sostituito
+  da quello reale, riesportato; elenco e scheda aspettano `esclusioniPronteProvider`).
+- **Percorsi:** `lib/core/router/percorsi.dart`: `messaggi`, `contatti`, `bloccati`, `chat`
+  (`/chat/:chatId`), `chatDi(chatId)`. GoRoute e barra sono del designer.
+- **Regole:** `firestore.rules` (contatti, contatore in `utenti`, `get` di `profili` con blocchi e
+  relazione aperta, `blocchi`, `segnalazioni`, `chat`, `messaggi`, `utenti/{uid}/conversazioni`);
+  `storage.rules` (foto con i blocchi, RB9); `firestore.indexes.json` (3 indici su `contatti`).
+- **Strumenti:** `tool/comune_prova.dart`, `tool/dati_prova_contatti.dart`, `tool/dati_prova_chat.dart`.
+- **Finti** (`test/providers/`): `finti_contatti.dart` (`RepositoryContattiFinto`,
+  `RepositorySicurezzaFinto`, `documentoContatto(...)`), `finti_chat.dart` (`RepositoryChatFinto`),
+  `finti_m3_m4.dart` (`FintiM3M4`, `overrideFintiM3M4()`).
+- **Test miei:** `test/models/contatti_sicurezza_modelli_test.dart`, `test/models/chat_modelli_test.dart`,
+  `test/services/dati_contatti_firestore_test.dart`, `test/providers/contatti_sicurezza_provider_test.dart`,
+  `test/providers/chat_provider_test.dart`; `test/providers/vicini_provider_test.dart` (+ finti M3).
+- **Test e helper del tester adattati (cambi d'interfaccia concordati):**
+  `test/schermate/aiuti_schermate.dart`, `test/schermate/aiuti_profilo.dart`,
+  `test/core/popi_app_test.dart`, `test/providers/vicini_errore_generico_test.dart` (aggiunto
+  `...overrideFintiM3M4()`: ora Vicini legge i blocchi); `test/providers/finti_vicini.dart`
+  (`nascostiLeggibili`, profilo nascosto leggibile con relazione aperta);
+  `test/models/documento_utente_test.dart`, `test/flussi/controlli_codice_profilo_test.dart`,
+  `test/flussi/controlli_codice_vicini_test.dart` (nuova versione dell'informativa).
+- **Manuale:** capitolo "P3.2–P4.2 — Contatti, blocchi e chat senza Cloud Functions".
+
+### Struttura dati
+- `contatti/{idCoppia}`: `membri` (ordinati), `mittente`, `destinatario`, `saluto`, `stato`
+  (`inAttesa|accettata|chiusa`), `creataIl`, `aggiornataIl`, `chiusaDa`, `chiusaIl`. Mai cancellato.
+- `utenti/{uid}`: + `richiesteGiorno` (mezzanotte UTC del server), `richiesteNelGiorno` (≤ 20).
+- `blocchi/{bloccante}_{bloccato}`: `bloccante`, `bloccato`, `nomeBloccato`, `creatoIl`.
+- `segnalazioni/{auto}`: solo creazione (Bruno le legge dalla console).
+- `chat/{idCoppia}`: `tipo: 'diretta'`, `membri`, `creataIl`. Immutabile.
+- `chat/{chatId}/messaggi/{id}`: `autore`, `testo`, `inviatoIl` (ora del server). Immutabili.
+- `utenti/{uid}/conversazioni/{chatId}`: `tipo`, `altro`, `ultimoMessaggio` (`id`, `autore`,
+  `testo`, `inviatoIl`) o `null`, `nonLetti`, `creataIl`, `aggiornataIl`. Lo legge solo il proprietario.
+
+### Contratti per il designer (P3.4 + P4.4)
+Le azioni restituiscono `Future<Errore…?>` (`null` = riuscita) e ignorano il doppio tocco; i
+testi d'errore li sceglie la schermata. In test e anteprime: `...overrideFintiM3M4()` oppure
+`FintiM3M4()` per programmare i finti.
+
+| Provider | Tipo | Uso |
+|---|---|---|
+| `relazioneProvider(uid)` | `Provider.autoDispose.family<AsyncValue<RelazioneContatto>, String>` | area azioni della scheda |
+| `azioneContattoProvider(uid)` | `NotifierProvider.autoDispose.family<…, StatoAzioneContatto, String>` | chiedi/accetta/rifiuta/ritira/rimuovi |
+| `richiesteRicevuteProvider`, `richiesteInviateProvider`, `contattiProvider` | `Provider<AsyncValue<List<VoceContatto>>>` | I miei contatti, Messaggi |
+| `numeroRichiesteRicevuteProvider` | `Provider<int>` | sezione Richieste |
+| `profiloPapaProvider(uid)` | `FutureProvider.family<Profilo?, String>` | nome/foto in righe e intestazioni (`null` = "Profilo non disponibile") |
+| `bloccatiProvider` | `Provider<AsyncValue<List<Blocco>>>` | `/bloccati` (più recenti prima, `nomeBloccato`) |
+| `azioniSicurezzaProvider` | `NotifierProvider<…, StatoAzioniSicurezza>` | blocca/sblocca/segnala |
+| `profiloSospesoProvider` | `Provider<bool>` | banner del profilo sospeso |
+| `uidEsclusiProvider`, `esclusioniPronteProvider` | `Provider<Set<String>>`, `Provider<bool>` | interni (già applicati) |
+| `conversazioniProvider` | `Provider<StatoConversazioni>` | Messaggi |
+| `limiteConversazioniProvider` | `NotifierProvider<…, int>` | "Carica altre" → `.notifier.caricaAltre()` |
+| `totaleDaLeggereProvider` | `Provider<int>` | numero sulla voce Messaggi (`etichettaNumero`) |
+| `conversazioneProvider(chatId)` | `NotifierProvider.autoDispose.family<…, StatoConversazione, String>` | `/chat/:chatId` |
+| `chatDirettaConProvider(uid)` | `Provider.family<String?, String>` | "Scrivi a Luca" → `Percorsi.chatDi(id)` |
+
+Metodi:
+- `AzioneContattoNotifier`: `chiedi(saluto)` (ripulisce e valida; saluto non valido →
+  `ArgumentError`, quindi validare prima con `validaSaluto`), `accetta()`, `rifiuta()`, `ritira()`,
+  `rimuovi()`, `reimposta()`. Stato: `inCorso` (spinner sul pulsante), `errore`, `riuscita`.
+- `AzioniSicurezzaNotifier`: `blocca(uid, nome)`, `sblocca(uid)`, `segnalaUtente(uid, motivo, nota)`,
+  `segnalaMessaggio(chatId, messaggio, motivo, nota)` (nota non valida → `ArgumentError`, validare
+  con `validaNotaSegnalazione`; `profiloFalso` non ammesso per i messaggi), `reimposta()`.
+- `ConversazioneNotifier`: `invia(testo)` → `ErroreTestoMessaggio?` (vuoto/troppo lungo; altrimenti
+  parte subito come "In invio"), `riprova(id)`, `elimina(id)`, `caricaPrecedenti()` (a 5 messaggi
+  dalla cima), `impostaPrimoPiano(bool)` (da `AppLifecycleState`). Per incollare: `troncaTestoMessaggio`.
+
+`RelazioneContatto.stato` (`StatoRelazione`) → area azioni della scheda: `nessuno` "Chiedi il
+contatto"; `inviata` "Richiesta inviata" + Ritira; `ricevuta` saluto (`saluto`) + Accetta/Rifiuta;
+`contatto` "Scrivi a …" + Rimuovi; `inAttesaDiRiaprire` pulsante non attivo con `riapribileDal`;
+`nonDisponibile` "Questo profilo non è più disponibile." (blocco in **qualsiasi** direzione).
+
+`ErroreContatti`: `nessunaRete`, `limiteGiornaliero`, `nonDisponibile`, `attesaInCorso`,
+`richiestaIncrociata` (l'altro ti ha appena chiesto il contatto: la scheda passa a "ricevuta"),
+`nonPiuValida` (richiesta ritirata o chiusa nel frattempo), `sconosciuto`.
+`ErroreSicurezza`: `nessunaRete`, `giaBloccato`, `nonDisponibile`, `sconosciuto`.
+
+`StatoConversazioni` (Messaggi): `caricamento` scheletri; `voci` (`VoceConversazione`: `chatId`,
+`riepilogo` con `ultimoMessaggio`/`ultimoMio(me)`/`nonLetti`/`aggiornataIl`, `profilo`,
+`contattoAttivo` = false → anteprima attenuata); `errore` (`ErroreChat`, "Riprova" =
+`ref.invalidate(conversazioniProvider)`); `daCache` banner offline; `haAltre` "Carica altre";
+`vuoto` (stato vuoto solo se sono vuote anche le richieste ricevute).
+
+`StatoConversazione` (`/chat/:chatId`):
+
+| Stato di chat §3.2 / §8 | Condizione |
+|---|---|
+| Scheletri delle bolle | `disponibilita == caricamento` |
+| "Questa conversazione non è più disponibile." + Torna ai messaggi | `disponibilita == nonDisponibile` |
+| Bolle | `messaggi` (cronologico), `Messaggio.mio(me)`, `stato` `inInvio`/`inviato`/`nonInviato` |
+| Conversazione vuota + consiglio del luogo pubblico | `vuota` |
+| "Inizio della conversazione" | `inizioConversazione` |
+| Indicatore in cima / errore precedenti + Riprova | `caricandoPrecedenti` / `errorePrecedenti` |
+| Banner offline | `daCache` |
+| Nessuna connessione (nulla in cache) | `errore == ErroreChat.nessunaRete` |
+| Barra di scrittura | `puoScrivere` |
+| Sola lettura | `motivoSolaLettura`: `contattoChiuso` ("Non siete più in contatto." + "Chiedi di nuovo il contatto" se `puoChiedereDiNuovo`), `altroNonDisponibile`, `profiloSospeso` |
+| Intestazione | `altro` (per `Percorsi.papaDi`, Segnala, Blocca), `profiloAltro` |
+
+### Esiti dei comandi (eseguiti in questa sessione)
+- `flutter analyze`: **No issues found!**
+- `flutter test`: **+735, 196 saltati, tutti gli altri passati** (i saltati sono i test delle regole
+  senza emulatore).
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`
+  (con le variabili del proxy tolte): **+197, tutti passati** (R/RP/RS/RV esistenti verdi).
+- Script REST temporaneo fuori dal repository (RC1–RC22, RB1–RB9, RG1–RG10, RM1–RM17, compresi
+  RM17 con batch concorrenti e RB9 su Storage): **238 casi, 238 come atteso**.
+- `tool/dati_prova_contatti.dart` e `tool/dati_prova_chat.dart` lanciati **due volte di seguito**
+  sull'emulatore: stesso risultato (3 chat; A↔B 75 messaggi con 3 non letti per A; A↔C 0; B↔H 3).
+
+### Scostamenti dalla specifica
+- Azioni di contatto e blocco con **transazioni** invece di batch semplici: servono letture
+  (richiesta incrociata, attesa di riapertura, contatore) e garantiscono "niente coda offline".
+- Due codici d'errore in più in `ErroreContatti`: `richiestaIncrociata`, `nonPiuValida`.
+- cloud_firestore 7.2 non ha `serverTimestampBehavior` sugli snapshot: i messaggi in sospeso hanno
+  `inviatoIl == null` e il provider usa l'ora locale d'invio (chat §4.4 parlava di stima).
+- La chat 1:1 si prepara anche da `RepositoryChat.preparaDiretta` all'apertura (contatto accettato
+  prima che la chat esistesse), oltre che nella transazione di `accetta`.
+- `nomeBloccato`: troncato a 30 caratteri; sotto i 2 si salva "Papà".
+- `RelazioneContatto` è `nonDisponibile` per il blocco in entrambe le direzioni (nessuna differenza
+  visibile a chi è bloccato).
+
+### Non verificato / da fare sul progetto reale
+- Le implementazioni Firestore dei repository non sono esercitate da `flutter test` (lo sono le
+  regole e le mappe pure): le proverà il tester negli integration test con l'emulatore.
+- Indici di `firestore.indexes.json`: l'emulatore non li richiede; da confermare al primo uso
+  sul progetto reale (se manca un indice l'errore contiene il link per crearlo).
+- **Bruno:** al primo deploy di `storage.rules` accettare in console l'autorizzazione di Storage a
+  leggere Firestore (`firestore.exists` per i blocchi sulle foto).
+- **Emulatori e proxy:** se l'ambiente ha `HTTPS_PROXY`, l'emulatore di Storage non riesce a leggere
+  Firestore e la regola dei blocchi sulle foto lascia passare (solo nell'emulatore). Avviare con
+  `env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY firebase emulators:exec ...`.
+
+### Richieste
+- **Designer:** GoRoute per `Percorsi.messaggi`, `contatti`, `bloccati`, `chat`; voce Messaggi
+  nella barra con `totaleDaLeggereProvider`; chiamare `impostaPrimoPiano` dal ciclo di vita
+  dell'app nella schermata della conversazione.
+- **Tester:** test definitivi delle regole (RC/RB/RG/RM) in `test/regole/` tenendo conto
+  dell'avvertenza sul proxy; i finti sono in `test/providers/finti_m3_m4.dart`.

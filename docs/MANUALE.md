@@ -568,3 +568,132 @@ temporaneo con provider finti (`overrideWith` su `elencoViciniProvider`, `profil
 `schedaPapaProvider`), poi nessun overflow a 360×640 con testo al 130%, in tema chiaro e scuro. Gli
 screenshot si ottengono con `flutter build web -t <entry point>` e Chrome senza interfaccia
 (`--screenshot --force-device-scale-factor=2`).
+
+## P3.2–P4.2 — Contatti, blocchi e chat senza Cloud Functions
+
+Obiettivo: richieste di contatto, blocchi, segnalazioni e chat 1:1 con contatore dei non
+letti, **senza codice sul server**. Tutto ciò che di solito farebbe una Cloud Function
+(contare, creare la chat all'accettazione, aggiornare l'anteprima) lo fa il telefono, e le
+regole di Firestore controllano che lo abbia fatto bene. Specifiche: `docs/specifiche/
+contatti.md`, `sicurezza.md`, `chat.md`.
+
+### 1. L'idea chiave: scritture multiple atomiche + `getAfter`
+Quando un papà accetta una richiesta servono quattro scritture: il contatto diventa
+`accettata`, nasce `chat/{idCoppia}` e nascono i due riepiloghi privati
+`utenti/{uid}/conversazioni/{idCoppia}`. Se una sola fallisse avremmo dati incoerenti
+(contatto accettato senza chat). Per questo si scrivono **insieme**, in un batch o in una
+transazione: o passano tutte o nessuna.
+
+Le regole vedono una scrittura alla volta, ma possono guardare lo stato **dopo** l'intero
+batch con `getAfter(percorso)` ed `existsAfter(percorso)`. Esempio: la chat si può creare
+solo se, alla fine dello stesso batch, il contatto è `accettata` e i due riepiloghi esistono:
+```
+allow create: if ...
+  && getAfter(/databases/$(database)/documents/contatti/$(chatId)).data.stato == 'accettata'
+  && existsAfter(percorsoRiepilogo(request.resource.data.membri[0], chatId))
+  && existsAfter(percorsoRiepilogo(request.resource.data.membri[1], chatId));
+```
+Così nessuno può creare una chat "a mano" con chi non ha accettato.
+
+**Transazioni o batch?** Contatti, blocchi e segnalazioni usano `runTransaction`: devono
+prima **leggere** (esiste già una richiesta? l'altro mi ha chiesto il contatto nello stesso
+momento? quante richieste ho fatto oggi?) e le transazioni funzionano solo online. Per
+questo le azioni hanno un'attesa massima di 10 s e senza rete danno subito "Nessuna
+connessione": non resta in coda un'azione che l'utente crede fallita. I messaggi invece
+usano un `WriteBatch` senza letture: senza rete restano nella coda di Firestore ("In invio")
+e partono da soli al ritorno della rete.
+
+### 2. L'id della coppia
+`lib/models/coppia.dart`: `idCoppia(a, b)` mette i due uid in ordine e li unisce con `_`
+(`aaa_bbb`). Lo stesso id serve al contatto e alla chat 1:1: una sola relazione per coppia,
+e le regole ricavano i membri con `chatId.split('_')` senza leggere nulla.
+
+### 3. Il contatore delle 20 richieste al giorno
+Nessun server conta per noi, quindi il contatore sta nel documento privato
+`utenti/{me}` (`richiesteGiorno` = mezzanotte UTC, `richiesteNelGiorno`). La transazione di
+`chiedi` scrive la richiesta **e** il contatore aumentato. Due regole lo rendono non
+aggirabile:
+1. la regola di `contatti` (create) pretende che, dopo il batch, il contatore sia
+   aumentato di 1 rispetto a prima (`getAfter` contro `get`): niente richiesta senza
+   conteggio;
+2. la regola di `utenti` (update) accetta il contatore solo se resta uguale oppure diventa
+   "oggi" (`request.time.date()`, mezzanotte UTC del server) con il numero di oggi + 1,
+   mai oltre 20. Il telefono non può barare sull'ora né tornare indietro.
+
+La funzione pura `contatoreDopoRichiesta(giorno:, nelGiorno:, ora:)` calcola lo stesso valore
+sul telefono (cambio di giorno → si riparte da 1; al limite restituisce `null` →
+"Hai raggiunto il limite di richieste per oggi").
+
+### 4. Blocchi: due versi e nessun "lampo"
+`blocchi/{bloccante}_{bloccato}`. Il blocco, nella stessa transazione, chiude un eventuale
+contatto aperto (la regola `contattoNonApertoDopo` lo pretende con `existsAfter`/`getAfter`).
+`uidEsclusiProvider` unisce chi ho bloccato e chi mi ha bloccato: da quel momento il papà
+sparisce da Vicini, contatti e Messaggi. `esclusioniPronteProvider` dice quando le due liste
+sono arrivate: elenchi e schede **aspettano** quel momento, così un papà bloccato non compare
+per un istante all'avvio. Le regole fanno lo stesso con `bloccoTra(a, b)` su profili, chat,
+messaggi e foto (in `storage.rules` con `firestore.exists`).
+
+### 5. Il motore della chat
+`RepositoryChat` (`lib/services/repository_chat.dart`) è generico su `chatId`: in M5 servirà
+anche alla chat dell'evento. L'unica parte specifica è la **strategia** dei riepiloghi:
+`RiepilogoDiretta` aggiunge al batch del messaggio l'aggiornamento dei due riepiloghi.
+```dart
+final batch = db.batch()
+  ..set(messaggi.doc(id), {'autore': me, 'testo': testo, 'inviatoIl': FieldValue.serverTimestamp()});
+// mio riepilogo: ultimoMessaggio e aggiornataIl; quello dell'altro anche:
+//   'nonLetti': FieldValue.increment(1)
+await batch.commit();   // nessun timeout: coda offline
+```
+
+**Come è garantito il contatore dei non letti.** `FieldValue.increment(1)` è applicato dal
+server: due messaggi ravvicinati di due telefoni diversi danno +2, mai un valore letto e
+riscritto. La regola `aggiornamentoDiInvio` accetta un riepilogo solo se:
+- punta a un messaggio che **nasce in questa scrittura** (`!exists` prima, `getAfter` dopo),
+  scritto da chi scrive, con testo e ora copiati esattamente;
+- il riepilogo di chi scrive non cambia i non letti, quello dell'altro li aumenta di **1
+  esatto**.
+E la regola del messaggio pretende che entrambi i riepiloghi puntino a quel messaggio
+(`riepiloghiAggiornati`). Quindi non esiste un messaggio senza +1 né un +1 senza messaggio.
+L'azzeramento (`nonLetti: 0`) è permesso solo al proprietario; il provider lo fa mentre la
+conversazione è aperta e l'app in primo piano, al massimo una volta al secondo.
+
+### 6. Paginazione e stati dei messaggi
+- Ascoltatore in tempo reale sulle **ultime 30** (`orderBy inviatoIl desc, __name__ desc`,
+  `limit 30`; le regole vogliono `limit ≤ 50`); le pagine più vecchie con
+  `startAfterDocument` una tantum.
+- `unisciMessaggi` unisce per id: un messaggio che passa dall'ascoltatore a una pagina vecchia
+  non compare due volte.
+- `snapshots(includeMetadataChanges: true)` + `hasPendingWrites` → "In invio" finché il
+  server conferma. cloud_firestore 7 non dà l'ora stimata dei messaggi in sospeso
+  (`inviatoIl` è `null`): il provider usa l'ora locale d'invio solo per ordinarli.
+- Se il server rifiuta il batch (es. contatto chiuso nel frattempo), il messaggio diventa
+  "Non inviato": "Riprova" lo rimanda con un id nuovo, "Elimina" lo toglie.
+
+### 7. I provider per le schermate
+- `contatti_provider.dart`: `relazioneProvider(uid)`, `azioneContattoProvider(uid)`,
+  `richiesteRicevuteProvider`, `richiesteInviateProvider`, `contattiProvider`,
+  `numeroRichiesteRicevuteProvider`.
+- `sicurezza_provider.dart`: `uidEsclusiProvider`, `bloccatiProvider`,
+  `azioniSicurezzaProvider`, `profiloSospesoProvider`.
+- `chat_provider.dart`: `conversazioniProvider`, `totaleDaLeggereProvider`,
+  `conversazioneProvider(chatId)`, `chatDirettaConProvider(uid)`.
+Le azioni restituiscono un codice d'errore (`ErroreContatti?`, `ErroreSicurezza?`) invece di
+lanciare eccezioni: la schermata sceglie il testo. Il doppio tocco è ignorato.
+
+### 8. Dati di prova e verifica
+```bash
+flutter analyze && flutter test
+# regole (gli emulatori vanno avviati SENZA le variabili del proxy, vedi sotto)
+firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"
+# con gli emulatori accesi:
+dart run tool/dati_prova_contatti.dart   # A↔C accettata, C→B in attesa, B↔H chiusa
+dart run tool/dati_prova_chat.dart       # A↔B 75 messaggi (A ha 3 non letti), A↔C vuota, B↔H chiusa
+```
+Gli script sono idempotenti: rilanciati riportano i dati allo stato iniziale.
+
+**Attenzione al proxy.** Le regole di Storage leggono Firestore (`firestore.exists`). Se
+l'emulatore di Storage eredita una variabile `HTTPS_PROXY`, quella lettura fallisce e il
+controllo dei blocchi sulle foto non funziona nell'emulatore. In quel caso avviare gli
+emulatori con `env -u HTTPS_PROXY -u https_proxy firebase emulators:exec ...`. Sul progetto
+reale, al primo deploy di `storage.rules`, la console chiede di autorizzare Storage a leggere
+Firestore: va accettato.
