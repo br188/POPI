@@ -54,8 +54,8 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P0.15-O1 | Verifica: avviare il conto alla rovescia di 60 s all'arrivo in Verifica email (la prima email è già partita, "Invia di nuovo" è subito attivo) | designer | Media | Da fare | P0.13 |
-| P0.15-O2 | Verifica: chiedere conferma (o annullo) su "Esci per usare un'altra email"; richiede prima l'ok di Bruno perché la spec attuale non la prevede | designer | Bassa | Da fare | P0.13 |
+| P0.15-O1 | Verifica: avviare il conto alla rovescia di 60 s all'arrivo in Verifica email (la prima email è già partita, "Invia di nuovo" è subito attivo) | designer | Media | Fatto (da ritestare CA10) | P0.13 |
+| P0.15-O2 | Verifica: chiedere conferma (o annullo) su "Esci per usare un'altra email"; richiede prima l'ok di Bruno perché la spec attuale non la prevede | designer | Bassa | Fatto (da ritestare) | P0.13 |
 | P0.15-O3 | Verifica: ricontrollo automatico di `emailVerified` alla ripresa dell'app (oggi solo "Ho confermato") | sviluppatore (provider) + designer (schermata) | Media | Da fare | P0.11 |
 | P0.15-R1 | Provare su dispositivo/emulatore Android: avvio, SDK Flutter ↔ emulatore Auth, Avvio con errore e dialogo di uscita a 360 dp, lettore di schermo | tester (+ Bruno per il dispositivo) | Alta | Da fare (criterio M0 1) | P0.15 |
 | P0.16a-R1 | `model: sonnet` predefinito nei file `.claude/agents/*.md`: deciso da Bruno, vedi PIANO-SVILUPPO §8 | Bruno | Bassa | Fatto | — |

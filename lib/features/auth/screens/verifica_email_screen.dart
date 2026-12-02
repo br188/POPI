@@ -32,6 +32,13 @@ class _VerificaEmailScreenState extends ConsumerState<VerificaEmailScreen> {
   bool _reinviata = false;
 
   @override
+  void initState() {
+    super.initState();
+    // La prima email è appena partita: l'attesa di 60 s parte all'arrivo.
+    _avviaContoAllaRovescia();
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
@@ -69,6 +76,31 @@ class _VerificaEmailScreenState extends ConsumerState<VerificaEmailScreen> {
     if (!mounted || !riuscito) return;
     setState(() => _reinviata = true);
     _avviaContoAllaRovescia();
+  }
+
+  Future<void> _esci() async {
+    final conferma = await showDialog<bool>(
+      context: context,
+      builder: (contesto) => AlertDialog(
+        title: const Text(TestiAuth.esciVerificaTitolo),
+        content: const Text(TestiAuth.esciVerificaTesto),
+        actions: [
+          TextButton(
+            key: const Key('verifica_esci_annulla'),
+            onPressed: () => Navigator.of(contesto).pop(false),
+            child: const Text(TestiAuth.annulla),
+          ),
+          FilledButton(
+            key: const Key('verifica_esci_conferma'),
+            onPressed: () => Navigator.of(contesto).pop(true),
+            child: const Text(TestiAuth.esciConferma),
+          ),
+        ],
+      ),
+    );
+    if (conferma == true && mounted) {
+      await ref.read(uscitaProvider.notifier).esci();
+    }
   }
 
   @override
@@ -138,9 +170,7 @@ class _VerificaEmailScreenState extends ConsumerState<VerificaEmailScreen> {
         const SizedBox(height: SpaziatureApp.s),
         TextButton(
           key: const Key('verifica_esci'),
-          onPressed: occupato
-              ? null
-              : () => ref.read(uscitaProvider.notifier).esci(),
+          onPressed: occupato ? null : _esci,
           child: const Text(TestiAuth.usaAltraEmail),
         ),
       ],
