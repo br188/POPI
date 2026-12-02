@@ -21,6 +21,7 @@ const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
     Percorsi.home,
     Percorsi.profilo,
     Percorsi.profiloModifica,
+    Percorsi.affidabilita,
     ..._percorsiLegali,
   },
 };
@@ -44,5 +45,15 @@ const Map<FaseAccesso, String> destinazione = {
 String? reindirizzamento(StatoAccesso stato, String percorso) {
   final consentiti = percorsiConsentiti[stato.fase]!;
   if (consentiti.contains(percorso)) return null;
+  // Scheda di un papà (`/papa/:uid`): solo con profilo completo (M2).
+  if (stato.fase == FaseAccesso.attivo && _eSchedaPapa(percorso)) return null;
   return destinazione[stato.fase]!;
+}
+
+/// `true` per `/papa/<uid>` (un solo segmento dopo `/papa/`).
+bool _eSchedaPapa(String percorso) {
+  const prefisso = '/papa/';
+  return percorso.startsWith(prefisso) &&
+      percorso.length > prefisso.length &&
+      !percorso.substring(prefisso.length).contains('/');
 }

@@ -499,3 +499,72 @@ dart run tool/dati_prova_vicini.dart            # aggiungere --molti per 45 pap�
 I test unitari sono in `test/core/vicinanza_test.dart` (celle e fasce), `test/models/
 vicini_modelli_test.dart` (livello, filtri, raggio) e `test/providers/vicini_provider_test.dart`
 (paginazione, tetto di letture, esclusioni, errori), con il finto `test/providers/finti_vicini.dart`.
+
+## P2.3 — Papà vicini: schermate
+
+Questo capitolo spiega come costruire, partendo dai provider di P2.1, le tre schermate di
+"Papà vicini": l'elenco (Home), la scheda di un papà e "Come funziona l'affidabilità". Il
+riferimento visivo è l'anteprima M2 del prototipo; il comportamento è quello di
+`docs/specifiche/papa-vicini.md`. Anteprima: `docs/design/screenshot-vicini.png`.
+
+### 1. Regola d'oro: le schermate non conoscono Firebase
+Le schermate usano solo `ref.watch` e `ref.read` sui provider di `lib/providers/vicini_provider.dart`
+(`elencoViciniProvider`, `raggioViciniProvider`, `filtriViciniProvider`, `schedaPapaProvider`).
+Nessun `import` di Firestore, `geolocator` o del geocoder. Il widget riceve da `PapaVicino` solo la
+**fascia** di distanza (mai i chilometri) e il profilo senza geohash: la privacy è garantita dal tipo.
+
+### 2. I testi in un solo file
+`lib/core/testi/testi_vicini.dart` raccoglie ogni frase (titoli, fasce, stati vuoti, errori). Le frasi
+parametriche sono funzioni (`TestiVicini.vuotoSenzaFiltri(10)`, `TestiVicini.interessiInComune(2)`).
+Così la futura localizzazione tocca un file solo e le schermate restano pulite.
+
+### 3. Piccoli widget (`lib/features/vicini/widgets/`)
+- `chip_livello.dart`: "Nuovo" / "Attivo" con testo e icona, non solo colore; con `onTap` apre la pagina
+  dell'affidabilità (area toccabile 48 dp).
+- `etichetta_interesse.dart`: interesse normale o "in comune" (colore, spunta e grassetto).
+- `avatar_papa.dart`: foto da `urlFotoProfiloProvider` oppure l'iniziale (riusa `AvatarProfilo`).
+- `scheda_papa_vicino.dart`: la card dell'elenco. Interessi in comune per primi, al massimo 3, poi "+N".
+  `Semantics` con la frase del lettore di schermo di §9 ("Luca, Attivo, Milano Brera, meno di 5 chilometri…").
+- `selettore_raggio.dart`: `SegmentedButton` 5/10/25 km.
+- `foglio_distanze.dart`: riga sulla privacy e foglio "Come calcoliamo le distanze".
+- `barra_filtri.dart` e `foglio_filtri.dart`: pulsante "Filtri · N", chip rimovibili e foglio con
+  "Applica" / "Azzera" / "I miei interessi". Il foglio lavora su una copia locale e scrive nel provider
+  solo con "Applica".
+- `stati_elenco.dart`: scheletro, messaggio (vuoto o errore) e banner (offline, profilo nascosto).
+- `intestazione_vicini.dart`: titolo, zona (tocco → Modifica profilo), "Il mio profilo", raggio e filtri.
+- `elenco_vicini.dart`: l'elenco scorrevole.
+
+### 4. L'elenco
+`elenco_vicini.dart` è un `CustomScrollView` dentro un `RefreshIndicator` (trascinando si chiama
+`ricomincia()`). Il corpo dipende dallo stato, nell'ordine: scheletri (`caricamentoIniziale`), errore a
+schermo intero (`erroreSchermoIntero`: "Nessuna connessione…" oppure "Qualcosa è andato storto…" con
+"Riprova"), vuoto (con filtri / senza filtri, con "Cerca entro 25 km" se `puoAllargare`), poi le sezioni per
+fascia con le schede e la coda (indicatore, errore in coda, "Carica altri" al tetto di letture, "Hai visto
+tutti i papà entro N km."). Un `NotificationListener<ScrollNotification>` chiama `caricaAltri()` quando
+mancano meno di 600 px alla fine. I banner "Sei offline…" e "Il tuo profilo è nascosto…" stanno
+nell'intestazione.
+
+### 5. La scheda e la pagina dell'affidabilità
+`SchedaPapaScreen(uid)` osserva `schedaPapaProvider(uid)`: mentre carica mostra subito i dati già presenti
+nell'elenco; `AsyncData(null)` mostra "Questo profilo non è più disponibile." con "Torna all'elenco";
+l'errore ha "Riprova" (`ref.invalidate`). Se `fascia` è `null` la riga della distanza non compare. Sotto il
+contenuto non ci sono pulsanti: lo spazio è per le azioni di M3. `AffidabilitaScreen` è solo testo, senza
+numeri oltre alle soglie.
+
+### 6. Router
+In `router_app.dart` due nuove `GoRoute`: `Percorsi.papa` (con `redirect` che porta il proprio uid a
+`/profilo`, prima di ogni lettura) e `Percorsi.affidabilita`. In `reindirizzamento.dart` il percorso
+`/papa/<uid>` è consentito solo con profilo completo. "Esci", che prima stava nella Home segnaposto, ora
+è in fondo a "Il mio profilo" (stessi tasti).
+
+### 7. Informativa
+`TestiLegali.informativa` ha le frasi di §8.4 (raggio come preferenza privata, livello informativo, "solo se
+rientri nel loro raggio"). La versione `2026-12-vicini-provvisoria` era già in `versioni_consensi.dart`:
+ora testo e versione coincidono.
+
+### 8. Come verificare
+`flutter analyze`, `flutter test`, `flutter build web --no-web-resources-cdn`. Per l'aspetto: un entry point
+temporaneo con provider finti (`overrideWith` su `elencoViciniProvider`, `profiloUtenteProvider`,
+`schedaPapaProvider`), poi nessun overflow a 360×640 con testo al 130%, in tema chiaro e scuro. Gli
+screenshot si ottengono con `flutter build web -t <entry point>` e Chrome senza interfaccia
+(`--screenshot --force-device-scale-factor=2`).
