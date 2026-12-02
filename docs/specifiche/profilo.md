@@ -644,13 +644,11 @@ Decisioni del 2026-12-02 (registrate in DECISIONI): interessi e fasce confermati
 caratteri; nessuna reciprocità; città a mano solo in Italia come limite temporaneo, con
 modello e regole già pronti per l'estero; profilo nascondibile.
 
-Scelte del project-manager da far confermare (non bloccano P1.2):
+Confermate da Bruno il 2026-12-02: la **foto resta facoltativa** (non è richiesta per
+comparire nelle liste) e il **limite di 24 ore** per cambiare nome e zona va bene.
 
-1. **Foto obbligatoria per comparire nelle liste?** Proposta: no, resta facoltativa (chi non
-   vuole mostrare il viso non è escluso; più profili finti hanno la foto che non gli onesti
-   che la omettono). Se sì, `fotoAggiornataIl` non potrebbe essere `null` per `completo`.
-2. **Limite di 24 ore** per cambiare nome e zona: va bene o preferisci un valore diverso
-   (es. 7 giorni per il nome)? È una costante.
+Domanda aperta (non blocca P1.2):
+
 3. **Profilo nascosto e contatti già esistenti**: un papà con cui ho già una chat o un
    evento in comune vede comunque il mio nome e la mia foto? Proposta: sì, solo per chi ha un
    contatto accettato o partecipa a un mio evento (da decidere in `sicurezza.md`, M3);
