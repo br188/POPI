@@ -156,6 +156,8 @@ Future<(int, String)> _interrogaTesto(
       'from': [
         {'collectionId': 'profili'}
       ],
+      // M2 (papa-vicini.md §11, RV5): le query su profili richiedono limit <= 50.
+      'limit': 20,
       if (cond.isNotEmpty)
         'where': cond.length == 1
             ? cond.first
@@ -541,7 +543,8 @@ void definisciRegoleProfilo() {
     for (final extra in <Map<String, Object?>>[
       {'cittaManuale': 'sì'},
       {'posizioneConsentita': true},
-      {'raggioKm': 5},
+      // M2: raggioKm 5/10/25 è ammesso (RV11); resta negato un valore fuori elenco.
+      {'raggioKm': 7},
       {'lat': 45.0},
     ]) {
       caso('RP23', 'utenti/A con $extra', false, () async {
