@@ -201,3 +201,9 @@ Nessuno nel codice. Gli screenshot usavano provider finti in un entry point temp
 
 ### Esito (2026-12-02)
 analyze pulito; test tutti superati; build web riuscita; nessun overflow a 360x640 con testo 130%, chiaro e scuro (test temporaneo, rimosso).
+
+### Aggiunta: scheda "Come crescere" (affidabilita.md §6.3, M1)
+- `lib/features/profilo/widgets/scheda_come_crescere.dart`, inserita in "Il mio profilo"; testi in `TestiCrescere` (`testi_profilo.dart`).
+- Solo presentazione: giorni da `creatoIl` e completezza (foto, presentazione, figli; ne bastano 2) dal `Profilo` esistente. Nessun livello mostrato agli altri.
+- Test: `test/schermate/scheda_come_crescere_test.dart`. Tester: provare profilo di 14+ giorni con 2 elementi (livello "Nuovo" sparisce), tema scuro, testo 130%.
+- Richiesta allo sviluppatore (M2): funzione pura del livello, così la scheda smette di duplicare le soglie.

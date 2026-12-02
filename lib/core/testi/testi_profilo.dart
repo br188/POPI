@@ -238,3 +238,27 @@ class TestiProfilo {
         ErroreProfilo.sconosciuto => sconosciuto,
       };
 }
+
+/// Testi della scheda privata "Come crescere" (affidabilita.md §6.3, M1).
+class TestiCrescere {
+  const TestiCrescere._();
+
+  static const String titolo = 'Come crescere';
+  static const String nota =
+      'Solo per te: gli altri papà non vedono nulla di questa scheda.';
+  static const String anzianitaTitolo = 'Anzianità del profilo';
+  static const String oggi = 'Il tuo profilo è nato oggi.';
+  static String giorni(int n) =>
+      n == 1 ? 'Profilo creato 1 giorno fa.' : 'Profilo creato $n giorni fa.';
+  static const String anzianitaSoglia =
+      'Dopo 14 giorni il profilo conta come "Attivo", dopo 60 come consolidato.';
+  static const String completezzaTitolo = 'Completezza del profilo';
+  static String completezza(int fatti) =>
+      '$fatti su 3 elementi: '
+      'foto, presentazione e figli (ne bastano 2).';
+  static const String completezzaOk = 'Profilo completo a sufficienza.';
+  static const String elementoFoto = 'Foto';
+  static const String elementoPresentazione = 'Presentazione';
+  static const String elementoFigli = 'Figli (facoltativo)';
+  static const String livelloNuovo = 'Per ora il tuo livello è "Nuovo".';
+}

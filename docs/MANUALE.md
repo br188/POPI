@@ -384,3 +384,7 @@ dello sviluppatore (P1.2), senza chiamare Firebase dalle schermate e senza mostr
    temporaneo a 360x640 con testo al 130%, chiaro e scuro, per ogni schermata e per `PassoZona`.
    Screenshot (`docs/design/screenshot-profilo.png`) con un entry point temporaneo che sostituisce i
    provider con valori finti, Playwright a 360 px e scala 2, poi si cancella l'entry point.
+
+10. **Scheda "Come crescere".** Widget `SchedaComeCrescere` sotto la scheda profilo: calcola i giorni da
+    `profilo.creatoIl` e conta quanti elementi tra foto, presentazione e figli sono presenti (ne bastano 2).
+    È privata, solo informativa, testi in `TestiCrescere`. Il livello vero arriverà in M2 dal backend.

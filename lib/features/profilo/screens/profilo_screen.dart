@@ -11,6 +11,7 @@ import '../../../providers/profilo_provider.dart';
 import '../../auth/widgets/messaggio_errore.dart';
 import '../../auth/widgets/pulsante_con_indicatore.dart';
 import '../widgets/avatar_profilo.dart';
+import '../widgets/scheda_come_crescere.dart';
 import '../widgets/scheda_profilo.dart';
 
 /// Il mio profilo (S5, profilo.md §3.7): come mi vedono gli altri papà.
@@ -124,6 +125,8 @@ class _Corpo extends StatelessWidget {
                 figliFasce: profilo.figliFasce,
                 presentazione: profilo.presentazione,
               ),
+              const SizedBox(height: SpaziatureApp.m),
+              SchedaComeCrescere(profilo: profilo),
               const SizedBox(height: SpaziatureApp.l),
               PulsanteConIndicatore(
                 chiave: const Key('profilo_modifica'),
