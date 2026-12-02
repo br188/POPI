@@ -43,8 +43,9 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi: a 360x640 dp con testo al 200% aprire `/papa/<uid inesistente>` o di un profilo nascosto.
 - Atteso: nessun overflow (CV28). Ottenuto: `A RenderFlex overflowed by 84 pixels on the bottom.` (chiaro e scuro; a 100% e 130% va bene). `_NonDisponibile` mette `StatoMessaggio` in un `Center` non scorrevole.
 - Area/agente: `lib/features/vicini/screens/scheda_papa_screen.dart` (`_NonDisponibile`, e per coerenza anche il ramo `error`), **designer**: rendere il contenuto scorrevole (`SingleChildScrollView`).
-- Test: `test/schermate/layout_vicini_test.dart` (due casi a 200% con `skip`: togliere `skip` dopo la correzione).
-- Stato: Risolto
+- Test: `test/schermate/layout_vicini_test.dart` (casi a 200% senza `skip` dopo la correzione).
+- Verifica (tester, branch `integrazione/M2`, commit 7ddb10c): `layout_vicini_test.dart` "Scheda del papà non disponibile" superato a 360x640, testo 100/130/200%, chiaro e scuro; suite completa verde.
+- Stato: Verificato
 
 ## BUG-005 — Elenco: il chip "Nuovo/Attivo" non apre `/affidabilita`
 
@@ -62,4 +63,5 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso (test M1 CP5): dopo l'onboarding la Home mostra il nome ("Gian Luca"). Ottenuto: la Home "Papà vicino a te" mostra solo l'avatar nel pulsante "Il mio profilo"; il nome non compare.
 - Azione: il test CP5 non controlla più il nome in Home (verifica il profilo creato). Se il nome in Home serviva, il designer lo ripristina.
 - Area/agente: `intestazione_vicini.dart` (designer).
-- Stato: Risolto
+- Verifica (tester, branch `integrazione/M2`, commit 7ddb10c): `flussi_profilo_test.dart` CP5 superato (Home con "Ciao, Gian Luca!"); `vicini_test.dart` CV18 superato con l'elenco scoperto alle card; suite completa verde.
+- Stato: Verificato

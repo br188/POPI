@@ -256,7 +256,7 @@ il nome in Home (BUG-006). Nessuna modifica al codice dell'app.
 | CV25 | superato | `vicini_modelli_test.dart`, `controlli_codice_vicini_test.dart` |
 | CV26 | parziale | chip presente in elenco e scheda; il tocco apre `/affidabilita` solo dalla scheda (BUG-005) |
 | CV27 | superato | `controlli_codice_vicini_test.dart`, `vicini_test.dart` |
-| CV28 | superato, 2 casi con skip | `layout_vicini_test.dart`: tutti gli stati senza overflow, salvo BUG-004 (scheda non disponibile a 200%) |
+| CV28 | superato | `layout_vicini_test.dart`: tutti gli stati senza overflow a 360x640, testo 100/130/200%, chiaro e scuro (BUG-004 verificato) |
 | CV29 | superato | emulatore: RV1–RV15, RP1–RP39, R1–R16 |
 | CV30 | superato | `controlli_codice_vicini_test.dart` (un solo log, solo tipo di errore) |
 | CV31 | non verificabile qui | serve il progetto Firebase reale |
