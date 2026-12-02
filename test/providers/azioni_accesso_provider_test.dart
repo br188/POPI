@@ -37,6 +37,16 @@ void main() {
   // Lascia scorrere i flussi asincroni (StreamProvider, async*) per qualche giro.
   Future<void> attendiMicrotask() => Future<void>.delayed(const Duration(milliseconds: 5));
 
+  /// Attende (al massimo 5 s) che lo stato di accesso raggiunga [fase]: evita
+  /// le attese a tempo fisso, instabili quando la macchina è sotto carico.
+  Future<void> attendiFase(FaseAccesso fase) async {
+    final limite = DateTime.now().add(const Duration(seconds: 5));
+    while (container.read(statoAccessoProvider).fase != fase &&
+        DateTime.now().isBefore(limite)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
   group('registrazione', () {
     test('crea account, salva i consensi e invia la verifica', () async {
       tieniVivo(registrazioneProvider);
@@ -211,7 +221,7 @@ void main() {
       tieniVivo(registrazioneProvider);
       tieniVivo(ricaricaUtenteProvider);
       tieniVivo(uscitaProvider);
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.ospite);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.ospite);
 
       await container.read(registrazioneProvider.notifier).registra(
@@ -220,17 +230,16 @@ void main() {
             maggiorenne: true,
             consensiAccettati: true,
           );
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.daVerificare);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.daVerificare);
 
       servizio.emailVerificataSulServer = true;
       await container.read(ricaricaUtenteProvider.notifier).ricarica();
-      await attendiMicrotask();
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.attivo);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.attivo);
 
       await container.read(uscitaProvider.notifier).esci();
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.ospite);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.ospite);
     });
 
