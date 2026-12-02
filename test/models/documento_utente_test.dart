@@ -72,7 +72,8 @@ void main() {
   });
 
   test('versioni correnti come da specifica', () {
-    expect(VersioniConsensi.informativa, '2026-12-profilo-provvisoria');
+    // M2 (papa-vicini.md §8.4): nuova versione dell'informativa.
+    expect(VersioniConsensi.informativa, '2026-12-vicini-provvisoria');
     expect(VersioniConsensi.termini, '2026-12-provvisori');
   });
 }
