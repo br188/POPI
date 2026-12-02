@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'auth_emulatore.dart';
 import 'emulatore.dart';
+import 'regole_contatti.dart';
 import 'regole_firestore.dart';
 import 'regole_profilo.dart';
 
@@ -16,5 +17,6 @@ void main() {
   group('Regole Firestore R1-R16', definisciRegoleFirestore);
   group('Regole profilo RP/RS', definisciRegoleProfilo);
   group('Regole papà vicini RV1-RV15', definisciRegoleVicini);
+  group('Regole contatti RC1-RC22', definisciRegoleContatti);
   group('Auth sull\'emulatore', definisciProveAuth);
 }
