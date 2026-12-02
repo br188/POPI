@@ -1,0 +1,42 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+coverage/
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+**/xcuserdata/
+
+# Firebase: segreti e configurazioni locali
+.firebaserc.local
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+functions/node_modules/
+.env
+*.env
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Claude Code: impostazioni personali
+.claude/settings.local.json
