@@ -194,3 +194,125 @@ collegate ai provider, senza chiamare Firebase dalle schermate.
    (un `Timer.periodic` cancellato in `dispose`) per "Invia di nuovo l'email"; conferma prima di "Esci".
 8. **Verifica:** `flutter analyze`, `flutter test`, `flutter build web`; prova ogni schermata in chiaro e
    scuro a 360x640 dp con testo al 130% per escludere overflow.
+
+## P1.2 — Profilo: backend
+
+Obiettivo: tutto ciò che serve alle schermate del profilo (onboarding, Il mio profilo,
+Modifica) senza che le schermate tocchino Firebase, la posizione o la fotocamera; e regole
+di sicurezza che proteggono la privacy anche se qualcuno scrive direttamente sulle API.
+Riferimento: `docs/specifiche/profilo.md` (§4 posizione, §5 dati, §7 regole).
+
+### 1. Dipendenze e permessi
+```bash
+flutter pub add firebase_storage geolocator geocoding image_picker image
+```
+Ognuna è motivata in `docs/DECISIONI.md`. Poi i permessi minimi (§7.2):
+- **Android** (`android/app/src/main/AndroidManifest.xml`): solo `ACCESS_COARSE_LOCATION`.
+  Attenzione: il plugin `geolocator` aggiunge da solo `ACCESS_FINE_LOCATION` e altri permessi
+  al manifest finale. Per toglierli si dichiara `xmlns:tools` e si scrive
+  `<uses-permission android:name="..." tools:node="remove" />`.
+- **iOS** (`ios/Runner/Info.plist`): solo `NSLocationWhenInUseUsageDescription` (mai "Always"),
+  più i testi per fotocamera e galleria.
+- `firebase.json`: emulatore Storage sulla porta 9199; in `inizializzazione_firebase.dart`
+  `FirebaseStorage.instance.useStorageEmulator(host, 9199)`.
+
+### 2. Costanti in un solo posto
+`lib/models/costanti_profilo.dart` contiene interessi, fasce, limiti di lunghezza, precisione
+del geohash (5 salvato, 6 solo in memoria), 24 ore, 10 secondi, dimensioni della foto e il
+filtro `paesiRicercaManuale = ['IT']`. Le regole Firestore ripetono gli stessi valori (un
+commento lo ricorda): se ne cambi uno, cambialo in entrambi.
+
+### 3. Il geohash spiegato con il codice
+`lib/core/geo/geohash.dart` è puro Dart. L'idea: si dimezza a turno l'intervallo della
+longitudine e quello della latitudine; ogni dimezzamento dà un bit, ogni 5 bit un carattere
+dell'alfabeto `0123456789bcdefghjkmnpqrstuvwxyz`. Prova con l'esempio della specifica:
+```dart
+codificaGeohash(Punto(45.4642035, 9.189982), 6); // 'u0nd9h'
+centroGeohash('u0nd9h');                          // 45.464172, 9.190063
+```
+`Punto.toString()` non stampa le coordinate: così non finiscono nei log per sbaglio.
+
+### 4. Modelli e validatori
+- `Profilo` (`fromMap`/`toMap`, 16 campi): un documento rotto diventa "non completo, non
+  visibile, sospeso", mai un profilo valido per errore.
+- `Zona`: città, quartiere, paese, geohash 5 e origine (posizione o a mano). Nessuna coordinata.
+- `BozzaProfilo`: i dati dell'onboarding in memoria, immutabile (`copia(...)`), con un getter di
+  errore per ogni passo e `dati()` che restituisce i valori puliti pronti per la scrittura.
+- `validatori_profilo.dart`: stessi controlli delle regole. Le lunghezze si contano con
+  `runes.length` (caratteri Unicode); "almeno una lettera" usa `RegExp(r'\p{L}', unicode: true)`.
+
+### 5. Servizi dietro interfacce
+Per ogni cosa "esterna" c'è un'interfaccia astratta e un'implementazione:
+
+| Interfaccia | Implementazione | Cosa fa |
+|---|---|---|
+| `ServizioPosizione` | `GeolocatorServizioPosizione` | permesso, servizi accesi, UNA lettura `LocationAccuracy.low` entro 15 s |
+| `ServizioGeocodifica` | `PiattaformaServizioGeocodifica` | geocodifica inversa e diretta con il geocoder del telefono |
+| `SelettoreImmagini` | `ImagePickerSelettore` | fotocamera o galleria |
+| `RepositoryProfili` | `FirebaseRepositoryProfili` | `profili/{uid}` su Firestore e la foto su Storage |
+
+Sopra le interfacce c'è la logica pura, provata con i finti (`test/providers/finti_profilo.dart`):
+- **`ServizioZona.zonaDallaPosizione()`**: servizi accesi? → permesso (chiesto solo se serve) →
+  lettura → `arrotonda(punto)` → geocodifica del **centro della cella 6**. Il punto letto entra
+  in `arrotonda` ed esce solo come geohash 5 + centro della cella: non viene salvato né
+  registrato. Gli errori diventano codici `ErroreProfilo` (permesso negato, negato per sempre,
+  localizzazione spenta, tempo scaduto, città non riconosciuta, nessuna rete).
+- **`ServizioZona.cercaCitta(testo)`**: geocodifica diretta, poi tiene solo i paesi della
+  costante (oggi l'Italia), toglie i doppioni e ne restituisce al massimo 5.
+- **`elaboraFoto(byte)`**: decodifica, applica l'orientamento EXIF ai pixel
+  (`bakeOrientation`), ritaglia il quadrato centrale, riduce a 512 × 512, **svuota i metadati**
+  (`exif = ExifData()`) e ricodifica in JPEG 85. Il test CP20 parte da un JPEG con GPS e
+  controlla che il risultato non abbia più il segmento APP1.
+
+### 6. Scritture su Firestore
+- Creazione (fine onboarding): un **batch** con `set` di `profili/{uid}` (tutti i 16 campi,
+  `completo: true`, `sospeso: false`, date = `FieldValue.serverTimestamp()`) e `update` di
+  `utenti/{uid}` con `cittaManuale` e `aggiornatoIl`. O riescono entrambe o nessuna.
+- Modifica: `modificheProfilo(originale, nuovi)` calcola solo i campi cambiati; se cambiano
+  nome, città, paese o geohash aggiunge `identitaCambiataIl`.
+- Lettura: `snapshots(includeMetadataChanges: true)` e si scarta il "documento assente" che
+  arriva solo dalla cache (senza rete): mai mandare in onboarding chi ha già un profilo.
+
+### 7. Stati e router
+`FaseAccesso` ha ora `profiloDaCompletare` (S4) e `attivo` (S5). `flussoStatoAccesso` ascolta
+utente → documento → profilo: finché il profilo non è arrivato non emette nulla di nuovo, e
+dopo 10 s senza risposta torna su Avvio con "Riprova". Nel router: `/onboarding` in S4;
+`/profilo` e `/profilo/modifica` (rotta figlia) in S5. Le tre schermate sono segnaposto
+marcati `// SEGNAPOSTO` che il designer riscrive.
+
+### 8. Provider per le schermate
+`profiloUtenteProvider`, `urlFotoProfiloProvider`, `bozzaOnboardingProvider`,
+`completamentoProfiloProvider`, `letturaZonaProvider`, `ricercaCittaProvider` (pausa di
+500 ms con un `Timer`, risposte vecchie ignorate), `sceltaFotoProvider`,
+`modificaProfiloProvider`. Regola comune: una seconda chiamata mentre la prima è in corso è
+ignorata e gli errori finiscono nello stato, mai come eccezioni. Prima di scrivere, la
+Modifica controlla da sé i limiti di 10 s e 24 ore per mostrare il messaggio giusto
+(le regole li controllano comunque). L'ora viene da `orologioProvider`, sostituibile nei test.
+
+### 9. Regole di sicurezza
+In `firestore.rules`:
+- `profili/{uid}` si legge se si è verificati e il profilo è del lettore oppure
+  `completo && visibile && !sospeso`; le query (`list`) devono avere quei tre filtri.
+- Creazione e aggiornamento: `keys().hasOnly(...)` e `hasAll(...)` (tutti e soli i campi),
+  liste senza ripetizioni (`lista.toSet().size() == lista.size()`), geohash con
+  `matches('[0-9b-hjkmnp-z]{5}')`, nome con `matches('(?s).*\\p{L}.*')` e senza
+  `matches('(?si).*(@|http|www|[0-9]{6}).*')`.
+- Tempo: `request.time >= resource.data.aggiornatoIl + duration.value(10, 's')` e, se
+  `diff(...).affectedKeys().hasAny([nome, città, paese, geohash])`, 24 ore da
+  `identitaCambiataIl`. `sospeso` e `creatoIl` non cambiano mai dal client.
+- `utenti/{uid}` ammette in più solo `cittaManuale` booleano.
+
+In `storage.rules` si apre solo `profili/{uid}/foto.jpg`: lettura ai verificati, scrittura al
+proprietario con `request.resource.size < 1024 * 1024` e `contentType == 'image/jpeg'`.
+
+### 10. Verifica
+```bash
+flutter analyze
+flutter test
+flutter build web --no-web-resources-cdn
+firebase emulators:exec --project demo-popi --only auth,firestore,storage \
+  "python3 -I tool/prova_regole_profilo.py"     # 124 casi RP/RS
+firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"
+```
+Lo script usa token JWT non firmati (l'emulatore li accetta) e l'amministratore (`Bearer owner`)
+per preparare documenti con date nel passato, così si provano i limiti di 10 s e 24 ore.
