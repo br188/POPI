@@ -48,7 +48,7 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 | P1.4 | Profilo: schermate (onboarding, consenso posizione, profilo, scheda "Come crescere") | designer | Alta | Fatto (in attesa di merge, branch `design/P1.4-profilo-schermate`) | P0.13, P1.1, P1.2 |
 | P1.5 | Verifica completa del profilo e dei criteri M1 | tester | Alta | Fatto (CP1–CP43: 42 superati, CP18 non verificabile senza SDK Android; BUG-001/002/003 Verificati) | P0.15, P1.3, P1.4 |
 | P1.6 | Chiusura di M1 | project-manager | Alta | Fatto in `integrazione/M1`, in attesa di merge (prereq. P0.16 aperto: decisione in vece di Bruno in DECISIONI.md) | P0.16, P1.5, correzioni Alte |
-| P1.7 | Specifica `papa-vicini.md` (preparazione M2) | project-manager | Media | Da fare (prossimo passo del PM) | P1.1 |
+| P1.7 | Specifica `papa-vicini.md` (preparazione M2) | project-manager | Media | Fatto (in attesa di merge, branch `docs/P1.7-specifica-papa-vicini` da `integrazione/M1`; scelte in vece di Bruno in papa-vicini.md §14) | P1.1 |
 
 ## Correzioni di bug e richieste tra agenti
 
@@ -59,20 +59,32 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 | P0.15-O3 | Verifica: ricontrollo automatico di `emailVerified` alla ripresa dell'app (oggi solo "Ho confermato") | sviluppatore (provider) + designer (schermata) | Media | Fatto (in attesa di merge, branch `feature/P0.15-O3-ricontrollo-verifica`) | P0.11 |
 | P0.15-R1 | Provare su dispositivo/emulatore Android: avvio, SDK Flutter ↔ emulatore Auth, Avvio con errore e dialogo di uscita a 360 dp, lettore di schermo | tester (+ Bruno per il dispositivo) | Alta | Da fare (criterio M0 1) | P0.15 |
 | P0.16a-R1 | `model: sonnet` predefinito nei file `.claude/agents/*.md`: deciso da Bruno, vedi PIANO-SVILUPPO §8 | Bruno | Bassa | Fatto | — |
-| P1.4-R1 | Funzione pura del livello di affidabilità (Nuovo/Attivo) da usare nella scheda "Come crescere", così la scheda non duplica le soglie di `affidabilita.md` (richiesta del designer, M2) | sviluppatore | Media | Da fare | AFF.2 |
+| P1.4-R1 | Funzione pura del livello di affidabilità (Nuovo/Attivo) da usare nella scheda "Come crescere", così la scheda non duplica le soglie di `affidabilita.md` (richiesta del designer, M2) | sviluppatore | Media | Da fare (incluso in P2.1: `livelloAffidabilita`, papa-vicini.md §7) | AFF.2 |
 | P1.3-R1 | Rimuovere `tool/prova_regole_profilo.py`: ora ridondante perché i casi RP/RS sono in `test/regole/regole_profilo.dart`; aggiornare i riferimenti nell'intestazione di quel file e in `docs/MANUALE.md` (capitolo P1.2) | sviluppatore | Bassa | Da fare | P1.3 |
 
 ## Milestone successive
 
-I passi di M2–M7 sono descritti a grana grossa nella sezione 5 del piano e vengono
-codificati qui alla chiusura della milestone precedente. Già noto:
+I passi di M3–M7 sono descritti a grana grossa nella sezione 5 del piano e vengono
+codificati qui alla chiusura della milestone precedente.
+
+### M2 — Papà vicini (specifica [papa-vicini.md](specifiche/papa-vicini.md), suddivisione in §13)
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P2.1 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3) | project-manager | Media | Da fare | P1.7 |
+| P2.1 | Papà vicini: backend (celle per raggio, fasce, `livelloAffidabilita`, repository paginato, provider elenco e scheda, `raggioKm`, `limit <= 50` nelle regole, dati di prova, versione informativa, manuale). Modello: opus | sviluppatore | Alta | Da fare | P1.6 (M1 unita), P1.7 |
+| P2.2 | Papà vicini: test delle regole RV1–RV15 (e RP23 aggiornato), delle funzioni pure e del repository sull'emulatore | tester | Alta | Da fare | P2.1 |
+| P2.3 | Papà vicini: schermate (Home elenco, raggio, filtri, sezioni per fascia, scheda `/papa/:uid`, chip e pagina affidabilità, stati, testi e informativa) | designer | Alta | Da fare | P2.1 (‖ P2.2) |
+| P2.4 | Verifica completa CV1–CV32 e regressione di M1 | tester | Alta | Da fare | P2.2, P2.3 |
+| P2.5 | Chiusura di M2 | project-manager | Alta | Da fare | P2.4, correzioni Alte |
+| P2.6 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3), con esclusione dei bloccati dall'elenco (papa-vicini.md §6.4). Era P2.1 | project-manager | Media | Da fare | P1.7 |
+
+### Affidabilità (trasversale)
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
 | AFF.1 | Specifica `affidabilita.md` (livelli Nuovo/Attivo/Affidabile, valutazioni dopo gli eventi) | project-manager | Alta | Fatto (da approvare: branch `docs/affidabilita`, impilato su `docs/P1.1-specifica-profilo`) | P1.1 |
-| AFF.2 | Livello Nuovo/Attivo derivato dal profilo e scheda "Come crescere": funzione pura e provider (M2) | sviluppatore | Media | Da fare | AFF.1, P1.2 |
-| AFF.3 | Chip del livello, pagina "Come funziona l'affidabilità", scheda "Come crescere" (M2) | designer | Media | Da fare | AFF.2 |
+| AFF.2 | Livello Nuovo/Attivo derivato dal profilo e scheda "Come crescere": funzione pura e provider (M2) | sviluppatore | Media | Da fare (svolto dentro P2.1) | AFF.1, P1.2 |
+| AFF.3 | Chip del livello, pagina "Come funziona l'affidabilità", scheda "Come crescere" (M2) | designer | Media | Da fare (svolto dentro P2.3) | AFF.2 |
 | AFF.4 | Cloud Functions di ricalcolo, collezioni `affidabilita`, esito delle segnalazioni; serve Blaze (M3) | sviluppatore (+ Bruno per Blaze) | Media | Da fare | AFF.2, `sicurezza.md` |
 | AFF.5 | "Chiedi un controllo" e riepilogo privato, parte M3 | designer | Media | Da fare | AFF.4 |
 | AFF.6 | Presenze, valutazioni dopo l'evento, pesi, anonimizzazione: regole e funzioni (M5) | sviluppatore | Media | Da fare | AFF.4, `eventi.md` |

@@ -16,7 +16,7 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 |---|---|---|---|
 | M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso in `integrazione/M1`, non chiusa: mancano P0.4, P0.8, P0.14 e la prova su dispositivo) |
 | M1 | Profilo e posizione | M0 | Completata in `integrazione/M1`, in attesa di merge; resta la prova su dispositivo |
-| M2 | Papà vicini | M1 | Da fare |
+| M2 | Papà vicini | M1 | Da fare (specifica pronta: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
 | M3 | Contatti e sicurezza tra utenti | M2 | Da fare |
 | M4 | Chat 1:1 | M3 | Da fare |
 | M5 | Eventi e chat dell'evento | M1 (eventi), M4 (chat evento) | Da fare |
@@ -117,11 +117,15 @@ anzianità e completezza, senza livello: il livello Nuovo/Attivo arriva in M2.
 **Obiettivo:** trovare i papà della propria zona.
 
 **Funzionalità incluse**
-- Elenco dei papà nel raggio scelto (2, 5, 10, 25 km) con query per geohash
-- Distanza mostrata per fasce, mai il valore preciso
-- Filtri per fascia d'età dei figli e per interessi
+Specifica: [papa-vicini.md](specifiche/papa-vicini.md) (P1.7, criteri CV1–CV32, regole RV1–RV15).
+
+- Elenco dei papà (Home) nel raggio scelto (**5, 10, 25 km**: il 2 km è tolto perché più
+  stretto della cella di ~5 km) con query per uguaglianza sulle celle geohash di 5 caratteri
+- Distanza tra centri di cella mostrata in 3 fasce (meno di 5, 5–10, 10–25 km), mai il valore preciso
+- Filtri per fascia d'età dei figli e per interessi (applicati sul telefono)
 - Profilo pubblico di un altro papà (senza dati privati)
-- Stati vuoto, caricamento, errore, assenza di rete, posizione non disponibile
+- Stati vuoto, caricamento, errore, assenza di rete; nessuna lettura della posizione in M2
+  (si usa la zona salvata), quindi il permesso negato non ha effetto
 - Livello di affidabilità Nuovo/Attivo accanto al nome e pagina "Come funziona" (affidabilita.md, calcolo sul telefono, nessuna Cloud Function)
 
 **Milestone completata quando**
@@ -130,8 +134,14 @@ anzianità e completezza, senza livello: il livello Nuovo/Attivo arriva in M2.
 2. I filtri restringono l'elenco come atteso per ogni combinazione prevista dalla specifica.
 3. Il proprio profilo non compare nell'elenco.
 4. Il profilo pubblico non mostra email né altri campi privati.
+5. Profili nascosti, sospesi e incompleti non compaiono mai; l'esclusione dei bloccati
+   arriva in M3 sul punto di aggancio previsto dalla specifica.
 
 **Dipendenze:** M1.
+
+**Passi:** P2.1 backend (sviluppatore) → P2.2 test di regole e logica (tester) ‖ P2.3
+schermate (designer) → P2.4 verifica completa (tester) → P2.5 chiusura (PM); in parallelo
+P2.6 specifiche `contatti.md` e `sicurezza.md`.
 
 ---
 
@@ -287,7 +297,7 @@ lavoro della relativa milestone.
 | 1 | `autenticazione.md` | M0 | Registrazione, login email e Google, verifica email, recupero password, 18+ e consensi, logout |
 | 2 | `modello-dati.md` | M0–M1 | Panoramica di collezioni Firestore, campi pubblici e privati, chi legge e scrive cosa: riferimento comune per tutte le specifiche successive |
 | 3 | `profilo.md` | M1 | Onboarding, profilo, interessi, figli, foto, posizione arrotondata e consenso |
-| 4 | `papa-vicini.md` | M2 | Elenco, raggio, fasce di distanza, filtri, profilo pubblico |
+| 4 | `papa-vicini.md` | M2 | Elenco, raggio, fasce di distanza, filtri, profilo pubblico (**scritta**, P1.7) |
 | 5 | `contatti.md` | M3 | Richiesta, accettazione, rifiuto, rimozione |
 | 6 | `sicurezza.md` | M3 (trasversale) | Blocca e segnala per utenti, messaggi ed eventi; effetti del blocco in ogni sezione |
 | 7 | `chat.md` | M4 (e M5) | Chat 1:1 e motore riusabile per la chat dell'evento |
