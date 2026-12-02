@@ -266,3 +266,44 @@ il nome in Home (BUG-006). Nessuna modifica al codice dell'app.
 nella scheda non disponibile, designer), BUG-005 (chip dell'elenco non apre `/affidabilita`, designer o
 project-manager), BUG-006 (nome non più in Home, designer). Limiti: i test di layout usano il font di prova
 dei test; scorrimento infinito reale e posizione di scorrimento (CV24) non provati su dispositivo.
+
+## Chiusura M2 — project-manager
+
+Branch `integrazione/M2` (P2.5). Nessun push né PR.
+
+**Verifica del branch (2026-12-02):** albero di lavoro pulito prima delle modifiche di P2.5;
+`flutter analyze` senza problemi; `flutter test` 656 verdi, 0 falliti (197 saltati: sono i test
+sugli emulatori); `firebase emulators:exec --project demo-popi --only auth,firestore,storage
+"flutter test test/regole"` 197 verdi. Il conteggio 654 della consegna del tester è precedente al
+commit 715198b (CV18): ora sono 656.
+
+**Esito CV (tabella del tester, con la correzione di CV26):**
+- CV26 da "parziale" a **superato**: la specifica è corretta (papa-vicini.md §3.1, §7, §12.3, §14)
+  e il chip dell'elenco è informativo, come deciso in vece di Bruno (DECISIONI).
+- **31 CV su 32 superati.** CV31 (indici sul progetto reale) **non verificabile** qui: da provare su
+  `popi-dev` (P2.4-R2), dopo P0.4 e P0.14.
+- BUG-004 e BUG-006: Verificati (dal tester). BUG-005: corretto nella specifica; lo stato
+  "Chiuso (specifica corretta)" in `docs/BUG.md` lo imposta il tester (file suo, P2.4-R1), e il test
+  CV26 con `skip` va riattivato dallo stesso tester.
+- Nessun bug Alto o Bloccante aperto.
+
+**Passi di M2 in backlog:** P2.1–P2.5 Fatto (integrazione/M2, in attesa di merge).
+
+**Nota per Bruno**
+1. Unire la PR di `integrazione/M2` verso `main` (la PR non è ancora aperta: non ho fatto push). Il
+   branch contiene già i commit di M2 e le correzioni dei bug; non servono PR per i singoli passi.
+2. Decisione presa in vece sua (da rivedere al rientro): chip Nuovo/Attivo non toccabile
+   nell'elenco; la spiegazione si apre dalla scheda del papà (DECISIONI, papa-vicini.md §14, punto 11).
+3. Restano da fare: la prova su dispositivo di M2 (a 360 dp, con lettore di schermo, scorrimento e
+   posizione, P2.5-R1, serve lui per il dispositivo) e CV31 su `popi-dev` (bloccato da P0.4 e P0.14).
+4. M1 e M2 non sono ancora su `main`: P2.6 e M3 partono da `integrazione/M2` solo come branch
+   impilato autorizzato dal project-manager (PIANO-SVILUPPO §1.3), non prima del merge.
+
+**Prossimi passi**
+- **project-manager:** P2.6, specifiche `contatti.md` e `sicurezza.md` per M3 (modello opus), con
+  l'esclusione dei bloccati dall'elenco (papa-vicini.md §6.4).
+- **tester:** P2.4-R1 (test CV26 riattivato e BUG-005 chiuso in BUG.md, priorità Bassa); P2.5-R1
+  (prova su dispositivo, con Bruno); P2.4-R2 (CV31 quando `popi-dev` è pronto).
+- **sviluppatore:** nessuna richiesta aperta per M2; in attesa di P2.6 per il backend di M3 (contatti e
+  blocchi).
+- **designer:** nessuna richiesta aperta per M2; in attesa di P2.6 per le schermate di M3.
