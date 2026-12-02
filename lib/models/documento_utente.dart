@@ -1,3 +1,4 @@
+import '../core/geo/vicinanza.dart' show raggioNormalizzato;
 import 'versioni_consensi.dart';
 
 /// Il documento privato `utenti/{uid}` (modello-dati.md §3).
@@ -22,6 +23,7 @@ class DocumentoUtente {
     required this.creatoIl,
     required this.aggiornatoIl,
     this.cittaManuale,
+    this.raggioKm,
   });
 
   /// Nomi dei campi in Firestore (usati anche dalle regole di sicurezza).
@@ -36,6 +38,10 @@ class DocumentoUtente {
 
   /// Campo privato facoltativo aggiunto in M1 (profilo.md §5.6).
   static const String campoCittaManuale = 'cittaManuale';
+
+  /// Campo privato facoltativo aggiunto in M2 (papa-vicini.md §8.2):
+  /// raggio di ricerca scelto, solo `5`, `10` o `25`.
+  static const String campoRaggioKm = 'raggioKm';
 
   /// Elenco completo dei campi ammessi in M0 (nessun altro è consentito).
   static const List<String> campi = [
@@ -70,6 +76,14 @@ class DocumentoUtente {
   /// M1: `true` se la zona del profilo è stata scelta a mano, `false` se
   /// viene dalla posizione, `null` se il campo non c'è (documenti di M0).
   final bool? cittaManuale;
+
+  /// M2: raggio salvato così com'è nel documento (`null` se assente o non
+  /// intero). Per l'interfaccia usare [raggioKmEffettivo].
+  final int? raggioKm;
+
+  /// Raggio da usare: quello salvato se ammesso (5, 10, 25), altrimenti 10
+  /// (campo assente, dato vecchio o manomesso, §9).
+  int get raggioKmEffettivo => raggioNormalizzato(raggioKm);
 
   /// `true` se l'utente è maggiorenne e ha accettato le versioni CORRENTI
   /// di informativa e termini. Se è `false` l'utente va in stato S3 (Consensi).
@@ -107,6 +121,9 @@ class DocumentoUtente {
       cittaManuale: mappa[campoCittaManuale] is bool
           ? mappa[campoCittaManuale] as bool
           : null,
+      raggioKm: mappa[campoRaggioKm] is int
+          ? mappa[campoRaggioKm] as int
+          : null,
     );
   }
 
@@ -125,6 +142,7 @@ class DocumentoUtente {
       campoCreatoIl: creatoIl,
       campoAggiornatoIl: aggiornatoIl,
       if (cittaManuale != null) campoCittaManuale: cittaManuale,
+      if (raggioKm != null) campoRaggioKm: raggioKm,
     };
   }
 
@@ -139,20 +157,22 @@ class DocumentoUtente {
       other.terminiAccettatiIl == terminiAccettatiIl &&
       other.creatoIl == creatoIl &&
       other.aggiornatoIl == aggiornatoIl &&
-      other.cittaManuale == cittaManuale;
+      other.cittaManuale == cittaManuale &&
+      other.raggioKm == raggioKm;
 
   @override
   int get hashCode => Object.hash(
-        maggiorenne,
-        maggiorenneDichiaratoIl,
-        informativaVersione,
-        informativaAccettataIl,
-        terminiVersione,
-        terminiAccettatiIl,
-        creatoIl,
-        aggiornatoIl,
-        cittaManuale,
-      );
+    maggiorenne,
+    maggiorenneDichiaratoIl,
+    informativaVersione,
+    informativaAccettataIl,
+    terminiVersione,
+    terminiAccettatiIl,
+    creatoIl,
+    aggiornatoIl,
+    cittaManuale,
+    raggioKm,
+  );
 
   @override
   String toString() => 'DocumentoUtente(${toMap()})';

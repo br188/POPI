@@ -39,7 +39,8 @@ double _radianti(double gradi) => gradi * math.pi / 180;
 double distanzaHaversineKm(Punto a, Punto b) {
   final dLat = _radianti(b.latitudine - a.latitudine);
   final dLon = _radianti(b.longitudine - a.longitudine);
-  final h = math.pow(math.sin(dLat / 2), 2) +
+  final h =
+      math.pow(math.sin(dLat / 2), 2) +
       math.cos(_radianti(a.latitudine)) *
           math.cos(_radianti(b.latitudine)) *
           math.pow(math.sin(dLon / 2), 2);
@@ -77,8 +78,8 @@ FasciaDistanza? fasciaTraCelle(String miaCella, String altraCella) {
 
 /// Fasce ammesse per un raggio: 5 → solo `entro5`; 10 → `entro5`, `da5a10`;
 /// 25 → tutte. Un raggio non ammesso vale come il predefinito (10).
-List<FasciaDistanza> fascePerRaggio(int raggioKm) => switch (
-        raggioNormalizzato(raggioKm)) {
+List<FasciaDistanza> fascePerRaggio(int raggioKm) =>
+    switch (raggioNormalizzato(raggioKm)) {
       5 => const [FasciaDistanza.entro5],
       25 => FasciaDistanza.values,
       _ => const [FasciaDistanza.entro5, FasciaDistanza.da5a10],
@@ -89,8 +90,8 @@ List<FasciaDistanza> fascePerRaggio(int raggioKm) => switch (
 /// diventa [CostantiVicini.raggioPredefinitoKm] (§9).
 int raggioNormalizzato(Object? valore) =>
     valore is int && CostantiVicini.raggiAmmessiKm.contains(valore)
-        ? valore
-        : CostantiVicini.raggioPredefinitoKm;
+    ? valore
+    : CostantiVicini.raggioPredefinitoKm;
 
 /// Riporta una longitudine in [-180, 180).
 double _normalizzaLongitudine(double lon) {
@@ -152,13 +153,14 @@ Map<FasciaDistanza, List<String>> celleEntroRaggio(
 
   final perFascia = <FasciaDistanza, List<String>>{};
   for (final fascia in FasciaDistanza.values) {
-    final celle = trovate.entries
-        .where((e) => fasciaPerDistanza(e.value) == fascia)
-        .toList()
-      ..sort((a, b) {
-        final c = a.value.compareTo(b.value);
-        return c != 0 ? c : a.key.compareTo(b.key);
-      });
+    final celle =
+        trovate.entries
+            .where((e) => fasciaPerDistanza(e.value) == fascia)
+            .toList()
+          ..sort((a, b) {
+            final c = a.value.compareTo(b.value);
+            return c != 0 ? c : a.key.compareTo(b.key);
+          });
     if (celle.isNotEmpty) perFascia[fascia] = [for (final e in celle) e.key];
   }
   return perFascia;
