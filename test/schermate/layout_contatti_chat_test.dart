@@ -260,9 +260,8 @@ void main() {
               await prepara(t, Vista(testo: testo, scuro: scuro));
               expect(t.takeException(), isNull);
             },
-            skip: nome == 'Conversazione non disponibile' && testo == 2.0
-                ? 'BUG-007: overflow a 200% (docs/BUG.md)'
-                : null,
+            // BUG-007: overflow a 200% (docs/BUG.md)
+            skip: nome == 'Conversazione non disponibile' && testo == 2.0,
           );
         }
       }
