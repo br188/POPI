@@ -1,0 +1,146 @@
+# Consegne — M2 Papà vicini
+
+Specifica: [papa-vicini.md](../specifiche/papa-vicini.md) · Affidabilità:
+[affidabilita.md](../specifiche/affidabilita.md) · Manuale: capitolo "P2.1 — Papà vicini: backend"
+
+## Consegna — sviluppatore
+
+Passo **P2.1**, branch `feature/P2.1-vicini-backend` (da `docs/P1.7-specifica-papa-vicini` +
+`main`). Nessun push né PR: li apre chi coordina.
+
+### File creati o modificati
+- **Funzioni pure:** `lib/core/geo/vicinanza.dart` (fasce, distanza tra centri, celle per
+  raggio, piano delle query), `lib/models/affidabilita.dart` (`livelloAffidabilita`).
+- **Costanti:** `lib/models/costanti_vicini.dart` (`CostantiVicini`, `CostantiAffidabilita`).
+- **Modelli:** `lib/models/papa_vicino.dart`, `lib/models/filtri_vicini.dart`;
+  `lib/models/documento_utente.dart` (+ `raggioKm`); `lib/models/versioni_consensi.dart`
+  (informativa `2026-12-vicini-provvisoria`).
+- **Servizi:** `lib/services/repository_vicini.dart` (interfaccia),
+  `lib/services/firestore_repository_vicini.dart`.
+- **Provider:** `lib/providers/vicini_provider.dart`; `repositoryViciniProvider` in
+  `lib/providers/servizi_provider.dart`.
+- **Router:** `lib/core/router/percorsi.dart`: solo le costanti `papa`, `papaDi(uid)`,
+  `affidabilita` (le GoRoute sono del designer).
+- **Regole:** `firestore.rules` (RV1–RV15, RP23 aggiornata). `firestore.indexes.json` invariato
+  (nessun indice composto necessario, da confermare sul progetto reale: CV31).
+- **Strumenti:** `tool/dati_prova_vicini.dart` (nuovo); `tool/prova_regole_profilo.py` rimosso
+  (P1.3-R1).
+- **Scheda del designer toccata (dichiarato):** `lib/features/profilo/widgets/scheda_come_crescere.dart`,
+  solo le chiamate: `giorniDiProfilo`, `haPresentazione`, `haFigliIndicati`,
+  `elementiCompletezza`, `livelloAffidabilita`. Nessuna soglia nel widget. Effetto visibile: i
+  figli contano anche se sono indicate solo le fasce d'età (come da affidabilita.md §3.1).
+- **Test miei:** `test/core/vicinanza_test.dart`, `test/models/vicini_modelli_test.dart`,
+  `test/providers/vicini_provider_test.dart`, finto `test/providers/finti_vicini.dart`.
+- **Test del tester adattati a cambi concordati nella specifica:** `test/regole/regole_profilo.dart`
+  (le query hanno `limit: 20`; nel caso RP23 `raggioKm: 5` → `raggioKm: 7`, ancora negato),
+  `test/models/documento_utente_test.dart` e `test/flussi/controlli_codice_profilo_test.dart`
+  (CP33: nuova versione dell'informativa).
+
+### Struttura dati
+- `profili/{uid}`: **nessun campo nuovo** (RV15).
+- `utenti/{uid}.raggioKm`: int facoltativo, solo `5`, `10`, `25`; scritto con
+  `aggiornatoIl == request.time`. Assente o non ammesso → 10.
+- Query vicini: `completo == true`, `visibile == true`, `sospeso == false`,
+  `geohash in [≤ 24 celle della stessa fascia]`, `orderBy __name__`, `limit 20`, `startAfter`.
+
+### Contratti per il designer (P2.3)
+Tutti in `lib/providers/vicini_provider.dart`, tipi in `lib/models/` e `lib/core/geo/vicinanza.dart`.
+
+| Provider | Tipo | Uso |
+|---|---|---|
+| `elencoViciniProvider` | `NotifierProvider<ElencoViciniNotifier, StatoElencoVicini>` | Home |
+| `raggioViciniProvider` | `NotifierProvider<RaggioViciniNotifier, int>` | selettore 5/10/25 |
+| `filtriViciniProvider` | `NotifierProvider<FiltriViciniNotifier, FiltriVicini>` | foglio filtri e chip |
+| `uidEsclusiProvider` | `Provider<Set<String>>` | (interno; aggancio M3) |
+| `schedaPapaProvider(uid)` | `FutureProvider.autoDispose.family<PapaVicino?, String>` | `/papa/:uid` |
+
+Metodi:
+- `ElencoViciniNotifier`: `Future<void> caricaAltri()`, `Future<void> riprova()`,
+  `void ricomincia()` (trascinamento), `void rimuovi(String uid)`.
+- `RaggioViciniNotifier`: `Future<void> imposta(int km)` (solo 5, 10, 25; altrimenti `ArgumentError`).
+- `FiltriViciniNotifier`: `invertiFascia(codice)`, `invertiInteresse(codice)`,
+  `impostaFasce(codici)`, `impostaInteressi(codici)`, `selezionaMieiInteressi()`, `azzera()`.
+
+`StatoElencoVicini` → stati di §9:
+
+| Stato di §9 | Condizione |
+|---|---|
+| Scheletri (primo caricamento) | `caricamentoIniziale` |
+| Indicatore in coda | `caricandoAltri` |
+| Sezioni dell'elenco | `sezioni` (`Map<FasciaDistanza, List<PapaVicino>>`, solo non vuote, in ordine) oppure `papa` |
+| Carica altri (tetto di 100 letture) | `serveCaricaAltri` → tocco su `caricaAltri()` |
+| Caricamento allo scorrimento | a ~5 schede dalla fine, se `!finito && !serveCaricaAltri && !caricandoAltri` → `caricaAltri()` |
+| Vuoto senza filtri | `vuotoSenzaFiltri` (+ "Cerca entro 25 km" se `puoAllargare`, con `raggioKm` nel testo) |
+| Vuoto con filtri | `vuotoConFiltri` ("Azzera filtri" → `filtriViciniProvider.notifier.azzera()`) |
+| Nessuna rete / errore generico a schermo intero | `erroreSchermoIntero` con `errore` = `nessunaRete` o `sconosciuto`; "Riprova" → `riprova()` |
+| Errore in coda | `erroreInCoda` → "Riprova" → `riprova()` |
+| Banner offline | `daCache` |
+| Banner profilo nascosto | `profiloNascosto` |
+
+`PapaVicino`: `uid` (chiave della scheda e del percorso, non mostrarlo), `profilo` (con
+`geohash` **vuoto**), `fascia` (`FasciaDistanza?`: mai `null` nell'elenco; nella scheda `null` =
+oltre 25 km, non mostrare distanza), `livello(ora)` → `LivelloAffidabilita.nuovo|attivo`
+(passare `ref.read(orologioProvider)()`), `interessiInComune(mieiInteressi)`.
+
+`FiltriVicini`: `fasceFigli`, `interessi`, `numeroAttivi` (numero sul pulsante), `attivi`.
+
+`schedaPapaProvider(uid)`: `AsyncData(null)` → "Questo profilo non è più disponibile." (il papà
+sparisce anche dall'elenco); `AsyncError(EccezioneProfilo)` → errore con "Riprova" =
+`ref.invalidate(schedaPapaProvider(uid))`; il proprio uid va reindirizzato a `/profilo` dal
+router **prima** del provider (che per il proprio uid restituisce `null`).
+
+Da fare dal designer: GoRoute `Percorsi.papa` e `Percorsi.affidabilita` (con il reindirizzamento
+del proprio uid), testi delle fasce e degli stati, **testo dell'informativa con le frasi di §8.4**
+(la versione è già cambiata: finché il testo non c'è, gli utenti riaccettano il testo di M1),
+chip con `livelloAffidabilita`. Nessuna schermata deve importare `geolocator` né il geocoder (CV11).
+
+### Indicazioni per il tester (P2.2)
+- Finto: `RepositoryViciniFinto` in `test/providers/finti_vicini.dart` (dati §12.1 con
+  `aggiungiDatiDiProva()`, registro `query`, `letture`, `raggiSalvati`, errori con
+  `prossimoErrore`, `daCache`, `attesa` per le risposte superate).
+- Dati nell'emulatore: `dart run tool/dati_prova_vicini.dart [--molti]` con gli emulatori
+  accesi; utente `cercatore@prova.it` / `Password1`, profili `prova-P0`…`prova-F4`,
+  `prova-M00`…`prova-M44` con `--molti`.
+- **RV2 va scritta con 24 celle**, non 30 (vedi sotto). Con 30 celle Firestore risponde HTTP 400
+  (`INVALID_ARGUMENT`), non 403: non è un rifiuto delle regole.
+- Query REST di esempio: tre `EQUAL`, `geohash IN`, `orderBy __name__`, `limit`; il cursore
+  `startAt {values:[{referenceValue: …/profili/<uid>}], before: false}` equivale a `startAfter`.
+
+### Scelte fatte
+- **24 celle per query invece di 30** (deviazione dalla specifica §4.3, §4.5, RV2): misurata
+  sull'emulatore, vedi il manuale §3. Conseguenze: 7 query minime a 25 km (non 6); CV5 resta
+  vero (≤ 30).
+- `PapaVicino` toglie il geohash dal profilo: privacy per costruzione (§10.1).
+- Il raggio è letto da `utenti/{uid}` e l'elenco aspetta quel documento prima della prima query
+  (niente ricerca a 10 km subito superata).
+- Offline senza nulla in cache: `get()` di Firestore restituisce una pagina vuota dalla cache
+  invece di un errore; se tutta la ricerca viene dalla cache e non ha risultati, lo stato è
+  `nessunaRete`.
+- `schedaPapaProvider` senza nuovi tentativi automatici di Riverpod (`retry: null`).
+- `raggioKm` si salva con un `update` (il documento `utenti` esiste sempre in S5).
+
+### Esito reale dei comandi (2026-12-02)
+- `flutter analyze`: nessun problema.
+- `flutter test`: 506 superati, 149 saltati (sono i test dell'emulatore, eseguiti a parte).
+- `flutter build web --no-web-resources-cdn`: riuscito.
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`:
+  149 superati (R1–R16, RP/RS con RP6 e RP23 adattati, Auth).
+- RV1–RV15 sull'emulatore con uno script REST temporaneo (fuori dal repository, per non
+  duplicare i test di P2.2): 37/37 casi come atteso, compresi RV7 sui risultati, i 7 valori di
+  RV12, RV15 su create e update, la paginazione con cursore su 45 profili (45 letti, 45 distinti)
+  e la query da 30 celle rifiutata con HTTP 400.
+- `dart run tool/dati_prova_vicini.dart --molti` due volte di seguito: 60 profili, idempotente.
+
+### Cosa non ho potuto verificare
+- Il repository Firestore con l'SDK Flutter (`cloud_firestore`) non gira in `flutter test`: la
+  forma della query è provata via REST sull'emulatore e la logica con il finto. Va provato
+  nell'app collegata all'emulatore (designer/tester) e sul progetto reale.
+- CV31 (indici sul progetto reale) e il limite di 100 filtri sul progetto reale (atteso uguale).
+
+### Richieste
+- **project-manager:** aggiornare papa-vicini.md §4.3 (gruppi da 24), §4.5 (7 query a 25 km),
+  §8.3 (`celleMassimePerQuery = 24`), RV2 (24 celle) e CV5; registrare la scelta in DECISIONI.
+- **designer:** vedi "Da fare dal designer" sopra; nella scheda "Come crescere" ho toccato solo
+  le chiamate alle funzioni.
+- **tester:** RV1–RV15 in `test/regole/` con RV2 a 24 celle; i tre test adattati sono elencati
+  sopra.
