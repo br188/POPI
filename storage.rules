@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Regole di Cloud Storage per POPI.
+// In M0 non si carica nessun file: tutto è negato.
+// In M1 si aprirà solo il percorso profili/{uid}/foto.jpg (vedi modello-dati.md §6).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{tuttiIPercorsi=**} {
+      allow read, write: if false;
+    }
+  }
+}

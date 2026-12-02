@@ -1,0 +1,35 @@
+name: popi
+description: "POPI — l'app social per papà (Flutter + Firebase)."
+# Non si pubblica su pub.dev: è un'app, non un pacchetto.
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+# Ogni dipendenza è motivata in docs/DECISIONI.md.
+dependencies:
+  flutter:
+    sdk: flutter
+  # Widget Material (da Flutter 3.47 sono in un pacchetto separato dal framework).
+  material_ui: ^1.1.0
+  # Stato e iniezione delle dipendenze (CLAUDE.md: Riverpod).
+  flutter_riverpod: ^3.5.0
+  # Navigazione e reindirizzamento in base allo stato di accesso (CLAUDE.md: go_router).
+  go_router: ^18.1.5
+  # Firebase: inizializzazione, Authentication e Cloud Firestore.
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Regole di stile consigliate (attivate in analysis_options.yaml).
+  flutter_lints: ^6.0.0
+  # Tempo simulato nei test (es. attesa di 10 secondi senza aspettarla davvero).
+  fake_async: ^1.3.3
+
+flutter:
+  uses-material-design: true
