@@ -235,6 +235,8 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
     <div class="pila">
       <button class="btn" data-vai="registrati">Crea un account</button>
       <button class="btn vuoto" data-vai="accedi">Accedi</button>
+      <button class="btn testo" id="prova">Entra con l'account di prova</button>
+      <p class="aiuto" style="text-align:center">Prototipo: nessun account vero. Account di prova: marco.rossi@esempio.it, password Prova1234 (in Accedi va bene qualsiasi email valida).</p>
     </div>
   </div>
 </section>
@@ -248,7 +250,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
     <label class="campo" id="c-reg-pw2"><span>Conferma password</span><div class="inp"><input type="password" autocomplete="off"></div><div class="errore"><svg class="i"><use href="#i-alert"/></svg><em></em></div></label>
     <div>
       <label class="check"><input type="checkbox" id="k-18"><span>Dichiaro di avere almeno 18 anni</span></label>
-      <div class="check"><input type="checkbox" id="k-cons" aria-label="Accetto informativa e termini"><span>Ho letto e accetto <button type="button" class="link" data-legale="informativa">l'informativa privacy</button> e <button type="button" class="link" data-legale="termini">i termini d'uso</button></span></div>
+      <div class="check" id="riga-cons"><input type="checkbox" id="k-cons" aria-label="Accetto informativa e termini"><span>Ho letto e accetto <button type="button" class="link" data-legale="informativa">l'informativa privacy</button> e <button type="button" class="link" data-legale="termini">i termini d'uso</button></span></div>
       <div class="errore" id="e-reg-ck"><svg class="i"><use href="#i-alert"/></svg><em></em></div>
     </div>
     <button class="btn" type="submit">Crea account</button>
@@ -275,8 +277,8 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
     <span data-logo="56" style="display:block"></span>
     <h1>Bentornato</h1>
     <div class="riquadro err" id="a-err" style="display:none"><svg class="i"><use href="#i-alert"/></svg><span>Email o password non corretti.</span></div>
-    <label class="campo"><span>Email</span><div class="inp"><input type="email" autocomplete="off"></div></label>
-    <label class="campo"><span>Password</span><div class="inp"><input type="password" autocomplete="off"><button type="button" class="icona-btn occhio" data-occhio aria-label="Mostra password"><svg class="i"><use href="#i-eye"/></svg></button></div></label>
+    <label class="campo"><span>Email</span><div class="inp"><input type="email" autocomplete="off" value="marco.rossi@esempio.it"></div></label>
+    <label class="campo"><span>Password</span><div class="inp"><input type="password" autocomplete="off" value="Prova1234"><button type="button" class="icona-btn occhio" data-occhio aria-label="Mostra password"><svg class="i"><use href="#i-eye"/></svg></button></div></label>
     <div style="text-align:right"><button type="button" class="link" data-vai="recupero" style="min-height:48px;padding:0 4px">Password dimenticata?</button></div>
     <button class="btn" type="submit">Accedi</button>
     <button class="btn testo" type="button" data-vai="registrati">Non hai un account? Registrati</button>
@@ -565,6 +567,8 @@ $('#f-reg').addEventListener('submit',function(e){
   var ec=$('#e-reg-ck');ec.classList.toggle('on',!!mc);if(mc){$('em',ec).textContent=mc;ok=false}
   if(ok)vai('verifica');
 });
+$('#prova').addEventListener('click',function(){vai('profilo')});
+$('#riga-cons').addEventListener('click',function(e){if(e.target.closest('.link')||e.target.id==='k-cons')return;var k=$('#k-cons');k.checked=!k.checked});
 $('#f-acc').addEventListener('submit',function(e){e.preventDefault();var i=$$('#f-acc input'),bad=!reEmail.test(i[0].value.trim())||!i[1].value;$('#a-err').style.display=bad?'flex':'none';if(!bad)vai('onb-1')});
 $('#f-rec').addEventListener('submit',function(e){e.preventDefault();var v=$('#c-rec input').value.trim();var m=!v?'Inserisci la tua email.':(!reEmail.test(v)?'Indirizzo email non valido.':'');errCampo($('#c-rec'),m);$('#r-ok').style.display=m?'none':'flex'});
 var conto,secondi=0,tentativi=0;
