@@ -66,7 +66,7 @@ Percorsi proposti (contratto sviluppatore ↔ designer):
 |---|---|---|
 | `/home` | Papà vicini (elenco) | Sostituisce il segnaposto di M1; in alto azione "Il mio profilo" |
 | `/papa/:uid` | Scheda di un papà | `:uid` di un altro utente; il proprio uid reindirizza a `/profilo` |
-| `/affidabilita` | Come funziona l'affidabilità | Raggiungibile da ogni chip e dalla scheda "Come crescere" |
+| `/affidabilita` | Come funziona l'affidabilità | Raggiungibile dal chip nella scheda di un papà (non dal chip dell'elenco, §7) e dalla scheda "Come crescere" |
 
 Il tasto indietro da `/papa/:uid` torna all'elenco **conservando** posizione di scorrimento,
 pagine caricate, raggio e filtri.
@@ -90,7 +90,8 @@ Testi indicativi, rifiniti dal designer; i messaggi di §9 sono vincolanti nel c
 - **Elenco** a sezioni per fascia di distanza: intestazione di sezione "Meno di 5 km",
   "Tra 5 e 10 km", "Tra 10 e 25 km" (solo le fasce entro il raggio scelto e non vuote).
   Ogni **scheda** mostra:
-  - foto (o cerchio con l'iniziale), nome visualizzato, chip del livello (§7);
+  - foto (o cerchio con l'iniziale), nome visualizzato, chip del livello (§7, solo informativo:
+    il chip non è toccabile, toccare la scheda apre il profilo);
   - "Milano · Brera" (città e quartiere se presente);
   - fasce d'età dei figli come etichette brevi ("0–2", "3–5"), se indicate;
   - fino a 3 interessi, prima quelli in comune con i miei, con "+N" se ce ne sono altri;
@@ -314,6 +315,11 @@ filtro si applica prima di mostrare la pagina.
 - Calcolato solo per profili che l'utente può leggere: nascosti e sospesi non arrivano mai
   al telefono, quindi CAF5 è soddisfatto per costruzione.
 - Nessun ordinamento né filtro per livello.
+- **Tocco** (decisione in vece di Bruno, 2026-12-02, da BUG-005): nell'elenco il chip è
+  solo informativo, senza `onTap` e con la semantica unita alla scheda (una sola area
+  toccabile per papà). Il tocco sulla scheda apre `/papa/:uid`. La spiegazione
+  dell'affidabilità si apre dal chip **nella scheda di dettaglio** (§3.2) e dalla scheda
+  "Come crescere" di M1. Non si annidano pulsanti nella card.
 
 ## 8. Dati
 
@@ -555,7 +561,8 @@ nell'emulatore (P2.1), usata da tester e designer.
   3 tra foto, presentazione e figli; Nuovo a 13 giorni, o con 1 su 3. La scheda "Come
   crescere" usa la stessa funzione (C: nessuna soglia duplicata nei widget). Copre CAF1,
   CAF2 per la parte M2.
-- CV26 (W) Ogni scheda dell'elenco e la scheda di dettaglio mostrano il chip con testo e
+- CV26 (W) Ogni scheda dell'elenco mostra il chip con testo e icona, **non toccabile**: il
+  tocco sulla scheda apre `/papa/:uid`. La scheda di dettaglio mostra il chip con testo e
   icona; il tocco sul chip apre `/affidabilita` (CAF10 per la parte M2).
 - CV27 (C) Nessun numero, stella o percentuale di affidabilità nell'interfaccia (CAF4);
   nessun ordinamento o filtro per livello.
@@ -605,3 +612,8 @@ nell'emulatore (P2.1), usata da tester e designer.
    l'MVP, una Cloud Function che serva l'elenco senza esporre il `geohash` (richiede Blaze:
    spesa, quindi decisione di Bruno).
 10. **Nessuna ricerca per nome** nell'MVP.
+11. **Chip dell'elenco non toccabile** (BUG-005, CV26 corretto il 2026-12-02): la card è già
+   l'unico bersaglio di tocco e apre la scheda; il chip Nuovo/Attivo nell'elenco è informativo.
+   La spiegazione si apre dal chip nella scheda del papà. Alternativa: chip toccabile
+   nell'elenco, con un secondo bersaglio dentro la card (più difficile da usare con il
+   lettore di schermo e a 360 dp). Motivo: un solo tocco per papà, nessun pulsante annidato.
