@@ -50,4 +50,11 @@ abstract final class Percorsi {
 
   /// Papà bloccati (da Il mio profilo, "Privacy e sicurezza").
   static const String bloccati = '/bloccati';
+
+  // M4 (chat.md §2).
+  /// Conversazione: per la chat 1:1 `chatId` è l'id della coppia.
+  static const String chat = '/chat/:chatId';
+
+  /// Percorso concreto di una conversazione (es. `/chat/uidA_uidB`).
+  static String chatDi(String chatId) => '/chat/${Uri.encodeComponent(chatId)}';
 }

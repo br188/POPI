@@ -158,6 +158,31 @@ Future<void> cancellaDocumenti(List<String> percorsi) async {
   if (stato != 200) throw StateError('Cancellazione fallita: $json');
 }
 
+/// Percorsi (relativi alla radice) di tutti i documenti di una collezione,
+/// es. `chat/A_B/messaggi`: serve a ripulire prima di riscrivere.
+Future<List<String>> elencaDocumenti(String collezione) async {
+  final percorsi = <String>[];
+  String? pagina;
+  do {
+    final (stato, json) = await _chiama(
+      'GET',
+      Uri.http(_firestore, '/v1/$_radice/$collezione', {
+        'pageSize': '300',
+        'mask.fieldPaths': '__name__',
+        'pageToken': ?pagina,
+      }),
+      token: 'owner',
+    );
+    if (stato != 200) throw StateError('Lettura fallita: $json');
+    for (final d in (json['documents'] as List?) ?? const []) {
+      final nome = (d as Map<String, dynamic>)['name'] as String;
+      percorsi.add(nome.substring(_radice.length + 1));
+    }
+    pagina = json['nextPageToken'] as String?;
+  } while (pagina != null && pagina.isNotEmpty);
+  return percorsi;
+}
+
 /// Toglie tutti i blocchi tra gli [uid] indicati (dati idempotenti).
 Future<void> rimuoviBlocchiTra(List<String> uid) => cancellaDocumenti([
   for (final a in uid)

@@ -35,8 +35,9 @@ class Messaggio {
   final String autore;
   final String testo;
 
-  /// Ora del server; per i messaggi in invio è la stima locale di Firestore
-  /// (`ServerTimestampBehavior.estimate`), `null` solo se manca anche quella.
+  /// Ora del server; `null` per i messaggi in invio non ancora confermati
+  /// (cloud_firestore 7 non offre la stima negli snapshot: il provider usa
+  /// l'ora locale d'invio per ordinarli).
   final DateTime? inviatoIl;
   final StatoMessaggio stato;
 
