@@ -15,6 +15,7 @@ import 'package:popi/features/auth/screens/benvenuto_screen.dart';
 import 'package:popi/features/auth/screens/consensi_screen.dart';
 import 'package:popi/features/auth/screens/verifica_email_screen.dart';
 import 'package:popi/features/home/screens/home_screen.dart';
+import 'package:popi/features/profilo/screens/profilo_screen.dart';
 import 'package:popi/models/errore_accesso.dart';
 import 'package:popi/models/utente_auth.dart';
 import 'package:popi/models/versioni_consensi.dart';
@@ -111,6 +112,8 @@ void main() {
     final repo = RepositoryUtentiFinto()..imposta('uid-a@b.it', documentoCorrente());
     await avviaApp(tester, servizio, repo);
     expect(find.byType(HomeScreen), findsOneWidget);
+    await tocca(tester, 'home_profilo');
+    await tester.pumpAndSettle();
     await tocca(tester, 'home_esci');
     await tester.pumpAndSettle();
     expect(find.text(TestiAuth.esciTitolo), findsOneWidget);
@@ -131,11 +134,13 @@ void main() {
     final servizio = ServizioAccessoFinto(utenteIniziale: utenteVerificato);
     final repo = RepositoryUtentiFinto()..imposta('uid-a@b.it', documentoCorrente());
     await avviaApp(tester, servizio, repo);
+    await tocca(tester, 'home_profilo');
+    await tester.pumpAndSettle();
     await tocca(tester, 'home_esci');
     await tester.pumpAndSettle();
     await tocca(tester, 'home_esci_annulla');
     await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(ProfiloScreen), findsOneWidget); // resta nel profilo, non esce
     expect(servizio.chiamateEsci, 0);
   });
 

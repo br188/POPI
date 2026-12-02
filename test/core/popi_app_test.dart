@@ -7,6 +7,7 @@ import 'package:popi/features/auth/screens/benvenuto_screen.dart';
 import 'package:popi/features/home/screens/home_screen.dart';
 import 'package:popi/models/utente_auth.dart';
 import 'package:popi/providers/servizi_provider.dart';
+import '../providers/finti_vicini.dart';
 
 import '../providers/finti_accesso.dart';
 import '../providers/finti_profilo.dart';
@@ -23,6 +24,7 @@ void main() {
           servizioAccessoProvider.overrideWithValue(servizio),
           repositoryUtentiProvider.overrideWithValue(repository),
           // M1: profilo completo per tutti, così chi ha i consensi arriva a Home.
+          repositoryViciniProvider.overrideWithValue(RepositoryViciniFinto()),
           repositoryProfiliProvider
               .overrideWithValue(RepositoryProfiliFinto(profiloPerChiunque: true)),
         ],

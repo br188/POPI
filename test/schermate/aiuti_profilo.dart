@@ -10,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:popi/core/app/popi_app.dart';
 import 'package:popi/core/router/router_app.dart';
 import 'package:popi/providers/servizi_provider.dart';
+import '../providers/finti_vicini.dart';
 
 import '../providers/finti_profilo.dart';
 import 'aiuti_schermate.dart';
@@ -25,7 +26,9 @@ class AmbienteProfilo {
     ServizioGeocodificaFinto? geocoder,
     SelettoreImmaginiFinto? selettore,
     this.adesso,
-  })  : profili = profili ?? RepositoryProfiliFinto(),
+    RepositoryViciniFinto? vicini,
+  })  : vicini = vicini ?? RepositoryViciniFinto(),
+        profili = profili ?? RepositoryProfiliFinto(),
         posizione = posizione ?? ServizioPosizioneFinto(),
         geocoder = geocoder ?? ServizioGeocodificaFinto(),
         selettore = selettore ?? SelettoreImmaginiFinto(),
@@ -34,6 +37,7 @@ class AmbienteProfilo {
     utenti.imposta(utenteVerificato.uid, documentoCorrente());
   }
 
+  final RepositoryViciniFinto vicini;
   final RepositoryProfiliFinto profili;
   final ServizioPosizioneFinto posizione;
   final ServizioGeocodificaFinto geocoder;
@@ -69,6 +73,7 @@ Future<void> avviaProfilo(
         servizioAccessoProvider.overrideWithValue(a.servizio),
         repositoryUtentiProvider.overrideWithValue(a.utenti),
         repositoryProfiliProvider.overrideWithValue(a.profili),
+        repositoryViciniProvider.overrideWithValue(a.vicini),
         servizioPosizioneProvider.overrideWithValue(a.posizione),
         servizioGeocodificaProvider.overrideWithValue(a.geocoder),
         selettoreImmaginiProvider.overrideWithValue(a.selettore),

@@ -36,3 +36,30 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Correzione: durata della snackbar "Profilo aggiornato." ridotta a 2 s (il tema è già `SnackBarBehavior.floating`).
 - Verifica (tester, 2026-12-02): controllo del codice (`modifica_profilo_screen.dart`, durata 2 s) e suite completa verde; nessun test dedicato alla durata della snackbar (da aggiungere, se si vuole una copertura specifica).
 - Stato: Verificato
+
+## BUG-004 — "Scheda del papà non disponibile": overflow a 200% di testo
+
+- Gravità: Bassa (solo con testo al 200%; layout, nessun dato)
+- Passi: a 360x640 dp con testo al 200% aprire `/papa/<uid inesistente>` o di un profilo nascosto.
+- Atteso: nessun overflow (CV28). Ottenuto: `A RenderFlex overflowed by 84 pixels on the bottom.` (chiaro e scuro; a 100% e 130% va bene). `_NonDisponibile` mette `StatoMessaggio` in un `Center` non scorrevole.
+- Area/agente: `lib/features/vicini/screens/scheda_papa_screen.dart` (`_NonDisponibile`, e per coerenza anche il ramo `error`), **designer**: rendere il contenuto scorrevole (`SingleChildScrollView`).
+- Test: `test/schermate/layout_vicini_test.dart` (due casi a 200% con `skip`: togliere `skip` dopo la correzione).
+- Stato: Aperto
+
+## BUG-005 — Elenco: il chip "Nuovo/Attivo" non apre `/affidabilita`
+
+- Gravità: Bassa
+- Passi: nell'elenco dei papà vicini toccare il chip "Nuovo" di una scheda.
+- Atteso (CV26, spec §3.1 e riga `/affidabilita` "raggiungibile da ogni chip"): si apre "Come funziona l'affidabilità". Ottenuto: si apre la scheda del papà (il chip nell'elenco è senza `onTap` e escluso dalla semantica); dalla scheda di dettaglio il tocco funziona.
+- Nota: scelta plausibile del designer (scheda già pulsante, niente pulsanti annidati): se è voluta, va corretta la specifica (CV26) invece del codice.
+- Area/agente: `lib/features/vicini/widgets/scheda_papa_vicino.dart` (designer) oppure specifica (project-manager).
+- Test: `test/schermate/vicini_test.dart`, caso "CV26 (bug)" con `skip`.
+- Stato: Aperto
+
+## BUG-006 — Home: il nome dell'utente non è più mostrato
+
+- Gravità: Bassa (nessun difetto di funzione; cambio di UX da confermare)
+- Atteso (test M1 CP5): dopo l'onboarding la Home mostra il nome ("Gian Luca"). Ottenuto: la Home "Papà vicino a te" mostra solo l'avatar nel pulsante "Il mio profilo"; il nome non compare.
+- Azione: il test CP5 non controlla più il nome in Home (verifica il profilo creato). Se il nome in Home serviva, il designer lo ripristina.
+- Area/agente: `intestazione_vicini.dart` (designer).
+- Stato: Aperto

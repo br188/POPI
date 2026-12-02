@@ -212,3 +212,57 @@ Passo **P2.3**, branch `design/P2.3-vicini-schermate` (da `integrazione/M2`). Ne
   toccare `home_esci`.
 - **sviluppatore:** `ElencoViciniNotifier._carica` lascia sfuggire un errore non `EccezioneProfilo` (es. repository
   non disponibile): meglio intercettarlo e portarlo in `errore = sconosciuto`.
+
+## Consegna — tester (P2.4)
+
+Branch `integrazione/M2`. Nessun push né PR. Esiti reali: `flutter analyze` pulito; `flutter test`
+654 verdi, 0 falliti (199 saltati: sono i test sugli emulatori, che si saltano senza emulatore);
+`firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`
+197 verdi (regole R1–R16, RP/RS, RV1–RV15, Auth). Regressione M0 (CA1–CA28) e M1 (CP1–CP43): verde.
+
+**Sistemati i test rossi (69):** `repositoryViciniProvider` sostituito con il finto negli aiuti comuni
+(`aiuti_schermate.dart`, `aiuti_profilo.dart` con `AmbienteProfilo.vicini`, `popi_app_test.dart`);
+CA14: prima `home_profilo`, poi `home_esci`; "Annulla" ora resta su Il mio profilo; CP5 non cerca più
+il nome in Home (BUG-006). Nessuna modifica al codice dell'app.
+
+**Test aggiunti:** `test/schermate/vicini_test.dart` (31 widget test), `test/schermate/layout_vicini_test.dart`
+(108 casi: 18 schermate x 100/130/200% x chiaro/scuro, 360x640), `test/flussi/controlli_codice_vicini_test.dart`
+(7 controlli sul codice).
+
+| CV | Esito | Test |
+|---|---|---|
+| CV1, CV2 | superato | `test/core/vicinanza_test.dart` |
+| CV3 (E+W) | superato | `vicini_test.dart` (5/10/25 km), `vicini_provider_test.dart`, emulatore RV7/RV7b |
+| CV4 | superato | `vicini_test.dart` (ordine e sezioni non vuote) |
+| CV5 | superato | `vicini_provider_test.dart`, `vicinanza_test.dart`, RV2/RV5/RV6 |
+| CV6 (E) | superato | emulatore "Paginazione" (RV), `vicini_provider_test.dart` (45 profili) |
+| CV7 | superato | `vicini_test.dart`, `vicini_provider_test.dart` |
+| CV8 (E) | superato | emulatore, regola sul `raggioKm` (RV) |
+| CV9 | superato | `controlli_codice_vicini_test.dart`, `vicini_test.dart` (scansione dei testi) |
+| CV10 | superato (parziale) | stessa sezione di fascia per P0 e P1, nessun testo che li distingua (`vicini_test.dart`) |
+| CV11 | superato | `controlli_codice_vicini_test.dart` |
+| CV12 | superato | `vicini_test.dart` |
+| CV13 | superato | `vicini_modelli_test.dart` |
+| CV14 | superato | `vicini_test.dart` (numero, chip, Azzera, rimozione chip, "I miei interessi") |
+| CV15, CV16 | superato | `vicini_test.dart`, `vicini_provider_test.dart` |
+| CV17 | superato | `vicini_test.dart` (nessuna scrittura) |
+| CV18 | superato | `vicini_test.dart`, `vicini_provider_test.dart` |
+| CV19 (E) | superato | emulatore RV7 |
+| CV20 | superato | `vicini_provider_test.dart`, `vicini_modelli_test.dart` |
+| CV21 | superato | `vicini_test.dart`, `controlli_codice_vicini_test.dart` (nessun campo privato) |
+| CV22 | superato | `vicini_test.dart`, `vicini_provider_test.dart` |
+| CV23 | superato | `vicini_test.dart` (proprio uid e uid inesistente) |
+| CV24 | superato | `vicini_test.dart` (raggio e filtri dopo Indietro); posizione di scorrimento non provata |
+| CV25 | superato | `vicini_modelli_test.dart`, `controlli_codice_vicini_test.dart` |
+| CV26 | parziale | chip presente in elenco e scheda; il tocco apre `/affidabilita` solo dalla scheda (BUG-005) |
+| CV27 | superato | `controlli_codice_vicini_test.dart`, `vicini_test.dart` |
+| CV28 | superato, 2 casi con skip | `layout_vicini_test.dart`: tutti gli stati senza overflow, salvo BUG-004 (scheda non disponibile a 200%) |
+| CV29 | superato | emulatore: RV1–RV15, RP1–RP39, R1–R16 |
+| CV30 | superato | `controlli_codice_vicini_test.dart` (un solo log, solo tipo di errore) |
+| CV31 | non verificabile qui | serve il progetto Firebase reale |
+| CV32 | superato | `controlli_codice_vicini_test.dart` |
+
+**Bug aperti:** nessun Alto né Bloccante; nessun buco di privacy trovato. Bassa: BUG-004 (overflow a 200%
+nella scheda non disponibile, designer), BUG-005 (chip dell'elenco non apre `/affidabilita`, designer o
+project-manager), BUG-006 (nome non più in Home, designer). Limiti: i test di layout usano il font di prova
+dei test; scorrimento infinito reale e posizione di scorrimento (CV24) non provati su dispositivo.
