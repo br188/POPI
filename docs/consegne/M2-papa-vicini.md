@@ -144,3 +144,44 @@ chip con `livelloAffidabilita`. Nessuna schermata deve importare `geolocator` n�
   le chiamate alle funzioni.
 - **tester:** RV1–RV15 in `test/regole/` con RV2 a 24 celle; i tre test adattati sono elencati
   sopra.
+
+## Consegna — designer
+
+Passo **P2.3**, branch `design/P2.3-vicini-schermate` (da `integrazione/M2`). Nessun push né PR.
+
+### File creati o modificati
+- **Testi:** `lib/core/testi/testi_vicini.dart` (nuovo); `lib/core/testi/testi_legali.dart` (informativa con le
+  frasi di §8.4, versione `2026-12-vicini-provvisoria`).
+- **Schermate:** `lib/features/home/screens/home_screen.dart` (ora l'elenco),
+  `lib/features/vicini/screens/scheda_papa_screen.dart`, `affidabilita_screen.dart`.
+- **Widget:** `lib/features/vicini/widgets/` (chip livello, etichetta interesse, avatar, scheda, selettore
+  raggio, barra e foglio filtri, riga privacy e foglio distanze, stati, intestazione, elenco).
+- **Router:** `router_app.dart` (GoRoute `papa` con redirect del proprio uid a `/profilo`, `affidabilita`);
+  `reindirizzamento.dart` (`/affidabilita` e `/papa/<uid>` consentiti con profilo completo).
+- **Profilo:** `profilo_screen.dart`: aggiunto "Esci" con conferma (stessi tasti `home_esci*` di prima).
+- **Docs:** `docs/MANUALE.md` (capitolo P2.3), `docs/design/screenshot-vicini.png`.
+
+### Scelte di design
+- Struttura del prototipo approvato; dove la specifica differisce vince la specifica: il chip livello apre la
+  **pagina** `/affidabilita` (non un foglio); la zona in intestazione apre Modifica profilo.
+- Interessi in comune: colore, spunta e grassetto (non solo colore); "Nuovo" contorno neutro, "Attivo" tinta
+  e spunta.
+- Il foglio informativo del primo accesso (§3.4, facoltativo) non c'è: basta la riga fissa sulla privacy.
+- "Esci" spostato in Il mio profilo (la Home non è più un segnaposto).
+- Nessun dato finto nel codice di produzione: tutto collegato ai provider di P2.1.
+
+### Verifica (2026-12-02)
+- `flutter analyze`: nessun problema. `flutter build web --no-web-resources-cdn`: riuscito.
+- Overflow: provati con un test temporaneo (cancellato) a 360×640, testo 130%, chiaro e scuro: elenco,
+  scheletri, vuoto, errore, foglio filtri, scheda (con e senza fasce) e affidabilità, nessuna eccezione.
+- `flutter test`: **69 test falliscono**, tutti per lo stesso motivo (test del tester, non modificati):
+  arrivando a `/home` l'app legge `repositoryViciniProvider` (Firebase non inizializzato) e, per alcuni, cerca
+  `home_esci` in Home.
+
+### Richieste
+- **tester:** nei test che arrivano a Home aggiungere
+  `repositoryViciniProvider.overrideWithValue(RepositoryViciniFinto())` (provato su `popi_app_test.dart`: verde);
+  nei test di uscita (`flussi_accesso_test.dart`, CA14) aprire prima "Il mio profilo" (`home_profilo`) e poi
+  toccare `home_esci`.
+- **sviluppatore:** `ElencoViciniNotifier._carica` lascia sfuggire un errore non `EccezioneProfilo` (es. repository
+  non disponibile): meglio intercettarlo e portarlo in `errore = sconosciuto`.
