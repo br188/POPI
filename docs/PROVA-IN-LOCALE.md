@@ -3,7 +3,7 @@
 Questa guida ti accompagna, passo passo, dall'installazione degli strumenti fino alla
 prima registrazione di un utente nell'app. Non serve alcun account Google o Firebase:
 useremo gli **emulatori Firebase**, che simulano sul tuo PC Authentication e Firestore.
-Il progetto si chiama `demo-popi`: il prefisso `demo-` dice a Firebase che e un progetto
+Il progetto si chiama `demo-popi`: il prefisso `demo-` dice a Firebase che è un progetto
 finto, esistente solo in locale, e che non deve mai contattare il cloud.
 
 ## 1. Prerequisiti
@@ -19,7 +19,7 @@ Ti servono questi strumenti (valgono per Windows, macOS e Linux, salvo dove indi
 | Java JDK 21 | Serve agli emulatori Firebase (ad esempio Temurin: https://adoptium.net) |
 | Xcode (solo Mac) | Necessario solo se vuoi il simulatore iOS; non esiste per Windows e Linux |
 
-Per i soli test in Chrome non serve Android Studio, ma e utile averlo comunque.
+Per i soli test in Chrome non serve Android Studio, ma è utile averlo comunque.
 
 ### Controllare tutto con `flutter doctor`
 
@@ -30,7 +30,7 @@ flutter doctor
 Come leggere il risultato:
 
 - `[✓]` tutto a posto;
-- `[!]` avviso: lo strumento c'e ma manca qualcosa (spesso le licenze Android);
+- `[!]` avviso: lo strumento c'è ma manca qualcosa (spesso le licenze Android);
 - `[✗]` errore: lo strumento manca e va installato.
 
 Non devi avere tutto verde: per la via rapida bastano Flutter e Chrome. Per Android
@@ -63,7 +63,7 @@ Nella cartella del progetto:
 firebase emulators:start --project demo-popi --only auth,firestore
 ```
 
-Al primo avvio possono essere scaricati dei file (e normale, serve un po' di
+Al primo avvio possono essere scaricati dei file (è normale, serve un po' di
 pazienza). Quando vedi la tabella "All emulators ready" gli emulatori sono attivi:
 
 | Servizio | Indirizzo |
@@ -73,7 +73,7 @@ pazienza). Quando vedi la tabella "All emulators ready" gli emulatori sono attiv
 | Interfaccia web | http://127.0.0.1:4000 |
 
 Lascia questo terminale aperto: se lo chiudi (o premi `Ctrl+C`) gli emulatori si
-fermano e **tutti i dati di prova vengono cancellati**. E voluto: ogni volta si riparte
+fermano e **tutti i dati di prova vengono cancellati**. È voluto: ogni volta si riparte
 da zero.
 
 ## 4. Terminale 2: avviare l'app
@@ -82,7 +82,7 @@ Apri un secondo terminale nella cartella del progetto. L'app, per impostazione
 predefinita, si collega agli emulatori (`USA_EMULATORI=true`) all'indirizzo `127.0.0.1`
 (`HOST_EMULATORI`). Scegli uno dei tre modi.
 
-### (a) Via piu rapida: Chrome
+### (a) Via più rapida: Chrome
 
 ```bash
 flutter run -d chrome
@@ -97,8 +97,8 @@ flutter devices
 flutter run --dart-define=HOST_EMULATORI=10.0.2.2
 ```
 
-Perche `10.0.2.2`? Dentro l'emulatore Android, `127.0.0.1` indica l'emulatore stesso,
-non il tuo PC. `10.0.2.2` e l'indirizzo speciale che punta al PC che lo ospita, dove
+Perché `10.0.2.2`? Dentro l'emulatore Android, `127.0.0.1` indica l'emulatore stesso,
+non il tuo PC. `10.0.2.2` è l'indirizzo speciale che punta al PC che lo ospita, dove
 girano gli emulatori Firebase.
 
 ### (c) Simulatore iOS (solo Mac)
@@ -115,28 +115,30 @@ Per collegarti invece a un vero progetto Firebase (non per ora) si userebbe
 
 ## 5. Percorso di prova guidato
 
-1. **Registrazione.** Nell'app scegli la registrazione, inserisci un'email inventata
-   (ad esempio `papa1@esempio.it`) e una password di almeno 6 caratteri.
-2. **Link di verifica email.** Nessuna email vera viene spedita. Il link si trova:
-   - nell'interfaccia http://127.0.0.1:4000, scheda **Authentication**: nella riga
-     dell'utente o tra i dettagli compare il collegamento di verifica; oppure
+1. **Registrazione.** Nella schermata di benvenuto tocca **Crea un account**. Inserisci
+   un'email inventata (ad esempio `papa1@esempio.it`) e una password valida: da 8 a 128
+   caratteri, con almeno una lettera e un numero (ad esempio `Prova1234`). Spunta
+   **Dichiaro di avere almeno 18 anni** e i consensi (informativa privacy e termini
+   d'uso), poi tocca **Crea account**.
+2. **Link di verifica email.** Compare la schermata "Conferma la tua email". Nessuna
+   email vera viene spedita: il link si trova
+   - nell'interfaccia http://127.0.0.1:4000, scheda **Authentication**, tra i dettagli
+     dell'utente; oppure
    - nel **terminale 1**, dove gli emulatori stampano una riga con il link
      (cerca "oobCode" o "verify").
-   Copia il link e aprilo in un browser: l'indirizzo e verificato.
-3. **Accesso.** Torna nell'app e accedi con le stesse credenziali.
-4. **Recupero password.** Esci, scegli "Password dimenticata", inserisci l'email: anche
-   questo link compare nel terminale 1 o nella scheda Authentication. Aprilo, imposta
-   una nuova password e riprova ad accedere.
-5. **Uscita.** Usa il comando di uscita (logout) e verifica di tornare alla schermata
-   di accesso.
+   Copia il link e aprilo in un browser, poi torna nell'app e tocca **Ho confermato**.
+   Se compare la schermata **Ancora un passaggio**, accetta i consensi richiesti e tocca
+   **Continua**. Arrivi alla Home ("Ciao, papà!").
+3. **Uscita.** Dalla Home tocca **Esci** e conferma: torni alla schermata di accesso.
+4. **Accesso.** Tocca **Accedi** e usa le stesse credenziali.
+5. **Recupero password.** Esci di nuovo e, nella schermata di accesso, tocca **Password
+   dimenticata?**. Inserisci l'email e tocca **Invia link**. Anche questo link compare nel
+   terminale 1 o nella scheda Authentication: aprilo, scegli una nuova password (sempre
+   con almeno 8 caratteri, una lettera e un numero) e accedi con quella.
 6. **Il documento dell'utente.** Nell'interfaccia 4000 apri la scheda **Firestore**:
-   nella collezione `utenti` trovi il documento `utenti/{uid}`, dove `{uid}` e
+   nella collezione `utenti` trovi il documento `utenti/{uid}`, dove `{uid}` è
    l'identificativo mostrato anche nella scheda Authentication. Controlla i campi
    salvati.
-
-Se un passaggio non funziona come descritto, i nomi esatti dei pulsanti possono
-differire: l'obiettivo e provare l'intero ciclo registrazione, verifica, accesso,
-recupero, uscita.
 
 ## 6. Lanciare i test
 
@@ -167,12 +169,12 @@ firebase emulators:exec --project demo-popi --only auth,firestore "flutter test 
   se stesso. Sul telefono fisico servirebbe l'indirizzo IP del PC nella rete locale.
 - **Errore sul traffico HTTP non cifrato** (cleartext not permitted): gli emulatori
   parlano in HTTP semplice, non HTTPS. Android lo blocca di default; nel progetto
-  e gia consentito per le build di debug (`android/app/src/debug/AndroidManifest.xml`,
+  è già consentito per le build di debug (`android/app/src/debug/AndroidManifest.xml`,
   `usesCleartextTraffic`). Se l'errore compare, assicurati di lanciare `flutter run`
   (build debug) e non una build release.
 - **Licenze Android non accettate**: `flutter doctor --android-licenses` e rispondi `y`
   a tutte le domande.
-- **Primo avvio lento**: la prima compilazione (soprattutto Android) e il download
-  dei componenti possono richiedere diversi minuti. Le volte successive e molto piu
+- **Primo avvio lento**: la prima compilazione (soprattutto Android) è il download
+  dei componenti possono richiedere diversi minuti. Le volte successive è molto più
   veloce.
-- **Dati spariti dopo il riavvio degli emulatori**: e normale, vedi il punto 3.
+- **Dati spariti dopo il riavvio degli emulatori**: è normale, vedi il punto 3.
