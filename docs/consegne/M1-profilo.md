@@ -207,3 +207,78 @@ analyze pulito; test tutti superati; build web riuscita; nessun overflow a 360x6
 - Solo presentazione: giorni da `creatoIl` e completezza (foto, presentazione, figli; ne bastano 2) dal `Profilo` esistente. Nessun livello mostrato agli altri.
 - Test: `test/schermate/scheda_come_crescere_test.dart`. Tester: provare profilo di 14+ giorni con 2 elementi (livello "Nuovo" sparisce), tema scuro, testo 130%.
 - Richiesta allo sviluppatore (M2): funzione pura del livello, così la scheda smette di duplicare le soglie.
+
+## Consegna — tester (P1.5)
+
+Branch `integrazione/M1`. Metodo: W = widget/flusso con servizi finti, E = emulatori Auth/Firestore/Storage, C = controllo del codice.
+
+### Test aggiunti
+- `test/flussi/flussi_profilo_test.dart` (35): onboarding completo (posizione, città a mano, foto, figli), errori di rete, doppio tocco, timeout di 10 s, Il mio profilo, Modifica (interruttore visibilità, limite 24 h, zona, foto), scheda "Come crescere" (20 giorni con 2 elementi; chiaro, scuro, 130%).
+- `test/schermate/layout_profilo_test.dart` (90, di cui 12 saltati per BUG-002): 15 schermate/stati x 100/130/200% x chiaro/scuro a 360x640.
+- `test/flussi/controlli_codice_profilo_test.dart` (9): CP18, CP19, CP24, CP32, CP33, CP43 e privacy.
+- `test/schermate/aiuti_profilo.dart`: ambiente di prova e passi comuni.
+
+### Tabella dei criteri
+| CP | Esito | Test |
+|---|---|---|
+| 1 | superato | flussi_profilo (CP1) + reindirizzamento_profilo_test |
+| 2 | superato | flussi_profilo (CP2, CP5) + validatori_profilo_test |
+| 3 | superato | flussi_profilo (CP3) |
+| 4 | superato | flussi_profilo (CP5/CP4: figli e presentazione saltati) |
+| 5 | superato | flussi_profilo (W); regole_profilo (E) |
+| 6 | superato | flussi_profilo (CP6) |
+| 7 | superato | flussi_profilo (CP7) |
+| 8 | superato | flussi_profilo (CP8) + flusso_stato_accesso_test |
+| 9 | superato | flussi_profilo (CP9, due test) |
+| 10 | superato | flussi_profilo (CP5/CP10) + profilo_provider_test |
+| 11 | superato | servizio_zona_test, geohash_test |
+| 12 | superato | servizio_zona_test |
+| 13 | superato | regole_profilo (E); flussi_profilo (nessun double né chiavi di posizione) |
+| 14 | superato | flussi_profilo (negato per sempre, servizi spenti, tempo scaduto, negato) + servizio_zona_test |
+| 15 | superato | flussi_profilo (CP15) + regole_profilo |
+| 16 | superato | flussi_profilo (CP16) |
+| 17 | superato | flussi_profilo (CP5 e CP17) |
+| 18 | superato sul sorgente; manifest finale non verificabile qui (SDK Android assente) | controlli_codice_profilo |
+| 19 | superato | controlli_codice_profilo (+ revisione dei `developer.log`) |
+| 20 | superato | servizio_foto_test |
+| 21 | superato | regole_profilo (E, Storage); flussi_profilo (W: file caricato e data) |
+| 22 | superato | flussi_profilo (CP22) + regole_profilo |
+| 23 | superato | flussi_profilo (foto fallita -> senza foto) |
+| 24 | superato | flussi_profilo (CP5) + controlli_codice_profilo |
+| 25 | superato | flussi_profilo (CP25) + firebase_repository_profili_test |
+| 26 | superato | flussi_profilo (CP26) |
+| 27 | superato | flussi_profilo (CP27) + regole_profilo |
+| 28 | superato | flussi_profilo (CP28) |
+| 29 | superato | flussi_profilo (due test) |
+| 30 | superato | regole_profilo (RP1-RP39) |
+| 31 | superato | regole_profilo (RS1-RS10) |
+| 32 | superato | controlli_codice_profilo |
+| 33 | superato | controlli_codice_profilo |
+| 34 | superato | analyze, test e `flutter build web` riusciti |
+| 35 | **fallito** per "Il mio profilo" (BUG-002); onboarding e Modifica superati | layout_profilo_test |
+| 36 | superato | flussi_profilo (CP15/CP36) + servizio_zona_test |
+| 37 | superato | regole_profilo (E) |
+| 38 | superato | flussi_profilo (CP38) + regole_profilo |
+| 39 | superato | regole_profilo (E) |
+| 40 | superato | regole_profilo (E) |
+| 41 | superato | flussi_profilo (nome e presentazione) + validatori_profilo_test |
+| 42 | superato | flussi_profilo (due test) + regole_profilo |
+| 43 | superato | flussi_profilo + controlli_codice_profilo |
+
+Conteggio: 41 superati, 1 fallito (CP35), 1 parziale non verificabile qui (CP18, solo il manifest finale).
+Scheda "Come crescere": logica corretta (20 giorni con 2 elementi = nessun livello "Nuovo"; con 1 elemento o 3 giorni resta "Nuovo"), solo per il proprietario; il solo difetto è l'overflow di BUG-002.
+
+### Regressione M0 e sicurezza
+CA1-CA28 e R1-R16 restano verdi (suite completa). Nessun buco di sicurezza o privacy trovato: nessuna coordinata nei dati scritti, nessuna schermata che mostri geohash, regole RP/RS tutte superate.
+
+### Bug
+BUG-002 (Media, designer): overflow nella scheda "Come crescere". BUG-003 (Bassa, designer): la snackbar copre "Modifica profilo".
+
+### Esito reale dei comandi
+- `flutter analyze`: nessun problema.
+- `flutter test`: 425 superati, 161 saltati (12 per BUG-002, il resto sono i test delle regole senza emulatori), 0 falliti.
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`: 149 superati, 0 falliti.
+- `flutter build web --no-web-resources-cdn`: riuscito.
+
+### Non verificabile qui
+Permessi reali, geocoder e foto su dispositivo; manifest Android finale (CP18); font reale (i test usano il font di prova, più largo).
