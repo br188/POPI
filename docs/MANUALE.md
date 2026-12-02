@@ -169,6 +169,18 @@ flutter test     # modelli, validatori, traduzione errori, servizi con finti, pr
 ```
 I finti riutilizzabili sono in `test/providers/finti_accesso.dart`.
 
+### Ricontrollo automatico della verifica email (P0.15-O3)
+
+Chi si registra apre il link nell'app di posta e poi torna in POPI: senza aiuto
+dovrebbe premere "Ho confermato". Per evitarlo, `lib/providers/ricontrollo_verifica_provider.dart`
+contiene un `WidgetsBindingObserver` che ascolta il ciclo di vita dell'app. Quando l'app torna
+in primo piano (`AppLifecycleState.resumed`) e la fase è `daVerificare` (S2), chiama
+`ricaricaUtente()`: se `emailVerified` è diventato `true`, il flusso di stato cambia e il router
+porta avanti da solo. Regole: una sola chiamata per ripresa, nessuna se ce n'è già una in corso,
+errori (rete assente) ignorati in silenzio. Il provider è tenuto vivo da `statoAccessoProvider`
+(che il router già osserva), quindi non serve toccare schermate né `main.dart`. La logica è
+separata in una classe con funzioni iniettate, così si prova nei test senza Firebase.
+
 ## P0.10 e P0.13 — Tema provvisorio e schermate di accesso
 
 Obiettivo: dare all'app un aspetto sobrio e coerente e realizzare le schermate di accesso
