@@ -470,3 +470,98 @@ Sicurezza: `segnala_motivo_<nome>`, `segnala_nota`, `segnala_invia`, `blocca_con
 - **Tester**: verifica CC/CS/CM sui dispositivi; test di layout di `/contatti` e `/bloccati` se serve;
   gli aiuti `aiuti_messaggi.dart` sono nuovi e possono essere adottati o sostituiti.
 - **Sviluppatore**: nessuna. **Project manager**: indirizzo di supporto da Bruno.
+
+## Consegna — tester (P3.5 + P4.5)
+
+Branch `test/P3.5-P4.5-verifica-contatti-chat` (da `origin/integrazione/M3-M4`). Non è stato toccato codice
+dell'app: solo `test/`, `docs/BUG.md`, `docs/design/` (screenshot) e questo file.
+
+### File creati o modificati
+- `test/flussi/controlli_codice_verifica_contatti_chat_test.dart`: controlli sul sorgente (CM15, CM18, CS15,
+  CC15, CS5, CM8, CM16, CS13).
+- `test/schermate/layout_contatti_chat_test.dart`: layout degli stati di Messaggi, `/contatti`, conversazione,
+  fogli e `/bloccati` a 360x640, testo 100/130/200%, chiaro e scuro (CC16, CS14, CM17).
+- `test/providers/chiusura_contatto_chat_test.dart`: CM6, chiusura del contatto con la conversazione aperta.
+- Screenshot sull'emulatore (CM1, CC1–CC11): `docs/design/screenshot-messaggi-elenco.png`,
+  `screenshot-chat-bolle.png`, `screenshot-scheda-azioni.png`, `screenshot-richiesta-contatto.png`.
+- `docs/BUG.md`: BUG-007.
+
+### Esito dei comandi (reale)
+- `flutter analyze`: **No issues found!**
+- `flutter test` (senza emulatori): **+894 passati, 568 saltati** (regole senza emulatore), 0 falliti
+  (prima di aggiungere i 2 test di CM6, che passano: +896).
+- `env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`: **+566, tutti passati**
+  (regressione M0–M2: R, RP, RS, RV, Auth, con in più RC, RB, RG, RM di M3-M4).
+
+### Tabella dei criteri
+Legenda file: **RC/RB/RG/RM** = `test/regole/regole_{contatti,sicurezza,chat}.dart` (emulatore);
+**PC** = `test/providers/contatti_sicurezza_provider_test.dart`; **PH** = `test/providers/chat_provider_test.dart`;
+**WS** = `test/schermate/contatti_chat_test.dart`; **LY** = `test/schermate/layout_contatti_chat_test.dart`;
+**CK** = `test/flussi/controlli_codice_verifica_contatti_chat_test.dart`; **MD** = `test/models/*_test.dart`.
+
+| Criterio | Esito | Test o prova collegata |
+|---|---|---|
+| CC1 | Superato | PC (relazione e azioni, CC1/CC2), WS area azioni "inviata"; RC; screenshot richiesta-contatto |
+| CC2 | Superato | PC CC1/CC2; RC7 |
+| CC3 | Superato | WS foglio "Chiedi il contatto" (saluto non valido, contatore 200); MD validatori |
+| CC4 | Superato | WS "profilo nascosto: avviso con Rendilo visibile" |
+| CC5 | Superato | PC "CC5: alla 21ª richiesta"; WS "limite giornaliero"; RC16 |
+| CC6 | Superato | PC; WS "ricevuta: Accetta e passaggio a Scrivi a Luca" |
+| CC7 | Superato | PC "CC7, CC8"; WS "ricevuta: Rifiuta"; CK (nessun testo "rifut") |
+| CC8 | Superato | PC "CC7, CC8"; WS "inviata: Ritira" |
+| CC9 | Superato | MD `contatti_sicurezza_modelli_test.dart` (`puoRiaprire`: 23 h/24 h, 29/30 giorni) |
+| CC10 | Superato | PC "CC10"; WS "I miei contatti" (tre sezioni, stato vuoto) |
+| CC11 | Superato | PC "CC11"; WS "menu: Rimuovi contatto"; RC |
+| CC12 | Superato | WS "più di 3 richieste: Vedi tutte apre I miei contatti" |
+| CC13 | Superato | RC21/RC22; PC (profilo nascosto con relazione aperta); schermata `finti_vicini` |
+| CC14 | Superato | `flutter test test/regole` +566 verdi (RC1–RC22, R/RP/RV invariati) |
+| CC15 | Superato | CK "CC15: il documento contatti ha solo i campi di §5.1" e "i log contengono solo operazione e tipo" |
+| CC16 | Superato | LY (tutti gli stati tranne la conversazione non disponibile a 200%, vedi BUG-007), WS |
+| CC17 | Superato | WS "Barra di navigazione" (tre voci, numero = non letti + richieste, 99+) |
+| CS1 | Superato | PC (blocco e chiusura del contatto); WS "blocca dalla scheda"; RB |
+| CS2 | Superato | PC "uidEsclusi in entrambe le direzioni (CS2)"; WS "un papà bloccato non compare" |
+| CS3 | Superato | RB1–RB9 (RC8, RM, foto Storage senza proxy) |
+| CS4 | Superato | `test/providers/vicini_provider_test.dart` (rifiltro in memoria) |
+| CS5 | Superato | CK "i testi di chat, errori e vicini non contengono blocc"; WS non disponibile |
+| CS6 | Superato | WS "Papà bloccati: sblocca"; PC sblocco; RB |
+| CS7 | Superato | PC "segnalazione"; WS "segnala utente"; RG |
+| CS8 | Superato | WS "segnala utente: motivi, 112, Altro richiede la nota" |
+| CS9 | Superato | WS "segnala un messaggio ricevuto" e "sui propri messaggi non si offre"; RG |
+| CS10 | Superato | RG7 |
+| CS11 | Superato | WS "profilo sospeso: banner fisso"; PH "il mio profilo sospeso: sola lettura" |
+| CS12 | Superato | `test/regole` +566 verdi (RB1–RB9, RG1–RG10, RS) |
+| CS13 | Superato | CK "la versione corrente è 2026-12-chat-provvisoria" e frasi di §8.3 |
+| CS14 | Superato | LY "Foglio di segnalazione e bloccati", WS "Accessibilità e layout" |
+| CS15 | Superato | CK "nessun log nei repository Firestore e nelle schermate di M3-M4" |
+| CM1 | Superato | Prova sull'emulatore con due utenti (app per B, script per A): screenshot-messaggi-elenco.png e screenshot-chat-bolle.png; PH "messaggio in arrivo appare senza duplicati" |
+| CM2 | Superato | RM (forma di messaggio e riepiloghi: `nonLetti` +1 per l'altro, invariato per l'autore; RM17); PH "invio: il riepilogo dell'altro +1" |
+| CM3 | Superato | `test/regole` +566 verdi (RM1–RM17) |
+| CM4 | Superato | PH "chat di altri: non disponibile senza letture", "chat assente senza contatto"; WS "chat di cui non sono membro" |
+| CM5 | Superato | PH "blocco: non disponibile e nessun messaggio letto", "un papà bloccato sparisce dall'elenco e dal totale"; CK (niente "blocc") |
+| CM6 | Superato | `test/providers/chiusura_contatto_chat_test.dart` (nuovo); PH "contatto chiuso"; WS |
+| CM7 | Superato | PH "aprire la conversazione azzera i miei non letti", "in secondo piano non si azzera"; WS conversazioni con non letti |
+| CM8 | Superato | CK "nessun testo dice se l'altro ha letto", "il codice legge solo i riepiloghi di utenti/{me}/conversazioni" |
+| CM9 | Superato | PH "75 messaggi: 30 subito, poi pagine"; WS "paginazione"; CK (limit 30) |
+| CM10 | Superato | WS "Nuovi messaggi" con lettura in alto |
+| CM11 | Superato | WS "conversazioni: anteprima, Tu:, non letti", "conversazione senza messaggi", barra "99+"; MD `riepilogo_conversazione` |
+| CM12 | Superato | WS "solo spazi", "contatore da 900 caratteri e limite a 1000"; MD `pulisciTestoMessaggio` |
+| CM13 | Superato | PH "invio: In invio, poi inviato" e "invio rifiutato: Non inviato, poi Riprova"; WS "invio rifiutato" |
+| CM14 | Superato | WS "segnala un messaggio ricevuto con pressione lunga", "sui propri non si offre Segnala" |
+| CM15 | Superato | CK "CM15" (nessuna Cloud Function, nessun allegato, link non toccabili) |
+| CM16 | Superato | CK "i widget generici della chat non dipendono da contatti o coppie" e `RepositoryChat`/`Messaggio` |
+| CM17 | Superato con riserva | LY: tutti gli stati senza overflow tranne "Conversazione non disponibile" a 200% (**BUG-007**, Bassa, test saltato) |
+| CM18 | Superato | CK "nessun print/debugPrint", "i log contengono solo operazione e tipo" |
+
+**Totale: 50 criteri su 50 superati** (CM17 con riserva per BUG-007). Regressione M0–M2 verde, CV20 incluso
+(PC "uidEsclusi", `vicini_provider_test.dart`).
+
+### Bug
+- **BUG-007** (Bassa, **designer**): overflow di 93 px a 200% nella conversazione "non disponibile"
+  (`conversazione_screen.dart`, ramo `nonDisponibile`). Nessun bug di sicurezza o privacy aperto.
+
+### Non verificato
+- Le implementazioni Firestore dei repository (`firestore_repository_*.dart`) non girano in `flutter test`; i
+  criteri marcati E si appoggiano alle regole sull'emulatore, ai provider con i finti e alle prove manuali con
+  screenshot. Nessun integration test automatico su dispositivo.
+- Indici di `firestore.indexes.json` e RB9 con proxy: come nelle consegne precedenti.
+- TalkBack/VoiceOver reali; paginazione e compensazione dello scorrimento su dispositivo.
