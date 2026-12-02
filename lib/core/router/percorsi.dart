@@ -26,5 +26,17 @@ abstract final class Percorsi {
   /// `context.push` il tasto indietro torna a Il mio profilo.
   static const String profiloModifica = '/profilo/modifica';
   static const String informativa = '/informativa';
+
+  // M2 (papa-vicini.md §2). Le GoRoute e le schermate le aggiunge il
+  // designer (P2.3); qui solo i percorsi condivisi.
+  /// Scheda di un papà: modello per la GoRoute (`state.pathParameters['uid']`).
+  /// Il proprio uid va reindirizzato a [profilo].
+  static const String papa = '/papa/:uid';
+
+  /// Percorso concreto della scheda: `context.push(Percorsi.papaDi(uid))`.
+  static String papaDi(String uid) => '/papa/${Uri.encodeComponent(uid)}';
+
+  /// "Come funziona l'affidabilità" (da ogni chip e da "Come crescere").
+  static const String affidabilita = '/affidabilita';
   static const String termini = '/termini';
 }
