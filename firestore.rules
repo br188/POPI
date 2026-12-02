@@ -1,17 +1,27 @@
 rules_version = '2';
 
-// Regole di sicurezza di Cloud Firestore per POPI — M0 + M1 + M2.
+// Regole di sicurezza di Cloud Firestore per POPI — M0 + M1 + M2 + M3 + M4.
 // Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6,
-// RP1–RP39 di docs/specifiche/profilo.md §7.5 (con RP23 aggiornata in M2) e
-// RV1–RV15 di docs/specifiche/papa-vicini.md §11.
+// RP1–RP39 di docs/specifiche/profilo.md §7.5 (con RP23 aggiornata in M2),
+// RV1–RV15 di docs/specifiche/papa-vicini.md §11, RC1–RC22 di
+// docs/specifiche/contatti.md §10, RB1–RB8 e RG1–RG10 di
+// docs/specifiche/sicurezza.md §9 e RM1–RM17 di docs/specifiche/chat.md §10.
 //
 // Principio: tutto ciò che non è elencato qui è NEGATO (R15). In particolare
 // non esistono regole per `affidabilita/*`, `utenti/{uid}/affidabilita/*` o
 // altre sottocollezioni: sono quindi negate al client.
 //
 // I limiti numerici e gli elenchi (interessi, fasce, 24 ore, 10 secondi...)
-// sono gli stessi di lib/models/costanti_profilo.dart e
-// lib/models/costanti_vicini.dart: se ne cambi uno, cambialo in entrambi i posti.
+// sono gli stessi di lib/models/costanti_profilo.dart,
+// lib/models/costanti_vicini.dart, lib/models/costanti_contatti.dart,
+// lib/models/costanti_chat.dart e lib/models/segnalazione.dart (motivi):
+// se ne cambi uno, cambialo in entrambi i posti.
+//
+// Nessuna Cloud Function (piano Spark): la coerenza tra documenti diversi
+// (contatore delle richieste, blocco + chiusura del contatto, messaggio +
+// riepiloghi) si ottiene scrivendo tutto in un'unica scrittura atomica
+// (batch o transazione) e controllando con getAfter()/existsAfter() lo
+// stato che i documenti avranno DOPO quella scrittura.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -32,6 +42,39 @@ service cloud.firestore {
       return autenticato() && request.auth.token.email_verified == true;
     }
 
+    // ---------- Coppie, blocchi e contatti (M3) ----------
+
+    // Id della coppia: i due uid in ordine lessicografico uniti da `_`
+    // (idCoppia in lib/models/coppia.dart).
+    function idCoppiaDi(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    // C'è un blocco tra a e b, in una delle due direzioni? (RB, RC8, RM6)
+    function bloccoTra(a, b) {
+      return exists(/databases/$(database)/documents/blocchi/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/blocchi/$(b + '_' + a));
+    }
+
+    // Il documento della coppia esiste ed è in attesa o accettato (RC21).
+    function relazioneAperta(a, b) {
+      let percorso = /databases/$(database)/documents/contatti/$(idCoppiaDi(a, b));
+      return exists(percorso)
+        && get(percorso).data.stato in ['inAttesa', 'accettata'];
+    }
+
+    // Il profilo di [uid] esiste ed è completo, visibile e non sospeso.
+    function profiloDisponibile(uid) {
+      let percorso = /databases/$(database)/documents/profili/$(uid);
+      return exists(percorso) && profiloVisibile(get(percorso).data);
+    }
+
+    // Il profilo di [uid] esiste e non è sospeso (può essere nascosto).
+    function profiloNonSospeso(uid) {
+      let percorso = /databases/$(database)/documents/profili/$(uid);
+      return exists(percorso) && get(percorso).data.sospeso == false;
+    }
+
     // ---------- utenti/{uid} ----------
 
     // Campi obbligatori di M0 (modello-dati §3).
@@ -47,8 +90,40 @@ service cloud.firestore {
     // Campi ammessi: quelli di M0 più i campi privati facoltativi
     // `cittaManuale` (M1, profilo.md §5.6) e `raggioKm` (M2, papa-vicini.md
     // §8.2). RP23 (resto): niente posizioneConsentita, lat, filtri...
+    // M3 (contatti.md §5.2): `richiesteGiorno` e `richiesteNelGiorno`, il
+    // contatore privato delle nuove richieste di contatto (RC16, RC17).
     function campiUtenteAmmessi() {
-      return campiUtente().concat(['cittaManuale', 'raggioKm']);
+      return campiUtente().concat(['cittaManuale', 'raggioKm',
+        'richiesteGiorno', 'richiesteNelGiorno']);
+    }
+
+    // Massimo di nuove richieste di contatto al giorno UTC
+    // (CostantiContatti.richiesteMassimeAlGiorno).
+    function richiesteMassimeAlGiorno() {
+      return 20;
+    }
+
+    // Numero di richieste già fatte OGGI secondo il documento [dati]
+    // (0 se il contatore è di un altro giorno o assente).
+    function richiesteFatteOggi(dati) {
+      return ('richiesteGiorno' in dati && dati.richiesteGiorno == request.time.date())
+        ? dati.richiesteNelGiorno
+        : 0;
+    }
+
+    // Il contatore in un aggiornamento di utenti (RC17): o resta com'è, o
+    // diventa "oggi" (mezzanotte UTC del server) con il numero di oggi
+    // aumentato esattamente di 1, mai oltre 20. Niente stringhe, niente
+    // salti indietro.
+    function contatoreRichiesteValido() {
+      let d = request.resource.data;
+      let p = resource.data;
+      return (d.get('richiesteGiorno', null) == p.get('richiesteGiorno', null)
+          && d.get('richiesteNelGiorno', null) == p.get('richiesteNelGiorno', null))
+        || (d.get('richiesteGiorno', null) == request.time.date()
+          && d.get('richiesteNelGiorno', null) is int
+          && d.richiesteNelGiorno == richiesteFatteOggi(p) + 1
+          && d.richiesteNelGiorno <= richiesteMassimeAlGiorno());
     }
 
     // Raggi di ricerca ammessi (CostantiVicini.raggiAmmessiKm). `is int`
@@ -111,16 +186,18 @@ service cloud.firestore {
         && request.resource.data.informativaAccettataIl == request.time
         && request.resource.data.terminiAccettatiIl == request.time
         && request.resource.data.creatoIl == request.time
-        && request.resource.data.aggiornatoIl == request.time;
+        && request.resource.data.aggiornatoIl == request.time
+        && !request.resource.data.keys().hasAny(['richiesteGiorno', 'richiesteNelGiorno']);
 
-      // R11, RP22, RV11 consentiti; R2, R12, R13, RP23, RV12–RV14 negati.
+      // R11, RP22, RV11, RC16 (contatore) consentiti; RC17 negati; R2, R12, R13, RP23, RV12–RV14 negati.
       allow update: if proprietario(uid)
         && documentoUtenteValido(request.resource.data)
         && request.resource.data.creatoIl == resource.data.creatoIl
         && request.resource.data.aggiornatoIl == request.time
         && dataInvariataOAdesso('maggiorenneDichiaratoIl')
         && consensoAggiornatoCorrettamente('informativaVersione', 'informativaAccettataIl')
-        && consensoAggiornatoCorrettamente('terminiVersione', 'terminiAccettatiIl');
+        && consensoAggiornatoCorrettamente('terminiVersione', 'terminiAccettatiIl')
+        && contatoreRichiesteValido();
 
       // R14: nessuno cancella il proprio documento dal client
       // (lo farà la Cloud Function di eliminazione account in M6).
@@ -228,8 +305,17 @@ service cloud.firestore {
       // RP3, RP29: il proprietario verificato legge il proprio (anche se
       // assente, nascosto o sospeso). RP4, RP5: chiunque sia verificato legge
       // un profilo visibile, senza reciprocità. RP1, RP2, RP25–RP27 negati.
+      // M3: mai tra due papà con un blocco in una delle due direzioni (RB8);
+      // un profilo NASCOSTO (ma completo e non sospeso) resta leggibile a chi
+      // ha con lui una richiesta in attesa o un contatto accettato (RC21);
+      // un profilo sospeso non lo legge nessun altro (RC22).
       allow get: if verificato()
-        && (request.auth.uid == uid || profiloVisibile(resource.data));
+        && (request.auth.uid == uid
+          || (!bloccoTra(request.auth.uid, uid)
+            && (profiloVisibile(resource.data)
+              || (resource.data.completo == true
+                && resource.data.sospeso == false
+                && relazioneAperta(request.auth.uid, uid)))));
 
       // RP6, RV1, RV2, RV6: query consentite solo con i tre filtri e con
       // `limit` al massimo 50 (CostantiVicini.limiteQueryRegole).
@@ -266,6 +352,236 @@ service cloud.firestore {
 
       // RP21: nessuna cancellazione dal client (Cloud Function in M6).
       allow delete: if false;
+    }
+
+    // ---------- contatti/{idCoppia} (M3, contatti.md §4–§5, RC1–RC20) ----------
+
+    // Tutti e soli i campi di contatti.md §5.1 (nessun motivo, RC6).
+    function campiContatto() {
+      return ['membri', 'mittente', 'destinatario', 'saluto', 'stato',
+        'creataIl', 'aggiornataIl', 'chiusaDa', 'chiusaIl'];
+    }
+
+    // Saluto: stringa di 0–200 caratteri senza email, link o 6+ cifre (RC5).
+    function salutoValido(saluto) {
+      return testo(saluto, 0, 200) && !contenutoVietato(saluto);
+    }
+
+    // Il contatore di utenti/{me} è aumentato di 1 NELLA STESSA scrittura
+    // (RC16): si confronta il documento dopo (getAfter) con quello prima
+    // (get). Le regole di utenti garantiscono il resto (giorno, massimo 20).
+    function contatoreAumentato(me) {
+      let percorso = /databases/$(database)/documents/utenti/$(me);
+      let dopo = getAfter(percorso).data;
+      return dopo.get('richiesteGiorno', null) == request.time.date()
+        && dopo.get('richiesteNelGiorno', null) == richiesteFatteOggi(get(percorso).data) + 1;
+    }
+
+    // Una nuova richiesta valida (T1 alla creazione, T5 alla riapertura):
+    // id ordinato e uguale ai membri (RC2), mittente = chi scrive, campi
+    // esatti (RC6), saluto valido (RC5), entrambi i profili disponibili
+    // (RC3, RC4), nessun blocco (RC8), contatore aggiornato (RC16).
+    function nuovaRichiestaValida(id) {
+      let d = request.resource.data;
+      let me = request.auth.uid;
+      return d.keys().hasOnly(campiContatto())
+        && d.keys().hasAll(campiContatto())
+        && d.membri is list
+        && d.membri.size() == 2
+        && d.membri[0] is string
+        && d.membri[1] is string
+        && d.membri[0] < d.membri[1]
+        && id == d.membri[0] + '_' + d.membri[1]
+        && d.mittente == me
+        && me in d.membri
+        && d.destinatario in d.membri
+        && d.destinatario != me
+        && salutoValido(d.saluto)
+        && d.stato == 'inAttesa'
+        && d.creataIl == request.time
+        && d.aggiornataIl == request.time
+        && d.chiusaDa == null
+        && d.chiusaIl == null
+        && profiloDisponibile(me)
+        && profiloDisponibile(d.destinatario)
+        && !bloccoTra(me, d.destinatario)
+        && contatoreAumentato(me);
+    }
+
+    // T5: riapertura di una relazione chiusa dopo l'attesa (RC15): 24 ore
+    // per chi ha chiuso, 30 giorni per l'altro
+    // (CostantiContatti.attesaRiapertura...).
+    function riaperturaConcessa() {
+      let p = resource.data;
+      return p.stato == 'chiusa'
+        && request.time >= p.chiusaIl
+          + (p.chiusaDa == request.auth.uid ? duration.value(24, 'h') : duration.value(30, 'd'));
+    }
+
+    // T2: il destinatario accetta cambiando solo stato e aggiornataIl, senza
+    // blocchi e con il proprio profilo non sospeso (RC9, RC10).
+    function accettazioneValida() {
+      let d = request.resource.data;
+      let p = resource.data;
+      return p.stato == 'inAttesa'
+        && d.stato == 'accettata'
+        && p.destinatario == request.auth.uid
+        && d.diff(p).affectedKeys().hasOnly(['stato', 'aggiornataIl'])
+        && d.aggiornataIl == request.time
+        && !bloccoTra(p.mittente, p.destinatario)
+        && profiloNonSospeso(request.auth.uid);
+    }
+
+    // T3/T4: uno dei due membri chiude (ritiro, rifiuto, rimozione o blocco)
+    // con chiusaDa = sé, ora del server e saluto svuotato (RC11, RC12).
+    // Sempre consentito ai membri, anche se sospesi o bloccati.
+    function chiusuraValida() {
+      let d = request.resource.data;
+      let p = resource.data;
+      return p.stato in ['inAttesa', 'accettata']
+        && request.auth.uid in p.membri
+        && d.diff(p).affectedKeys()
+          .hasOnly(['stato', 'aggiornataIl', 'chiusaDa', 'chiusaIl', 'saluto'])
+        && d.stato == 'chiusa'
+        && d.chiusaDa == request.auth.uid
+        && d.chiusaIl == request.time
+        && d.aggiornataIl == request.time
+        && d.saluto == '';
+    }
+
+    match /contatti/{id} {
+      // RC18, RC20: i due membri leggono il documento della coppia, anche
+      // se non esiste ancora (gli uid si ricavano dall'id). RC19 negato.
+      allow get: if verificato()
+        && (resource == null
+          ? request.auth.uid in id.split('_')
+          : request.auth.uid in resource.data.membri);
+
+      // RC18: solo query filtrate sul proprio uid (ricevute, inviate,
+      // contatti). RC19: una query senza quel filtro è negata.
+      allow list: if verificato()
+        && (resource.data.destinatario == request.auth.uid
+          || resource.data.mittente == request.auth.uid
+          || request.auth.uid in resource.data.membri);
+
+      // T1 (RC1); RC2–RC8 e RC16 negati.
+      allow create: if verificato() && nuovaRichiestaValida(id);
+
+      // T2 (RC9), T3/T4 (RC11), T5 (RC15); RC7, RC10, RC12, RC13 negati.
+      allow update: if verificato()
+        && (accettazioneValida()
+          || chiusuraValida()
+          || (riaperturaConcessa() && nuovaRichiestaValida(id)));
+
+      // RC14: nessuna cancellazione dal client (pulizia in M6).
+      allow delete: if false;
+    }
+
+    // ---------- blocchi/{bloccante}_{bloccato} (M3, sicurezza.md §5.1) ----------
+
+    // Dopo la scrittura il documento della coppia non è aperto: il blocco
+    // deve chiuderlo nello stesso batch (RB2, sicurezza.md §4.1).
+    function contattoNonApertoDopo(a, b) {
+      let percorso = /databases/$(database)/documents/contatti/$(idCoppiaDi(a, b));
+      return !existsAfter(percorso) || getAfter(percorso).data.stato == 'chiusa';
+    }
+
+    function campiBlocco() {
+      return ['bloccante', 'bloccato', 'nomeBloccato', 'creatoIl'];
+    }
+
+    match /blocchi/{id} {
+      // RB7: bloccante e bloccato leggono il blocco che li riguarda (anche
+      // un `get` di un blocco assente, per i due uid dell'id); C negato.
+      allow get: if verificato()
+        && (resource == null
+          ? request.auth.uid in id.split('_')
+          : (request.auth.uid == resource.data.bloccante
+            || request.auth.uid == resource.data.bloccato));
+
+      // RB7: solo query con `bloccante == me` oppure `bloccato == me`.
+      allow list: if verificato()
+        && (resource.data.bloccante == request.auth.uid
+          || resource.data.bloccato == request.auth.uid);
+
+      // RB1, RB2 consentiti; RB2 (contatto lasciato aperto), RB3, RB4 negati.
+      allow create: if verificato()
+        && request.resource.data.keys().hasOnly(campiBlocco())
+        && request.resource.data.keys().hasAll(campiBlocco())
+        && request.resource.data.bloccante == request.auth.uid
+        && request.resource.data.bloccato is string
+        && request.resource.data.bloccato != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.bloccato
+        && testo(request.resource.data.nomeBloccato, 2, 30)
+        && request.resource.data.creatoIl == request.time
+        && contattoNonApertoDopo(request.auth.uid, request.resource.data.bloccato);
+
+      // RB5: un blocco non si modifica (né si riscrive quello esistente).
+      allow update: if false;
+
+      // RB6: lo sblocco è la cancellazione, solo da chi ha bloccato.
+      allow delete: if verificato() && resource.data.bloccante == request.auth.uid;
+    }
+
+    // ---------- segnalazioni/{id} (M3, sicurezza.md §5.2) ----------
+
+    function campiSegnalazione() {
+      return ['autore', 'tipo', 'segnalato', 'motivo', 'nota',
+        'chatId', 'messaggioId', 'testoMessaggio', 'creataIl'];
+    }
+
+    // Motivi (MotivoSegnalazione in lib/models/segnalazione.dart).
+    function motiviSegnalazione() {
+      return ['profiloFalso', 'molestie', 'spam', 'inappropriato', 'minori', 'altro'];
+    }
+
+    // Nota di 0–500 caratteri; con "altro" almeno un carattere non spazio (RG2).
+    function notaValida(nota, motivo) {
+      return testo(nota, 0, 500)
+        && (motivo != 'altro' || nota.matches('(?s).*\\S.*'));
+    }
+
+    // Segnalazione di un messaggio (RG5, RG6): chi segnala è membro della
+    // chat, il messaggio esiste, è dell'altro (`segnalato`) e la copia del
+    // testo è esatta. Mai "Profilo falso" per un messaggio.
+    function segnalazioneMessaggioValida(d) {
+      let percorsoChat = /databases/$(database)/documents/chat/$(d.chatId);
+      let percorsoMessaggio = /databases/$(database)/documents/chat/$(d.chatId)/messaggi/$(d.messaggioId);
+      return d.chatId is string
+        && d.messaggioId is string
+        && d.testoMessaggio is string
+        && d.motivo != 'profiloFalso'
+        && exists(percorsoChat)
+        && request.auth.uid in get(percorsoChat).data.membri
+        && exists(percorsoMessaggio)
+        && get(percorsoMessaggio).data.autore == d.segnalato
+        && get(percorsoMessaggio).data.testo == d.testoMessaggio;
+    }
+
+    match /segnalazioni/{id} {
+      // RG7: nessuna lettura dal client (le legge Bruno dalla console).
+      allow get, list: if false;
+
+      // RG1, RG5, RG10 consentiti; RG2–RG4, RG6, RG9 negati.
+      allow create: if verificato()
+        && request.resource.data.keys().hasOnly(campiSegnalazione())
+        && request.resource.data.keys().hasAll(campiSegnalazione())
+        && request.resource.data.autore == request.auth.uid
+        && request.resource.data.segnalato is string
+        && request.resource.data.segnalato != request.auth.uid
+        && exists(/databases/$(database)/documents/profili/$(request.resource.data.segnalato))
+        && request.resource.data.motivo in motiviSegnalazione()
+        && notaValida(request.resource.data.nota, request.resource.data.motivo)
+        && request.resource.data.creataIl == request.time
+        && ((request.resource.data.tipo == 'utente'
+            && request.resource.data.chatId == null
+            && request.resource.data.messaggioId == null
+            && request.resource.data.testoMessaggio == null)
+          || (request.resource.data.tipo == 'messaggio'
+            && segnalazioneMessaggioValida(request.resource.data)));
+
+      // RG8: mai modificate né cancellate dal client.
+      allow update, delete: if false;
     }
 
     // R15: qualsiasi altro percorso non ha regole, quindi è negato.
