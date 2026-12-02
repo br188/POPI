@@ -86,6 +86,7 @@ posizione esatta.
   geohash arrotondato + città/quartiere; inserimento manuale della città se il permesso è negato
 - Visualizzazione e modifica del proprio profilo
 - Regole Firestore e Storage del profilo (ognuno scrive solo il proprio)
+- Affidabilità ([affidabilita.md](specifiche/affidabilita.md)): in M1 solo la scheda privata "Come crescere" (anzianità e completezza), nessun dato nuovo
 
 **Milestone completata quando**
 1. Un utente appena registrato non può usare l'app finché non completa i campi obbligatori
@@ -110,6 +111,7 @@ posizione esatta.
 - Filtri per fascia d'età dei figli e per interessi
 - Profilo pubblico di un altro papà (senza dati privati)
 - Stati vuoto, caricamento, errore, assenza di rete, posizione non disponibile
+- Livello di affidabilità Nuovo/Attivo accanto al nome e pagina "Come funziona" (affidabilita.md, calcolo sul telefono, nessuna Cloud Function)
 
 **Milestone completata quando**
 1. Con utenti di prova a distanze note, l'elenco mostra solo quelli entro il raggio scelto,
@@ -134,6 +136,7 @@ essere bloccato e segnalato.
   (e, nelle milestone successive, chat ed eventi)
 - Segnala utente con motivo (collezione delle segnalazioni, letta solo dalla console)
 - Modello di blocco e segnalazione riusabile da chat ed eventi
+- Affidabilità: esito delle segnalazioni deciso da Bruno, ricalcolo del livello con la prima Cloud Function (richiede Blaze, anticipato da M6; da confermare), "Chiedi un controllo"
 
 **Milestone completata quando**
 1. Una richiesta può essere inviata una sola volta alla stessa persona finché è in attesa.
@@ -181,6 +184,7 @@ essere bloccato e segnalato.
 - Partecipa / ritira la partecipazione; un evento pieno non accetta altri (transazione)
 - Chat di gruppo dei partecipanti (riusa il motore di M4)
 - Segnala evento; gli utenti bloccati non vedono gli eventi l'uno dell'altro
+- Affidabilità: presenze segnate dall'organizzatore, valutazione dei presenti dopo l'evento (sì / non proprio, 7 giorni), assenze senza preavviso, livello Affidabile
 
 **Milestone completata quando**
 1. Non si può creare un evento nel passato o senza i campi obbligatori.

@@ -68,3 +68,12 @@ codificati qui alla chiusura della milestone precedente. Già noto:
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
 | P2.1 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3) | project-manager | Media | Da fare | P1.7 |
+| AFF.1 | Specifica `affidabilita.md` (livelli Nuovo/Attivo/Affidabile, valutazioni dopo gli eventi) | project-manager | Alta | Fatto (da approvare: branch `docs/affidabilita`, impilato su `docs/P1.1-specifica-profilo`) | P1.1 |
+| AFF.2 | Livello Nuovo/Attivo derivato dal profilo e scheda "Come crescere": funzione pura e provider (M2) | sviluppatore | Media | Da fare | AFF.1, P1.2 |
+| AFF.3 | Chip del livello, pagina "Come funziona l'affidabilità", scheda "Come crescere" (M2) | designer | Media | Da fare | AFF.2 |
+| AFF.4 | Cloud Functions di ricalcolo, collezioni `affidabilita`, esito delle segnalazioni; serve Blaze (M3) | sviluppatore (+ Bruno per Blaze) | Media | Da fare | AFF.2, `sicurezza.md` |
+| AFF.5 | "Chiedi un controllo" e riepilogo privato, parte M3 | designer | Media | Da fare | AFF.4 |
+| AFF.6 | Presenze, valutazioni dopo l'evento, pesi, anonimizzazione: regole e funzioni (M5) | sviluppatore | Media | Da fare | AFF.4, `eventi.md` |
+| AFF.7 | Schermate di presenze, valutazione e riepilogo privato (M5) | designer | Media | Da fare | AFF.6 |
+| AFF.8 | Test CAF1–CAF20, per milestone | tester | Media | Da fare | AFF.2, AFF.4, AFF.6 |
+| AFF.9 | Riportare i punti di `affidabilita.md` §11 in `contatti.md`, `sicurezza.md`, `eventi.md` e nell'informativa | project-manager | Media | Da fare | AFF.1 |
