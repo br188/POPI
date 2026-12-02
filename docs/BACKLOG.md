@@ -71,9 +71,9 @@ codificati qui alla chiusura della milestone precedente.
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P2.1 | Papà vicini: backend (celle per raggio, fasce, `livelloAffidabilita`, repository paginato, provider elenco e scheda, `raggioKm`, `limit <= 50` nelle regole, dati di prova, versione informativa, manuale). Modello: opus | sviluppatore | Alta | Da fare | P1.6 (M1 unita), P1.7 |
-| P2.2 | Papà vicini: test delle regole RV1–RV15 (e RP23 aggiornato), delle funzioni pure e del repository sull'emulatore | tester | Alta | Da fare | P2.1 |
-| P2.3 | Papà vicini: schermate (Home elenco, raggio, filtri, sezioni per fascia, scheda `/papa/:uid`, chip e pagina affidabilità, stati, testi e informativa) | designer | Alta | Da fare | P2.1 (‖ P2.2) |
+| P2.1 | Papà vicini: backend (celle per raggio, fasce, `livelloAffidabilita`, repository paginato, provider elenco e scheda, `raggioKm`, `limit <= 50` nelle regole, dati di prova, versione informativa, manuale). Modello: opus | sviluppatore | Alta | Fatto (integrazione/M2) | P1.6 (M1 unita), P1.7 |
+| P2.2 | Papà vicini: test delle regole RV1–RV15 (e RP23 aggiornato), delle funzioni pure e del repository sull'emulatore | tester | Alta | In corso | P2.1 |
+| P2.3 | Papà vicini: schermate (Home elenco, raggio, filtri, sezioni per fascia, scheda `/papa/:uid`, chip e pagina affidabilità, stati, testi e informativa) | designer | Alta | In corso | P2.1 (‖ P2.2) |
 | P2.4 | Verifica completa CV1–CV32 e regressione di M1 | tester | Alta | Da fare | P2.2, P2.3 |
 | P2.5 | Chiusura di M2 | project-manager | Alta | Da fare | P2.4, correzioni Alte |
 | P2.6 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3), con esclusione dei bloccati dall'elenco (papa-vicini.md §6.4). Era P2.1 | project-manager | Media | Da fare | P1.7 |
