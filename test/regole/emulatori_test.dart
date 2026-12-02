@@ -11,6 +11,7 @@ import 'emulatore.dart';
 import 'regole_contatti.dart';
 import 'regole_firestore.dart';
 import 'regole_profilo.dart';
+import 'regole_sicurezza.dart';
 
 void main() {
   setUpAll(preparaSalto);
@@ -18,5 +19,6 @@ void main() {
   group('Regole profilo RP/RS', definisciRegoleProfilo);
   group('Regole papà vicini RV1-RV15', definisciRegoleVicini);
   group('Regole contatti RC1-RC22', definisciRegoleContatti);
+  group('Regole blocchi e segnalazioni RB/RG', definisciRegoleSicurezza);
   group('Auth sull\'emulatore', definisciProveAuth);
 }
