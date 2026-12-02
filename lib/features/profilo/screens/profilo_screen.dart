@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
 import '../../../core/testi/testi_auth.dart';
+import '../../../core/testi/testi_contatti.dart';
 import '../../../core/testi/testi_errori.dart';
+import '../../../core/testi/testi_sicurezza.dart';
 import '../../../core/testi/testi_profilo.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../models/profilo.dart';
@@ -12,6 +14,7 @@ import '../../../providers/azioni_accesso_provider.dart';
 import '../../../providers/profilo_provider.dart';
 import '../../auth/widgets/messaggio_errore.dart';
 import '../../auth/widgets/pulsante_con_indicatore.dart';
+import '../../sicurezza/widgets/banner_sospeso.dart';
 import '../widgets/avatar_profilo.dart';
 import '../widgets/scheda_come_crescere.dart';
 import '../widgets/scheda_profilo.dart';
@@ -25,13 +28,7 @@ class ProfiloScreen extends ConsumerWidget {
     final profilo = ref.watch(profiloUtenteProvider);
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          key: const Key('profilo_indietro'),
-          tooltip: TestiProfilo.indietro,
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(Percorsi.home),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(TestiProfilo.profiloTitolo,
             style: Theme.of(context).textTheme.titleLarge),
       ),
@@ -125,6 +122,7 @@ class _Corpo extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const BannerSospeso(),
               if (profilo.visibile)
                 Text(
                   TestiProfilo.cosiTiVedono,
@@ -155,6 +153,8 @@ class _Corpo extends ConsumerWidget {
               const SizedBox(height: SpaziatureApp.m),
               SchedaComeCrescere(profilo: profilo),
               const SizedBox(height: SpaziatureApp.l),
+              const _PrivacyESicurezza(),
+              const SizedBox(height: SpaziatureApp.l),
               PulsanteConIndicatore(
                 chiave: const Key('profilo_modifica'),
                 etichetta: TestiProfilo.modificaProfilo,
@@ -176,6 +176,50 @@ class _Corpo extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Sezione "Privacy e sicurezza" (sicurezza.md §2): contatti e bloccati.
+class _PrivacyESicurezza extends StatelessWidget {
+  const _PrivacyESicurezza();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    Widget voce(Key chiave, IconData icona, String testo, String percorso) =>
+        ListTile(
+          key: chiave,
+          minTileHeight: SpaziatureApp.areaMinima,
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(icona),
+          title: Text(testo),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(percorso),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            TestiProfilo.privacySicurezza,
+            style: tema.textTheme.titleMedium,
+          ),
+        ),
+        voce(
+          const Key('profilo_contatti'),
+          Icons.group_outlined,
+          TestiContatti.contattiTitolo,
+          Percorsi.contatti,
+        ),
+        voce(
+          const Key('profilo_bloccati'),
+          Icons.block_outlined,
+          TestiSicurezza.bloccatiTitolo,
+          Percorsi.bloccati,
+        ),
+      ],
     );
   }
 }

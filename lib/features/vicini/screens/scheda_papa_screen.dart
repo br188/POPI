@@ -10,6 +10,8 @@ import '../../../models/papa_vicino.dart';
 import '../../../providers/profilo_provider.dart';
 import '../../../providers/servizi_provider.dart';
 import '../../../providers/vicini_provider.dart';
+import '../../contatti/widgets/area_azioni_contatto.dart';
+import '../../contatti/widgets/menu_scheda_papa.dart';
 import '../widgets/avatar_papa.dart';
 import '../widgets/chip_livello.dart';
 import '../widgets/etichetta_interesse.dart';
@@ -49,6 +51,15 @@ class SchedaPapaScreen extends ConsumerWidget {
           TestiVicini.schedaTitolo,
           style: Theme.of(context).textTheme.titleLarge,
         ),
+        actions: [
+          // Menu ⋯ (contatti.md §3.1): solo con la scheda letta.
+          if (scheda.value != null || inMemoria != null)
+            MenuSchedaPapa(
+              uid: uid,
+              nome:
+                  (scheda.value ?? inMemoria)!.profilo.nomeVisualizzato,
+            ),
+        ],
       ),
       body: SafeArea(
         child: scheda.when(
@@ -244,8 +255,8 @@ class _Corpo extends ConsumerWidget {
                   titolo: TestiVicini.figliTitolo,
                   figlio: Text(figli, style: tema.textTheme.bodyLarge),
                 ),
-              // Spazio per le azioni di M3 ("Chiedi il contatto", menu
-              // "Segnala / Blocca"): nessun pulsante finto in M2.
+              // Area azioni di M3 (contatti.md §3.1).
+              AreaAzioniContatto(uid: papa.uid, nome: p.nomeVisualizzato),
             ],
           ),
         ),

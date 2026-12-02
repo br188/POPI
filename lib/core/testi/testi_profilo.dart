@@ -95,6 +95,7 @@ class TestiProfilo {
 
   // Il mio profilo
   static const String profiloTitolo = 'Il mio profilo';
+  static const String privacySicurezza = 'Privacy e sicurezza';
   static const String cosiTiVedono = 'Così ti vedono gli altri papà';
   static const String profiloNascosto =
       'Il tuo profilo è nascosto: non compare a nessun altro papà.';
