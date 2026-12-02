@@ -7,8 +7,9 @@ Passo P0.2 di [PIANO-SVILUPPO.md](../PIANO-SVILUPPO.md) · Milestone M0–M1 · 
 Un riferimento unico per tutte le specifiche e per lo sviluppatore: quali collezioni
 Firestore esistono, quali campi hanno, quali sono pubblici o privati e chi può leggere o
 scrivere cosa. Le collezioni di M0 sono **definitive**; quelle di M1 sono **confermate da
-`profilo.md`**; le altre sono **abbozzi** che la specifica della rispettiva
-milestone può cambiare (aggiornando questo file).
+`profilo.md`**; quelle di M3–M4 sono **confermate** da `contatti.md`, `sicurezza.md` e
+`chat.md`; le altre sono **abbozzi** che la specifica della rispettiva milestone può cambiare
+(aggiornando questo file).
 
 ## 2. Principi
 
@@ -95,15 +96,32 @@ operativo).
 |---|---|---|
 | `raggioKm` | int | Facoltativo (assente = 10); solo `5`, `10` o `25`. Sostituisce il divieto di RP23 per questo campo |
 
-## 5. Abbozzi per M3–M6 (da confermare nelle specifiche)
+## 5. Collezioni di M3–M4 (confermate) e abbozzi per M5–M6
+
+### 5.1 Confermate da `contatti.md`, `sicurezza.md`, `chat.md` (2026-12-02)
+Definite in dettaglio, con regole attese (RC, RB, RG, RM), nelle rispettive specifiche; qui il
+riassunto. `idCoppia` = i due uid in ordine lessicografico uniti da `_`.
+
+| Collezione | Scopo | Campi | Accesso |
+|---|---|---|---|
+| `contatti/{idCoppia}` | Richiesta e contatto (un documento per coppia; sostituisce `richiesteContatto`) | `membri`, `mittente`, `destinatario`, `saluto` (0–200), `stato` (`inAttesa`/`accettata`/`chiusa`), `creataIl`, `aggiornataIl`, `chiusaDa`, `chiusaIl` | Solo i due membri; transizioni T1–T5 ([contatti.md](contatti.md) §4.2); nessuna cancellazione |
+| `utenti/{uid}` (campi aggiunti) | Limite di 20 richieste al giorno | `richiesteGiorno`, `richiesteNelGiorno` | Solo il proprietario |
+| `blocchi/{bloccante}_{bloccato}` | Blocco | `bloccante`, `bloccato`, `nomeBloccato`, `creatoIl` | Lettura a bloccante e bloccato; scrittura e cancellazione solo al bloccante ([sicurezza.md](sicurezza.md) §5.1) |
+| `segnalazioni/{id}` | Segnalazioni lette da Bruno in console | `autore`, `tipo` (`utente`/`messaggio`), `segnalato`, `motivo`, `nota`, `chatId`, `messaggioId`, `testoMessaggio`, `creataIl` (`esito`, `valutataIl` solo da console) | Solo creazione; nessuna lettura dal client |
+| `chat/{chatId}` | Chi partecipa (immutabile); 1:1: `chatId = idCoppia` | `tipo` (`diretta`), `membri`, `creataIl` | Lettura ai membri; creata con il contatto accettato |
+| `chat/{chatId}/messaggi/{id}` | Messaggi di testo | `autore`, `testo` (1–1000), `inviatoIl` | Lettura ai membri senza blocchi; scrittura con contatto accettato, nel batch con i riepiloghi; immutabili |
+| `utenti/{uid}/conversazioni/{chatId}` | Riepilogo privato (riga di Messaggi) | `tipo`, `altro`, `ultimoMessaggio`, `nonLetti`, `creataIl`, `aggiornataIl` | Lettura solo al proprietario; scritto dall'altro membro solo nel batch di invio ([chat.md](chat.md) §4.2) |
+
+`profili/{uid}`: il `get` esclude i bloccati in entrambe le direzioni e include i profili
+nascosti dei contatti e delle richieste in attesa ([sicurezza.md](sicurezza.md) §9,
+[contatti.md](contatti.md) RC21).
+
+### 5.2 Abbozzi per M5–M6 (da confermare nelle specifiche)
 
 | Collezione | Scopo | Campi principali | Accesso previsto |
 |---|---|---|---|
-| `richiesteContatto/{idCoppia}` | Richiesta e contatto; `idCoppia` = due uid ordinati uniti da `_` (una sola richiesta per coppia) | `membri` [uid, uid], `mittente`, `destinatario`, `saluto` (≤200), `stato` (`inAttesa`/`accettata`), `creataIl`, `aggiornataIl` | Solo i due membri; il destinatario cambia lo stato; il rifiuto cancella la richiesta |
-| `blocchi/{bloccante_bloccato}` | Blocco | `bloccante`, `bloccato`, `creatoIl` | Da decidere in `sicurezza.md` (il bloccato non deve vedere il bloccante senza scoprire di essere bloccato) |
-| `segnalazioni/{id}` | Segnalazioni lette da Bruno in console | `autore`, `tipo` (`utente`/`messaggio`/`evento`), `oggettoId`, `motivo` (tra cui `profiloFalso`, che porta Bruno a valutare `profili/{uid}.sospeso`), `nota` (≤500), `creataIl` | Solo creazione da parte dell'autore; nessuna lettura dal client |
-| `chat/{chatId}` + `messaggi/{id}` | Chat 1:1 ed evento | chat: `tipo`, `membri`, `ultimoMessaggio`, `ultimoMessaggioIl`, `nonLetti` {uid: n}; messaggio: `autore`, `testo` (≤2000), `inviatoIl` | Solo i membri |
-| `eventi/{id}` + `partecipanti/{uid}` | Eventi | `organizzatore`, `titolo`, `descrizione`, `inizio`, `luogoNome`, `luogo` (GeoPoint del luogo pubblico), `geohash`, `maxPartecipanti`, `numeroPartecipanti`, `adattoBambini`, `stato` | Lettura agli autenticati; scrittura all'organizzatore; partecipazione con transazione |
+| `chat/evento_{id}` + `messaggi` | Chat dell'evento sul motore di M4 ([chat.md](chat.md) §6) | chat: `tipo: 'evento'`, `evento`; messaggi come in M4 | Solo i partecipanti |
+| `eventi/{id}` + `partecipanti/{uid}` | Eventi | `organizzatore`, `titolo`, `descrizione`, `inizio`, `luogoNome`, `luogo` (GeoPoint del luogo pubblico), `geohash`, `maxPartecipanti`, `numeroPartecipanti`, `adattoBambini`, `stato` | Lettura agli autenticati (esclusi i bloccati, [sicurezza.md](sicurezza.md) §4.2); scrittura all'organizzatore; partecipazione con transazione |
 | `utenti/{uid}/dispositivi/{token}` | Token per le push | `piattaforma`, `aggiornatoIl` | Solo il proprietario e le Functions |
 
 ## 6. Regole Firestore attese in M0
