@@ -56,12 +56,10 @@ List<Scr> _richiesta({
   ];
 }
 
-Scr _accetta({Map<String, Object?> extra = const {}}) =>
-    Scr.aggiorna('contatti/$coppiaAB', {
-      'stato': 'accettata',
-      'aggiornataIl': server,
-      ...extra,
-    });
+Scr _accetta({Map<String, Object?> extra = const {}}) => Scr.aggiorna(
+  'contatti/$coppiaAB',
+  {'stato': 'accettata', 'aggiornataIl': server, ...extra},
+);
 
 Scr _chiudi(String chi, {Map<String, Object?> cambi = const {}}) =>
     Scr.aggiorna('contatti/$coppiaAB', {
@@ -95,11 +93,15 @@ void definisciRegoleContatti() {
       await _base();
       return commit(_richiesta(cambi: {'saluto': lungo200}), tA);
     });
-    casoRegola('RC1', 'T1 inviata da B verso A (id ordinato uguale)', si,
-        () async {
-      await _base();
-      return commit(_richiesta(me: uidB, altro: uidA), tB);
-    });
+    casoRegola(
+      'RC1',
+      'T1 inviata da B verso A (id ordinato uguale)',
+      si,
+      () async {
+        await _base();
+        return commit(_richiesta(me: uidB, altro: uidA), tB);
+      },
+    );
 
     // RC2
     casoRegola('RC2', 'id non ordinato (B_A) con membri [A,B]', no, () async {
@@ -109,14 +111,24 @@ void definisciRegoleContatti() {
     casoRegola('RC2', 'membri non ordinati [B,A] sull\'id A_B', no, () async {
       await _base();
       return commit(
-        _richiesta(cambi: {'membri': [uidB, uidA]}, id: coppiaAB),
+        _richiesta(
+          cambi: {
+            'membri': [uidB, uidA],
+          },
+          id: coppiaAB,
+        ),
         tA,
       );
     });
     casoRegola('RC2', 'membri diversi dall\'id ([A,C] su A_B)', no, () async {
       await _base();
       return commit(
-        _richiesta(cambi: {'membri': [uidA, uidC]}, id: coppiaAB),
+        _richiesta(
+          cambi: {
+            'membri': [uidA, uidC],
+          },
+          id: coppiaAB,
+        ),
         tA,
       );
     });
@@ -199,8 +211,7 @@ void definisciRegoleContatti() {
         return commit(_richiesta(cambi: {'saluto': saluto}), tA);
       });
     }
-    casoRegola('RC5', 'saluto con 5 cifre consecutive (ammesso)', si,
-        () async {
+    casoRegola('RC5', 'saluto con 5 cifre consecutive (ammesso)', si, () async {
       await _base();
       return commit(_richiesta(cambi: {'saluto': 'ho 12345 idee'}), tA);
     });
@@ -220,10 +231,15 @@ void definisciRegoleContatti() {
       await _base();
       return commit(_richiesta(cambi: {'creataIl': fa(ore: 1)}), tA);
     });
-    casoRegola('RC6', 'aggiornataIl diverso dall\'ora del server', no, () async {
-      await _base();
-      return commit(_richiesta(cambi: {'aggiornataIl': fa(ore: 1)}), tA);
-    });
+    casoRegola(
+      'RC6',
+      'aggiornataIl diverso dall\'ora del server',
+      no,
+      () async {
+        await _base();
+        return commit(_richiesta(cambi: {'aggiornataIl': fa(ore: 1)}), tA);
+      },
+    );
     casoRegola('RC6', 'chiusaDa non nullo', no, () async {
       await _base();
       return commit(_richiesta(cambi: {'chiusaDa': uidA}), tA);
@@ -235,26 +251,34 @@ void definisciRegoleContatti() {
 
     // RC7
     for (final stato in ['inAttesa', 'accettata']) {
-      casoRegola('RC7', 'A riscrive come nuova richiesta un contatto $stato',
-          no, () async {
-        await _base();
-        await contattoAdmin(uidA, uidB, stato: stato);
-        final s = _richiesta();
-        return commit([
-          Scr.imposta('contatti/$coppiaAB', s.first.campi),
-          s.last,
-        ], tA);
-      });
-      casoRegola('RC7', 'B riscrive come nuova richiesta un contatto $stato',
-          no, () async {
-        await _base();
-        await contattoAdmin(uidA, uidB, stato: stato);
-        final s = _richiesta(me: uidB, altro: uidA);
-        return commit([
-          Scr.imposta('contatti/$coppiaAB', s.first.campi),
-          s.last,
-        ], tB);
-      });
+      casoRegola(
+        'RC7',
+        'A riscrive come nuova richiesta un contatto $stato',
+        no,
+        () async {
+          await _base();
+          await contattoAdmin(uidA, uidB, stato: stato);
+          final s = _richiesta();
+          return commit([
+            Scr.imposta('contatti/$coppiaAB', s.first.campi),
+            s.last,
+          ], tA);
+        },
+      );
+      casoRegola(
+        'RC7',
+        'B riscrive come nuova richiesta un contatto $stato',
+        no,
+        () async {
+          await _base();
+          await contattoAdmin(uidA, uidB, stato: stato);
+          final s = _richiesta(me: uidB, altro: uidA);
+          return commit([
+            Scr.imposta('contatti/$coppiaAB', s.first.campi),
+            s.last,
+          ], tB);
+        },
+      );
     }
 
     // RC8
@@ -276,11 +300,15 @@ void definisciRegoleContatti() {
       await contattoAdmin(uidA, uidB, stato: 'inAttesa', mittente: uidA);
     }
 
-    casoRegola('RC9', 'B accetta cambiando solo stato e aggiornataIl', si,
-        () async {
-      await inAttesa();
-      return commit([_accetta()], tB);
-    });
+    casoRegola(
+      'RC9',
+      'B accetta cambiando solo stato e aggiornataIl',
+      si,
+      () async {
+        await inAttesa();
+        return commit([_accetta()], tB);
+      },
+    );
     casoRegola('RC10', 'A (mittente) accetta', no, () async {
       await inAttesa();
       return commit([_accetta()], tA);
@@ -296,7 +324,9 @@ void definisciRegoleContatti() {
     ]) {
       casoRegola('RC10', 'B accetta cambiando anche $campo', no, () async {
         await inAttesa();
-        return commit([_accetta(extra: {campo: nuovo})], tB);
+        return commit([
+          _accetta(extra: {campo: nuovo}),
+        ], tB);
       });
     }
     casoRegola('RC10', 'B accetta con un blocco esistente', no, () async {
@@ -304,18 +334,26 @@ void definisciRegoleContatti() {
       await bloccoAdmin(uidA, uidB);
       return commit([_accetta()], tB);
     });
-    casoRegola('RC10', 'B accetta con il proprio profilo sospeso', no,
-        () async {
-      await inAttesa();
-      await profiloAdmin(uidB, sospeso: true);
-      return commit([_accetta()], tB);
-    });
-    casoRegola('RC10', 'B accetta con il profilo nascosto (ammesso)', si,
-        () async {
-      await inAttesa();
-      await profiloAdmin(uidB, visibile: false);
-      return commit([_accetta()], tB);
-    });
+    casoRegola(
+      'RC10',
+      'B accetta con il proprio profilo sospeso',
+      no,
+      () async {
+        await inAttesa();
+        await profiloAdmin(uidB, sospeso: true);
+        return commit([_accetta()], tB);
+      },
+    );
+    casoRegola(
+      'RC10',
+      'B accetta con il profilo nascosto (ammesso)',
+      si,
+      () async {
+        await inAttesa();
+        await profiloAdmin(uidB, visibile: false);
+        return commit([_accetta()], tB);
+      },
+    );
     casoRegola('RC10', 'B con email non verificata accetta', no, () async {
       await inAttesa();
       return commit([_accetta()], token(uidB, verificato: false));
@@ -343,13 +381,17 @@ void definisciRegoleContatti() {
       await contattoAdmin(uidA, uidB);
       return commit([_chiudi(uidB)], tB);
     });
-    casoRegola('RC11', 'chiude anche con il proprio profilo sospeso', si,
-        () async {
-      await _base();
-      await profiloAdmin(uidB, sospeso: true);
-      await contattoAdmin(uidA, uidB);
-      return commit([_chiudi(uidB)], tB);
-    });
+    casoRegola(
+      'RC11',
+      'chiude anche con il proprio profilo sospeso',
+      si,
+      () async {
+        await _base();
+        await profiloAdmin(uidB, sospeso: true);
+        await contattoAdmin(uidA, uidB);
+        return commit([_chiudi(uidB)], tB);
+      },
+    );
     casoRegola('RC11', 'chiude anche con un blocco esistente', si, () async {
       await _base();
       await contattoAdmin(uidA, uidB);
@@ -370,17 +412,23 @@ void definisciRegoleContatti() {
     casoRegola('RC12', 'chiusaIl diverso dall\'ora del server', no, () async {
       await _base();
       await contattoAdmin(uidA, uidB);
-      return commit([_chiudi(uidA, cambi: {'chiusaIl': fa(giorni: 40)})], tA);
+      return commit([
+        _chiudi(uidA, cambi: {'chiusaIl': fa(giorni: 40)}),
+      ], tA);
     });
     casoRegola('RC12', 'saluto non svuotato', no, () async {
       await _base();
       await contattoAdmin(uidA, uidB);
-      return commit([_chiudi(uidA, cambi: {'saluto': togli})], tA);
+      return commit([
+        _chiudi(uidA, cambi: {'saluto': togli}),
+      ], tA);
     });
     casoRegola('RC12', 'chiusura che cambia anche mittente', no, () async {
       await _base();
       await contattoAdmin(uidA, uidB);
-      return commit([_chiudi(uidA, cambi: {'mittente': uidB})], tA);
+      return commit([
+        _chiudi(uidA, cambi: {'mittente': uidB}),
+      ], tA);
     });
 
     // RC13
@@ -409,17 +457,21 @@ void definisciRegoleContatti() {
         }),
       ], tA);
     });
-    casoRegola('RC13', 'inAttesa -> inAttesa con altro saluto (B)', no,
-        () async {
-      await _base();
-      await contattoAdmin(uidA, uidB, stato: 'inAttesa');
-      return commit([
-        Scr.aggiorna('contatti/$coppiaAB', {
-          'saluto': 'Altro saluto',
-          'aggiornataIl': server,
-        }),
-      ], tB);
-    });
+    casoRegola(
+      'RC13',
+      'inAttesa -> inAttesa con altro saluto (B)',
+      no,
+      () async {
+        await _base();
+        await contattoAdmin(uidA, uidB, stato: 'inAttesa');
+        return commit([
+          Scr.aggiorna('contatti/$coppiaAB', {
+            'saluto': 'Altro saluto',
+            'aggiornataIl': server,
+          }),
+        ], tB);
+      },
+    );
   });
 
   group('Cancellazione', () {
@@ -468,51 +520,85 @@ void definisciRegoleContatti() {
     casoRegola('RC15', 'l\'altro (B) riapre dopo 25 ore', no, () async {
       return riapri(chi: uidB, chiusaDa: uidA, chiusaIl: fa(ore: 25));
     });
-    casoRegola('RC15', 'riapertura senza il contatore nello stesso batch',
-        no, () async {
-      await _base();
-      await contattoAdmin(uidA, uidB,
-          stato: 'chiusa', chiusaDa: uidA, chiusaIl: fa(ore: 25));
-      return commit(_richiesta(riapertura: true, senzaContatore: true), tA);
-    });
+    casoRegola(
+      'RC15',
+      'riapertura senza il contatore nello stesso batch',
+      no,
+      () async {
+        await _base();
+        await contattoAdmin(
+          uidA,
+          uidB,
+          stato: 'chiusa',
+          chiusaDa: uidA,
+          chiusaIl: fa(ore: 25),
+        );
+        return commit(_richiesta(riapertura: true, senzaContatore: true), tA);
+      },
+    );
     casoRegola('RC15', 'riapertura con blocco esistente', no, () async {
       await _base();
-      await contattoAdmin(uidA, uidB,
-          stato: 'chiusa', chiusaDa: uidA, chiusaIl: fa(ore: 25));
+      await contattoAdmin(
+        uidA,
+        uidB,
+        stato: 'chiusa',
+        chiusaDa: uidA,
+        chiusaIl: fa(ore: 25),
+      );
       await bloccoAdmin(uidB, uidA);
       return commit(_richiesta(riapertura: true), tA);
     });
   });
 
   group('Limite giornaliero (RC16, RC17)', () {
-    casoRegola('RC16', 'oggi 19: la richiesta porta il contatore a 20', si,
-        () async {
-      await _base();
-      await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 19);
-      return commit(_richiesta(conteggio: 20), tA);
-    });
-    casoRegola('RC16', 'oggi 20: la richiesta porta il contatore a 21', no,
-        () async {
-      await _base();
-      await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 20);
-      return commit(_richiesta(conteggio: 21), tA);
-    });
-    casoRegola('RC16', 'oggi 20: la richiesta lascia il contatore a 20', no,
-        () async {
-      await _base();
-      await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 20);
-      return commit(_richiesta(conteggio: 20), tA);
-    });
-    casoRegola('RC16', 'oggi 20: anche la riapertura T5 è negata', no,
-        () async {
-      await _base();
-      await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 20);
-      await contattoAdmin(uidA, uidB,
-          stato: 'chiusa', chiusaDa: uidA, chiusaIl: fa(ore: 25));
-      return commit(_richiesta(conteggio: 21, riapertura: true), tA);
-    });
-    casoRegola('RC16', 'ieri 20: oggi il contatore riparte da 1', si,
-        () async {
+    casoRegola(
+      'RC16',
+      'oggi 19: la richiesta porta il contatore a 20',
+      si,
+      () async {
+        await _base();
+        await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 19);
+        return commit(_richiesta(conteggio: 20), tA);
+      },
+    );
+    casoRegola(
+      'RC16',
+      'oggi 20: la richiesta porta il contatore a 21',
+      no,
+      () async {
+        await _base();
+        await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 20);
+        return commit(_richiesta(conteggio: 21), tA);
+      },
+    );
+    casoRegola(
+      'RC16',
+      'oggi 20: la richiesta lascia il contatore a 20',
+      no,
+      () async {
+        await _base();
+        await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 20);
+        return commit(_richiesta(conteggio: 20), tA);
+      },
+    );
+    casoRegola(
+      'RC16',
+      'oggi 20: anche la riapertura T5 è negata',
+      no,
+      () async {
+        await _base();
+        await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 20);
+        await contattoAdmin(
+          uidA,
+          uidB,
+          stato: 'chiusa',
+          chiusaDa: uidA,
+          chiusaIl: fa(ore: 25),
+        );
+        return commit(_richiesta(conteggio: 21, riapertura: true), tA);
+      },
+    );
+    casoRegola('RC16', 'ieri 20: oggi il contatore riparte da 1', si, () async {
       await _base();
       await utenteAdmin(
         uidA,
@@ -521,41 +607,53 @@ void definisciRegoleContatti() {
       );
       return commit(_richiesta(conteggio: 1), tA);
     });
-    casoRegola('RC16', 'ieri 20: ripartire da 2 invece di 1 è negato', no,
-        () async {
-      await _base();
-      await utenteAdmin(
-        uidA,
-        giorno: oggiUtc().subtract(const Duration(days: 1)),
-        nelGiorno: 20,
-      );
-      return commit(_richiesta(conteggio: 2), tA);
-    });
+    casoRegola(
+      'RC16',
+      'ieri 20: ripartire da 2 invece di 1 è negato',
+      no,
+      () async {
+        await _base();
+        await utenteAdmin(
+          uidA,
+          giorno: oggiUtc().subtract(const Duration(days: 1)),
+          nelGiorno: 20,
+        );
+        return commit(_richiesta(conteggio: 2), tA);
+      },
+    );
     casoRegola('RC16', 'T1 senza aggiornare il contatore', no, () async {
       await _base();
       return commit(_richiesta(senzaContatore: true), tA);
     });
-    casoRegola('RC16', 'T1 con il contatore invariato (solo aggiornatoIl)',
-        no, () async {
-      await _base();
-      await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 5);
-      return commit([
-        _richiesta(senzaContatore: true).first,
-        Scr.aggiorna('utenti/$uidA', {'aggiornatoIl': server}),
-      ], tA);
-    });
-    casoRegola('RC16', 'T1 con il contatore di B invece del proprio', no,
-        () async {
-      await _base();
-      return commit([
-        _richiesta(senzaContatore: true).first,
-        Scr.aggiorna('utenti/$uidB', {
-          'richiesteGiorno': oggiUtc(),
-          'richiesteNelGiorno': 1,
-          'aggiornatoIl': server,
-        }),
-      ], tA);
-    });
+    casoRegola(
+      'RC16',
+      'T1 con il contatore invariato (solo aggiornatoIl)',
+      no,
+      () async {
+        await _base();
+        await utenteAdmin(uidA, giorno: oggiUtc(), nelGiorno: 5);
+        return commit([
+          _richiesta(senzaContatore: true).first,
+          Scr.aggiorna('utenti/$uidA', {'aggiornatoIl': server}),
+        ], tA);
+      },
+    );
+    casoRegola(
+      'RC16',
+      'T1 con il contatore di B invece del proprio',
+      no,
+      () async {
+        await _base();
+        return commit([
+          _richiesta(senzaContatore: true).first,
+          Scr.aggiorna('utenti/$uidB', {
+            'richiesteGiorno': oggiUtc(),
+            'richiesteNelGiorno': 1,
+            'aggiornatoIl': server,
+          }),
+        ], tA);
+      },
+    );
 
     Future<int> aggiornaContatore(
       Map<String, Object?> campi, {
@@ -572,10 +670,14 @@ void definisciRegoleContatti() {
       ], tA);
     }
 
-    casoRegola('RC17', 'da 15 a 16 nello stesso giorno (ammesso)', si,
-        () async {
-      return aggiornaContatore({'richiesteNelGiorno': 16}, nel: 15);
-    });
+    casoRegola(
+      'RC17',
+      'da 15 a 16 nello stesso giorno (ammesso)',
+      si,
+      () async {
+        return aggiornaContatore({'richiesteNelGiorno': 16}, nel: 15);
+      },
+    );
     casoRegola('RC17', 'da 15 a 3 nello stesso giorno', no, () async {
       return aggiornaContatore({'richiesteNelGiorno': 3}, nel: 15);
     });
@@ -591,51 +693,66 @@ void definisciRegoleContatti() {
     casoRegola('RC17', 'da 15 a 17 (salto di 2)', no, () async {
       return aggiornaContatore({'richiesteNelGiorno': 17}, nel: 15);
     });
-    casoRegola('RC17', 'richiesteGiorno diverso dalla mezzanotte UTC di oggi',
-        no, () async {
-      return aggiornaContatore({
-        'richiesteGiorno': oggiUtc().add(const Duration(hours: 5)),
-        'richiesteNelGiorno': 16,
-      }, nel: 15);
-    });
+    casoRegola(
+      'RC17',
+      'richiesteGiorno diverso dalla mezzanotte UTC di oggi',
+      no,
+      () async {
+        return aggiornaContatore({
+          'richiesteGiorno': oggiUtc().add(const Duration(hours: 5)),
+          'richiesteNelGiorno': 16,
+        }, nel: 15);
+      },
+    );
     casoRegola('RC17', 'richiesteGiorno di domani', no, () async {
       return aggiornaContatore({
         'richiesteGiorno': oggiUtc().add(const Duration(days: 1)),
         'richiesteNelGiorno': 1,
       }, nel: 15);
     });
-    casoRegola('RC17', 'richiesteGiorno di ieri (salto indietro)', no,
-        () async {
-      return aggiornaContatore({
-        'richiesteGiorno': oggiUtc().subtract(const Duration(days: 1)),
-        'richiesteNelGiorno': 1,
-      }, nel: 15);
-    });
-    casoRegola('RC17', 'solo richiesteNelGiorno senza richiesteGiorno',
-        no, () async {
-      return aggiornaContatore(
-        {'richiesteNelGiorno': 5},
-        preparaContatore: false,
-      );
-    });
-    casoRegola('RC17', 'creazione di utenti/A con il contatore già dentro', no,
-        () async {
-      await profiloAdmin(uidA);
-      return commit([
-        Scr.crea('utenti/$uidA', {
-          'maggiorenne': true,
-          'maggiorenneDichiaratoIl': server,
-          'informativaVersione': '2026-12-chat-provvisoria',
-          'informativaAccettataIl': server,
-          'terminiVersione': '2026-12-provvisori',
-          'terminiAccettatiIl': server,
-          'creatoIl': server,
-          'aggiornatoIl': server,
-          'richiesteGiorno': oggiUtc(),
-          'richiesteNelGiorno': 0,
-        }),
-      ], tA);
-    });
+    casoRegola(
+      'RC17',
+      'richiesteGiorno di ieri (salto indietro)',
+      no,
+      () async {
+        return aggiornaContatore({
+          'richiesteGiorno': oggiUtc().subtract(const Duration(days: 1)),
+          'richiesteNelGiorno': 1,
+        }, nel: 15);
+      },
+    );
+    casoRegola(
+      'RC17',
+      'solo richiesteNelGiorno senza richiesteGiorno',
+      no,
+      () async {
+        return aggiornaContatore({
+          'richiesteNelGiorno': 5,
+        }, preparaContatore: false);
+      },
+    );
+    casoRegola(
+      'RC17',
+      'creazione di utenti/A con il contatore già dentro',
+      no,
+      () async {
+        await profiloAdmin(uidA);
+        return commit([
+          Scr.crea('utenti/$uidA', {
+            'maggiorenne': true,
+            'maggiorenneDichiaratoIl': server,
+            'informativaVersione': '2026-12-chat-provvisoria',
+            'informativaAccettataIl': server,
+            'terminiVersione': '2026-12-provvisori',
+            'terminiAccettatiIl': server,
+            'creatoIl': server,
+            'aggiornatoIl': server,
+            'richiesteGiorno': oggiUtc(),
+            'richiesteNelGiorno': 0,
+          }),
+        ], tA);
+      },
+    );
   });
 
   group('Lettura', () {
@@ -654,70 +771,114 @@ void definisciRegoleContatti() {
       await conContatto();
       return leggiDoc('contatti/$coppiaAB', tB);
     }, lettura: true);
-    casoRegola('RC18', 'A query: richieste ricevute (destinatario == A)', si,
-        () async {
-      await conContatto();
-      return interrogaColl('contatti', tA, filtri: [
-        ('destinatario', 'EQUAL', uidA),
-        ('stato', 'EQUAL', 'inAttesa'),
-      ]);
-    });
-    casoRegola('RC18', 'A query: richieste inviate (mittente == A)', si,
-        () async {
-      await conContatto();
-      return interrogaColl('contatti', tA, filtri: [
-        ('mittente', 'EQUAL', uidA),
-        ('stato', 'EQUAL', 'inAttesa'),
-      ]);
-    });
-    casoRegola('RC18', 'A query: contatti (membri contiene A, accettata)', si,
-        () async {
-      await conContatto();
-      return interrogaColl('contatti', tA, filtri: [
-        ('membri', 'ARRAY_CONTAINS', uidA),
-        ('stato', 'EQUAL', 'accettata'),
-      ]);
-    });
+    casoRegola(
+      'RC18',
+      'A query: richieste ricevute (destinatario == A)',
+      si,
+      () async {
+        await conContatto();
+        return interrogaColl(
+          'contatti',
+          tA,
+          filtri: [
+            ('destinatario', 'EQUAL', uidA),
+            ('stato', 'EQUAL', 'inAttesa'),
+          ],
+        );
+      },
+    );
+    casoRegola(
+      'RC18',
+      'A query: richieste inviate (mittente == A)',
+      si,
+      () async {
+        await conContatto();
+        return interrogaColl(
+          'contatti',
+          tA,
+          filtri: [('mittente', 'EQUAL', uidA), ('stato', 'EQUAL', 'inAttesa')],
+        );
+      },
+    );
+    casoRegola(
+      'RC18',
+      'A query: contatti (membri contiene A, accettata)',
+      si,
+      () async {
+        await conContatto();
+        return interrogaColl(
+          'contatti',
+          tA,
+          filtri: [
+            ('membri', 'ARRAY_CONTAINS', uidA),
+            ('stato', 'EQUAL', 'accettata'),
+          ],
+        );
+      },
+    );
     casoRegola('RC19', 'C legge con get contatti/A_B', no, () async {
       await conContatto();
       return leggiDoc('contatti/$coppiaAB', tC);
     }, lettura: true);
-    casoRegola('RC19', 'A query su contatti senza filtro sul proprio uid', no,
-        () async {
-      await conContatto();
-      return interrogaColl('contatti', tA, filtri: [
-        ('stato', 'EQUAL', 'accettata'),
-      ]);
-    });
+    casoRegola(
+      'RC19',
+      'A query su contatti senza filtro sul proprio uid',
+      no,
+      () async {
+        await conContatto();
+        return interrogaColl(
+          'contatti',
+          tA,
+          filtri: [('stato', 'EQUAL', 'accettata')],
+        );
+      },
+    );
     casoRegola('RC19', 'A query su contatti senza alcun filtro', no, () async {
       await conContatto();
       return interrogaColl('contatti', tA);
     });
     casoRegola('RC19', 'A query con destinatario == B', no, () async {
       await conContatto();
-      return interrogaColl('contatti', tA, filtri: [
-        ('destinatario', 'EQUAL', uidB),
-      ]);
+      return interrogaColl(
+        'contatti',
+        tA,
+        filtri: [('destinatario', 'EQUAL', uidB)],
+      );
     });
     casoRegola('RC19', 'non autenticato legge contatti/A_B', no, () async {
       await conContatto();
       return leggiDoc('contatti/$coppiaAB', null);
     }, lettura: true);
-    casoRegola('RC19', 'A con email non verificata legge contatti/A_B', no,
-        () async {
-      await conContatto();
-      return leggiDoc('contatti/$coppiaAB', tANonVerificato);
-    }, lettura: true);
-    casoRegola('RC20', 'A legge con get contatti/A_C inesistente', si,
-        () async {
-      await _base();
-      return leggiDoc('contatti/$coppiaAC', tA);
-    }, lettura: true);
-    casoRegola('RC20', 'A legge con get contatti/B_C (non suo, inesistente)',
-        no, () async {
-      await _base();
-      return leggiDoc('contatti/utenteB_utenteC', tA);
-    }, lettura: true);
+    casoRegola(
+      'RC19',
+      'A con email non verificata legge contatti/A_B',
+      no,
+      () async {
+        await conContatto();
+        return leggiDoc('contatti/$coppiaAB', tANonVerificato);
+      },
+      lettura: true,
+    );
+    casoRegola(
+      'RC20',
+      'A legge con get contatti/A_C inesistente',
+      si,
+      () async {
+        await _base();
+        return leggiDoc('contatti/$coppiaAC', tA);
+      },
+      lettura: true,
+    );
+    casoRegola(
+      'RC20',
+      'A legge con get contatti/B_C (non suo, inesistente)',
+      no,
+      () async {
+        await _base();
+        return leggiDoc('contatti/utenteB_utenteC', tA);
+      },
+      lettura: true,
+    );
   });
 
   group('Profili nascosti e sospesi (RC21, RC22)', () {
@@ -731,58 +892,87 @@ void definisciRegoleContatti() {
     }
 
     for (final stato in ['accettata', 'inAttesa']) {
-      casoRegola('RC21', 'B legge A nascosto con contatto $stato', si,
-          () async {
-        await nascostoConStato(stato);
-        return leggiDoc('profili/$uidA', tB);
-      }, lettura: true);
-    }
-    casoRegola('RC21', 'A legge B nascosto con contatto accettata', si,
+      casoRegola(
+        'RC21',
+        'B legge A nascosto con contatto $stato',
+        si,
         () async {
-      await _base();
-      await profiloAdmin(uidB, visibile: false);
-      await contattoAdmin(uidA, uidB);
-      return leggiDoc('profili/$uidB', tA);
-    }, lettura: true);
+          await nascostoConStato(stato);
+          return leggiDoc('profili/$uidA', tB);
+        },
+        lettura: true,
+      );
+    }
+    casoRegola(
+      'RC21',
+      'A legge B nascosto con contatto accettata',
+      si,
+      () async {
+        await _base();
+        await profiloAdmin(uidB, visibile: false);
+        await contattoAdmin(uidA, uidB);
+        return leggiDoc('profili/$uidB', tA);
+      },
+      lettura: true,
+    );
     casoRegola('RC21', 'B legge A nascosto con contatto chiusa', no, () async {
       await nascostoConStato('chiusa');
       return leggiDoc('profili/$uidA', tB);
     }, lettura: true);
-    casoRegola('RC21', 'B legge A nascosto senza documento contatti', no,
-        () async {
-      await nascostoConStato(null);
-      return leggiDoc('profili/$uidA', tB);
-    }, lettura: true);
-    casoRegola('RC21', 'C legge A nascosto (contatto A_B accettata)', no,
-        () async {
-      await nascostoConStato('accettata');
-      return leggiDoc('profili/$uidA', tC);
-    }, lettura: true);
-    casoRegola('RC21', 'B legge A nascosto e incompleto con contatto accettata',
-        no, () async {
-      await nascostoConStato('accettata');
-      await profiloAdmin(uidA, visibile: false, completo: false);
-      return leggiDoc('profili/$uidA', tB);
-    }, lettura: true);
+    casoRegola(
+      'RC21',
+      'B legge A nascosto senza documento contatti',
+      no,
+      () async {
+        await nascostoConStato(null);
+        return leggiDoc('profili/$uidA', tB);
+      },
+      lettura: true,
+    );
+    casoRegola(
+      'RC21',
+      'C legge A nascosto (contatto A_B accettata)',
+      no,
+      () async {
+        await nascostoConStato('accettata');
+        return leggiDoc('profili/$uidA', tC);
+      },
+      lettura: true,
+    );
+    casoRegola(
+      'RC21',
+      'B legge A nascosto e incompleto con contatto accettata',
+      no,
+      () async {
+        await nascostoConStato('accettata');
+        await profiloAdmin(uidA, visibile: false, completo: false);
+        return leggiDoc('profili/$uidA', tB);
+      },
+      lettura: true,
+    );
     casoRegola('RC21', 'A legge il proprio profilo nascosto', si, () async {
       await nascostoConStato(null);
       return leggiDoc('profili/$uidA', tA);
     }, lettura: true);
     for (final stato in ['accettata', 'inAttesa']) {
-      casoRegola('RC22', 'B legge A sospeso con contatto $stato', no,
-          () async {
+      casoRegola('RC22', 'B legge A sospeso con contatto $stato', no, () async {
         await _base();
         await profiloAdmin(uidA, sospeso: true);
         await contattoAdmin(uidA, uidB, stato: stato, mittente: uidA);
         return leggiDoc('profili/$uidA', tB);
       }, lettura: true);
     }
-    casoRegola('RC22', 'B legge A sospeso e nascosto con contatto accettata',
-        no, () async {
-      await _base();
-      await profiloAdmin(uidA, sospeso: true, visibile: false);
-      await contattoAdmin(uidA, uidB);
-      return leggiDoc('profili/$uidA', tB);
-    }, lettura: true);
+    casoRegola(
+      'RC22',
+      'B legge A sospeso e nascosto con contatto accettata',
+      no,
+      () async {
+        await _base();
+        await profiloAdmin(uidA, sospeso: true, visibile: false);
+        await contattoAdmin(uidA, uidB);
+        return leggiDoc('profili/$uidA', tB);
+      },
+      lettura: true,
+    );
   });
 }

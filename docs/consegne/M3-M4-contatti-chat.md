@@ -358,3 +358,50 @@ contatto"; `inviata` "Richiesta inviata" + Ritira; `ricevuta` saluto (`saluto`) 
   dell'app nella schermata della conversazione.
 - **Tester:** test definitivi delle regole (RC/RB/RG/RM) in `test/regole/` tenendo conto
   dell'avvertenza sul proxy; i finti sono in `test/providers/finti_m3_m4.dart`.
+
+## Consegna — tester (P3.3 + P4.3)
+
+Branch `test/P3.3-P4.3-regole-contatti-chat` (da `origin/integrazione/M3-M4`). Nessun push né PR.
+Non è stato toccato codice dell'app (`lib/`, regole): solo `test/`.
+
+### File creati o modificati
+- `test/regole/aiuti_m3_m4.dart`: client REST comune (batch con `Scr.crea/aggiorna/imposta/cancella`,
+  segnaposto `server` e `Incrementa`, query, Storage), token non firmati, preparazione dei dati con
+  `Bearer owner` (`profiloAdmin`, `utenteAdmin`, `contattoAdmin`, `bloccoAdmin`, `chatAdmin`,
+  `messaggioAdmin`) e `casoRegola(...)`. Esito rigoroso: consentito = HTTP 200 (404 solo per i `get`
+  di documenti assenti), negato = **403**; un 400/404/409 inatteso fa fallire il caso, così un
+  rifiuto non si confonde con una richiesta malformata.
+- `test/regole/regole_contatti.dart` (RC1–RC22, 121 casi), `regole_sicurezza.dart` (RB1–RB9 con la foto
+  in Storage, RG1–RG10, 116 casi), `regole_chat.dart` (RM1–RM17, 132 casi, RM17 con 8 giri di due batch
+  paralleli e controllo dei riepiloghi), registrati in `test/regole/emulatori_test.dart`.
+- `test/services/errori_firestore_test.dart` (classificazione rete/permesso/altro, 9 test) e
+  `test/flussi/controlli_codice_contatti_chat_test.dart` (azioni su contatti e blocchi: transazione con
+  timeout 10 s e nessun batch, quindi niente coda offline; invio messaggi: batch senza timeout, quindi
+  con la coda di Firestore; nessuna Cloud Function; 5 test).
+
+### Esito dei comandi (reale)
+- `env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`: **+566, tutti passati** (197 preesistenti
+  R/RP/RS/RV/Auth + 369 nuovi).
+- `flutter analyze`: **No issues found!**
+- `flutter test` (senza emulatori): **+750 passati, 565 saltati** (i test delle regole, senza emulatore), 0 falliti.
+
+### Copertura dei criteri
+Tutti i casi RC1–RC22, RB1–RB9, RG1–RG10, RM1–RM17 delle tabelle di contatti §10, sicurezza §9 e chat §10
+sono scritti e verdi, con in più casi limite (non autenticato, email non verificata, blocco in entrambe le
+direzioni, campi mancanti o di tipo sbagliato, `nonLetti` negativo o stringa, riepilogo per un estraneo,
+sblocco, contatto inAttesa, tipo `evento` o `affidabilita`). Ogni gruppo ha il caso "consentito" di
+controllo, così i casi "negato" non sono falsi positivi. Nessun bug nuovo: `docs/BUG.md` non cambia.
+
+### Note
+- RM17: l'ora del server ha la precisione del millisecondo; se i due messaggi hanno lo stesso `inviatoIl`
+  il test accetta come ultimo l'uno o l'altro (altrimenti il più recente deve vincere). Nei 24 giri
+  provati i riepiloghi sono sempre risultati coerenti tra loro e i `nonLetti` esatti (+1 ciascuno).
+- RB9 prova davvero il blocco solo con il comando senza proxy (con `HTTPS_PROXY` Storage non legge
+  Firestore e il caso "negato" fallirebbe: segnale di ambiente, non delle regole).
+
+### Non verificato
+- Le implementazioni Firestore dei repository (`firestore_repository_*.dart`) non girano in
+  `flutter test` (serve il plugin): la traduzione degli errori e la politica "niente coda" sono provate
+  solo sulla classificazione e sul codice sorgente. Il flusso reale (transazioni, ascoltatori, coda
+  offline) va esercitato in P3.5 + P4.5 con l'emulatore e i dati di prova (CM1 con due utenti).
+- Indici di `firestore.indexes.json`: l'emulatore non li richiede.

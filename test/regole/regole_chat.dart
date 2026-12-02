@@ -75,12 +75,7 @@ List<Scr> _invio({
 String _tok(String uid) => uid == uidA ? tA : (uid == uidB ? tB : tC);
 
 Future<int> _query(String tok, {int? limit, String chatId = coppiaAB}) =>
-    interrogaColl(
-      'messaggi',
-      tok,
-      padre: 'chat/$chatId',
-      limit: limit,
-    );
+    interrogaColl('messaggi', tok, padre: 'chat/$chatId', limit: limit);
 
 /// Batch di creazione della chat con i due riepiloghi (RM13, RM14).
 List<Scr> _creaChat({
@@ -133,10 +128,7 @@ Scr _accettaContatto() => Scr.aggiorna('contatti/$coppiaAB', {
 Future<Map<String, dynamic>> _documento(String percorso) async {
   final (s, corpo) = await http(
     'GET',
-    Uri.http(
-      '$hostEmulatori:$portaFirestore',
-      '/v1/$radice/$percorso',
-    ),
+    Uri.http('$hostEmulatori:$portaFirestore', '/v1/$radice/$percorso'),
     token: admin,
   );
   expect(s, 200, reason: 'lettura $percorso');
@@ -180,61 +172,70 @@ void definisciRegoleChat() {
       await _chatPronta();
       return commit(_invio(testo: 'prima riga\n\nseconda riga'), tA);
     });
-    casoRegola('RM1', 'due invii consecutivi di A (non letti di B a 2)', si,
-        () async {
-      await _chatPronta();
-      final a = await commit(_invio(id: 'm1'), tA);
-      if (a != 200) return a;
-      return commit(_invio(id: 'm2', testo: 'Secondo'), tA);
-    });
-    casoRegola('RM1', 'dopo l\'invio B ha nonLetti +1 e A invariato', si,
-        () async {
-      await _chatPronta();
-      final s = await commit(_invio(), tA);
-      if (s != 200) return s;
-      final riepB = await _documento(_riep(uidB));
-      final riepA = await _documento(_riep(uidA));
-      expect(_nonLetti(riepB), 1);
-      expect(_nonLetti(riepA), 3);
-      expect(_idUltimo(riepA), 'm1');
-      expect(_idUltimo(riepB), 'm1');
-      return 200;
-    });
+    casoRegola(
+      'RM1',
+      'due invii consecutivi di A (non letti di B a 2)',
+      si,
+      () async {
+        await _chatPronta();
+        final a = await commit(_invio(id: 'm1'), tA);
+        if (a != 200) return a;
+        return commit(_invio(id: 'm2', testo: 'Secondo'), tA);
+      },
+    );
+    casoRegola(
+      'RM1',
+      'dopo l\'invio B ha nonLetti +1 e A invariato',
+      si,
+      () async {
+        await _chatPronta();
+        final s = await commit(_invio(), tA);
+        if (s != 200) return s;
+        final riepB = await _documento(_riep(uidB));
+        final riepA = await _documento(_riep(uidA));
+        expect(_nonLetti(riepB), 1);
+        expect(_nonLetti(riepA), 3);
+        expect(_idUltimo(riepA), 'm1');
+        expect(_idUltimo(riepB), 'm1');
+        return 200;
+      },
+    );
 
     // RM2
     casoRegola('RM2', 'solo il messaggio, senza riepiloghi', no, () async {
       await _chatPronta();
-      return commit(
-        _invio(senzaMio: true, senzaAltro: true),
-        tA,
-      );
+      return commit(_invio(senzaMio: true, senzaAltro: true), tA);
     });
     casoRegola('RM2', 'riepilogo di B a nonLetti invariato', no, () async {
       await _chatPronta();
-      return commit(
-        _invio(incrementoAltro: const Incrementa(0)),
-        tA,
-      );
+      return commit(_invio(incrementoAltro: const Incrementa(0)), tA);
     });
     casoRegola('RM2', 'riepilogo di B a nonLetti +2', no, () async {
       await _chatPronta();
       return commit(_invio(incrementoAltro: const Incrementa(2)), tA);
     });
-    casoRegola('RM2', 'ultimoMessaggio.id diverso dal messaggio', no,
-        () async {
+    casoRegola('RM2', 'ultimoMessaggio.id diverso dal messaggio', no, () async {
       await _chatPronta();
       return commit(_invio(cambiUltimo: {'id': 'altro'}), tA);
     });
-    casoRegola('RM2', 'ultimoMessaggio.testo diverso dal messaggio', no,
-        () async {
-      await _chatPronta();
-      return commit(_invio(cambiUltimo: {'testo': 'Testo diverso'}), tA);
-    });
-    casoRegola('RM2', 'ultimoMessaggio.autore diverso dal messaggio', no,
-        () async {
-      await _chatPronta();
-      return commit(_invio(cambiUltimo: {'autore': uidB}), tA);
-    });
+    casoRegola(
+      'RM2',
+      'ultimoMessaggio.testo diverso dal messaggio',
+      no,
+      () async {
+        await _chatPronta();
+        return commit(_invio(cambiUltimo: {'testo': 'Testo diverso'}), tA);
+      },
+    );
+    casoRegola(
+      'RM2',
+      'ultimoMessaggio.autore diverso dal messaggio',
+      no,
+      () async {
+        await _chatPronta();
+        return commit(_invio(cambiUltimo: {'autore': uidB}), tA);
+      },
+    );
     casoRegola('RM2', 'senza aggiornare il proprio riepilogo', no, () async {
       await _chatPronta();
       return commit(_invio(senzaMio: true), tA);
@@ -243,38 +244,46 @@ void definisciRegoleChat() {
       await _chatPronta();
       return commit(_invio(senzaAltro: true), tA);
     });
-    casoRegola('RM2', 'riepiloghi senza il messaggio nello stesso batch', no,
-        () async {
-      await _chatPronta();
-      return commit(_invio(senzaMessaggio: true), tA);
-    });
-    casoRegola('RM2', 'A azzera i non letti di B nel batch di invio', no,
-        () async {
-      await _chatPronta();
-      await adminScrivi(_riep(uidB), {
-        'tipo': 'diretta',
-        'altro': uidA,
-        'ultimoMessaggio': null,
-        'nonLetti': 4,
-        'creataIl': fa(giorni: 3),
-        'aggiornataIl': fa(giorni: 1),
-      });
-      final l = _invio();
-      return commit([
-        l[0],
-        l[1],
-        Scr.aggiorna(_riep(uidB), {
-          'ultimoMessaggio': {
-            'id': 'm1',
-            'autore': uidA,
-            'testo': 'Ciao a tutti',
-            'inviatoIl': server,
-          },
-          'aggiornataIl': server,
-          'nonLetti': 0,
-        }),
-      ], tA);
-    });
+    casoRegola(
+      'RM2',
+      'riepiloghi senza il messaggio nello stesso batch',
+      no,
+      () async {
+        await _chatPronta();
+        return commit(_invio(senzaMessaggio: true), tA);
+      },
+    );
+    casoRegola(
+      'RM2',
+      'A azzera i non letti di B nel batch di invio',
+      no,
+      () async {
+        await _chatPronta();
+        await adminScrivi(_riep(uidB), {
+          'tipo': 'diretta',
+          'altro': uidA,
+          'ultimoMessaggio': null,
+          'nonLetti': 4,
+          'creataIl': fa(giorni: 3),
+          'aggiornataIl': fa(giorni: 1),
+        });
+        final l = _invio();
+        return commit([
+          l[0],
+          l[1],
+          Scr.aggiorna(_riep(uidB), {
+            'ultimoMessaggio': {
+              'id': 'm1',
+              'autore': uidA,
+              'testo': 'Ciao a tutti',
+              'inviatoIl': server,
+            },
+            'aggiornataIl': server,
+            'nonLetti': 0,
+          }),
+        ], tA);
+      },
+    );
     casoRegola('RM2', 'utente con email non verificata invia', no, () async {
       await _chatPronta();
       return commit(_invio(), tANonVerificato);
@@ -360,14 +369,18 @@ void definisciRegoleChat() {
       return commit(_invio(), tA);
     });
     for (final (nome, tok) in [('A', tA), ('B', tB)]) {
-      casoRegola('RM5', 'contatto chiuso: $nome legge un messaggio', si,
-          () async {
-        await _chatPronta();
-        await contattoAdmin(uidA, uidB, stato: 'chiusa');
-        return leggiDoc('chat/$coppiaAB/messaggi/m0', tok);
-      }, lettura: true);
-      casoRegola('RM5', 'contatto chiuso: $nome esegue la query', si,
-          () async {
+      casoRegola(
+        'RM5',
+        'contatto chiuso: $nome legge un messaggio',
+        si,
+        () async {
+          await _chatPronta();
+          await contattoAdmin(uidA, uidB, stato: 'chiusa');
+          return leggiDoc('chat/$coppiaAB/messaggi/m0', tok);
+        },
+        lettura: true,
+      );
+      casoRegola('RM5', 'contatto chiuso: $nome esegue la query', si, () async {
         await _chatPronta();
         await contattoAdmin(uidA, uidB, stato: 'chiusa');
         return _query(tok, limit: 30);
@@ -401,7 +414,10 @@ void definisciRegoleChat() {
     casoRegola('RM6', 'dopo lo sblocco A invia di nuovo', si, () async {
       await _chatPronta();
       await bloccoAdmin(uidA, uidB);
-      await adminCancella('blocchi/$uidA' '_$uidB');
+      await adminCancella(
+        'blocchi/$uidA'
+        '_$uidB',
+      );
       return commit(_invio(), tA);
     });
 
@@ -411,12 +427,16 @@ void definisciRegoleChat() {
       await profiloAdmin(uidA, sospeso: true);
       return commit(_invio(), tA);
     });
-    casoRegola('RM7', 'con profili/A nascosto, A invia (ammesso)', si,
-        () async {
-      await _chatPronta();
-      await profiloAdmin(uidA, visibile: false);
-      return commit(_invio(), tA);
-    });
+    casoRegola(
+      'RM7',
+      'con profili/A nascosto, A invia (ammesso)',
+      si,
+      () async {
+        await _chatPronta();
+        await profiloAdmin(uidA, visibile: false);
+        return commit(_invio(), tA);
+      },
+    );
 
     // RM8
     for (final (nome, tok) in <(String, String?)>[
@@ -466,8 +486,7 @@ void definisciRegoleChat() {
       await _chatPronta();
       return leggiDoc(_riep(uidA), tA);
     }, lettura: true);
-    casoRegola('RM10', 'A esegue la query dei propri riepiloghi', si,
-        () async {
+    casoRegola('RM10', 'A esegue la query dei propri riepiloghi', si, () async {
       await _chatPronta();
       return interrogaColl('conversazioni', tA, padre: 'utenti/$uidA');
     });
@@ -479,11 +498,16 @@ void definisciRegoleChat() {
       await _chatPronta();
       return interrogaColl('conversazioni', tB, padre: 'utenti/$uidA');
     });
-    casoRegola('RM10', 'A con email non verificata legge il proprio', no,
-        () async {
-      await _chatPronta();
-      return leggiDoc(_riep(uidA), tANonVerificato);
-    }, lettura: true);
+    casoRegola(
+      'RM10',
+      'A con email non verificata legge il proprio',
+      no,
+      () async {
+        await _chatPronta();
+        return leggiDoc(_riep(uidA), tANonVerificato);
+      },
+      lettura: true,
+    );
     casoRegola('RM10', 'non autenticato legge un riepilogo', no, () async {
       await _chatPronta();
       return leggiDoc(_riep(uidA), null);
@@ -492,19 +516,27 @@ void definisciRegoleChat() {
     // RM11
     casoRegola('RM11', 'A porta a 0 i nonLetti (unico campo)', si, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'nonLetti': 0})], tA);
+      return commit([
+        Scr.aggiorna(_riep(uidA), {'nonLetti': 0}),
+      ], tA);
     });
     casoRegola('RM11', 'A porta i nonLetti a 5', no, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'nonLetti': 5})], tA);
+      return commit([
+        Scr.aggiorna(_riep(uidA), {'nonLetti': 5}),
+      ], tA);
     });
     casoRegola('RM11', 'A porta i nonLetti a -1', no, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'nonLetti': -1})], tA);
+      return commit([
+        Scr.aggiorna(_riep(uidA), {'nonLetti': -1}),
+      ], tA);
     });
     casoRegola('RM11', 'A porta i nonLetti a "0" (stringa)', no, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'nonLetti': '0'})], tA);
+      return commit([
+        Scr.aggiorna(_riep(uidA), {'nonLetti': '0'}),
+      ], tA);
     });
     casoRegola('RM11', 'A cambia ultimoMessaggio', no, () async {
       await _chatPronta();
@@ -516,61 +548,89 @@ void definisciRegoleChat() {
     });
     casoRegola('RM11', 'A cambia altro', no, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'altro': uidC})], tA);
+      return commit([
+        Scr.aggiorna(_riep(uidA), {'altro': uidC}),
+      ], tA);
     });
     casoRegola('RM11', 'A cambia aggiornataIl', no, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'aggiornataIl': server})], tA);
-    });
-    casoRegola('RM11', 'A porta a 0 i nonLetti e cambia anche aggiornataIl',
-        no, () async {
-      await _chatPronta();
       return commit([
-        Scr.aggiorna(_riep(uidA), {'nonLetti': 0, 'aggiornataIl': server}),
+        Scr.aggiorna(_riep(uidA), {'aggiornataIl': server}),
       ], tA);
     });
+    casoRegola(
+      'RM11',
+      'A porta a 0 i nonLetti e cambia anche aggiornataIl',
+      no,
+      () async {
+        await _chatPronta();
+        return commit([
+          Scr.aggiorna(_riep(uidA), {'nonLetti': 0, 'aggiornataIl': server}),
+        ], tA);
+      },
+    );
 
     // RM12
-    casoRegola('RM12', 'B porta a 0 i nonLetti del riepilogo di A', no,
-        () async {
-      await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'nonLetti': 0})], tB);
-    });
-    casoRegola('RM12', 'B aumenta di 1 i nonLetti di A senza messaggio', no,
-        () async {
-      await _chatPronta();
-      return commit([
-        Scr.aggiorna(_riep(uidA), {'nonLetti': const Incrementa(1)}),
-      ], tB);
-    });
-    casoRegola('RM12', 'B inventa un ultimoMessaggio in quello di A', no,
-        () async {
-      await _chatPronta();
-      return commit([
-        Scr.aggiorna(_riep(uidA), {
-          'ultimoMessaggio': {
-            'id': 'finto',
-            'autore': uidB,
-            'testo': 'Inventato',
-            'inviatoIl': server,
-          },
-          'aggiornataIl': server,
-          'nonLetti': const Incrementa(1),
-        }),
-      ], tB);
-    });
-    casoRegola('RM12', 'B inventa un ultimoMessaggio che punta al messaggio m0',
-        no, () async {
-      await _chatPronta();
-      return commit([
-        Scr.aggiorna(_riep(uidA), {
-          'ultimoMessaggio': ultimoMessaggioDi('m0', uidB, 'Ciao'),
-        }),
-      ], tB);
-    });
+    casoRegola(
+      'RM12',
+      'B porta a 0 i nonLetti del riepilogo di A',
+      no,
+      () async {
+        await _chatPronta();
+        return commit([
+          Scr.aggiorna(_riep(uidA), {'nonLetti': 0}),
+        ], tB);
+      },
+    );
+    casoRegola(
+      'RM12',
+      'B aumenta di 1 i nonLetti di A senza messaggio',
+      no,
+      () async {
+        await _chatPronta();
+        return commit([
+          Scr.aggiorna(_riep(uidA), {'nonLetti': const Incrementa(1)}),
+        ], tB);
+      },
+    );
+    casoRegola(
+      'RM12',
+      'B inventa un ultimoMessaggio in quello di A',
+      no,
+      () async {
+        await _chatPronta();
+        return commit([
+          Scr.aggiorna(_riep(uidA), {
+            'ultimoMessaggio': {
+              'id': 'finto',
+              'autore': uidB,
+              'testo': 'Inventato',
+              'inviatoIl': server,
+            },
+            'aggiornataIl': server,
+            'nonLetti': const Incrementa(1),
+          }),
+        ], tB);
+      },
+    );
+    casoRegola(
+      'RM12',
+      'B inventa un ultimoMessaggio che punta al messaggio m0',
+      no,
+      () async {
+        await _chatPronta();
+        return commit([
+          Scr.aggiorna(_riep(uidA), {
+            'ultimoMessaggio': ultimoMessaggioDi('m0', uidB, 'Ciao'),
+          }),
+        ], tB);
+      },
+    );
     casoRegola('RM12', 'C modifica il riepilogo di A', no, () async {
       await _chatPronta();
-      return commit([Scr.aggiorna(_riep(uidA), {'nonLetti': 0})], tC);
+      return commit([
+        Scr.aggiorna(_riep(uidA), {'nonLetti': 0}),
+      ], tC);
     });
   });
 
@@ -579,16 +639,24 @@ void definisciRegoleChat() {
       await _senzaChat('inAttesa');
       return commit([_accettaContatto(), ..._creaChat()], tB);
     });
-    casoRegola('RM13', 'dopo, con contatto accettata e chat assente (A)', si,
-        () async {
-      await _senzaChat('accettata');
-      return commit(_creaChat(), tA);
-    });
-    casoRegola('RM13', 'dopo, con contatto accettata e chat assente (B)', si,
-        () async {
-      await _senzaChat('accettata');
-      return commit(_creaChat(), tB);
-    });
+    casoRegola(
+      'RM13',
+      'dopo, con contatto accettata e chat assente (A)',
+      si,
+      () async {
+        await _senzaChat('accettata');
+        return commit(_creaChat(), tA);
+      },
+    );
+    casoRegola(
+      'RM13',
+      'dopo, con contatto accettata e chat assente (B)',
+      si,
+      () async {
+        await _senzaChat('accettata');
+        return commit(_creaChat(), tB);
+      },
+    );
     casoRegola('RM13', 'con contatto inAttesa', no, () async {
       await _senzaChat('inAttesa');
       return commit(_creaChat(), tB);
@@ -656,27 +724,30 @@ void definisciRegoleChat() {
     });
 
     // RM14
-    casoRegola('RM14', 'riepilogo creato quando la chat esiste già', no,
-        () async {
-      await _chatPronta();
-      await adminCancella(_riep(uidA));
-      return commit([
-        Scr.crea(_riep(uidA), {
-          'tipo': 'diretta',
-          'altro': uidB,
-          'ultimoMessaggio': null,
-          'nonLetti': 0,
-          'creataIl': server,
-          'aggiornataIl': server,
-        }),
-      ], tA);
-    });
+    casoRegola(
+      'RM14',
+      'riepilogo creato quando la chat esiste già',
+      no,
+      () async {
+        await _chatPronta();
+        await adminCancella(_riep(uidA));
+        return commit([
+          Scr.crea(_riep(uidA), {
+            'tipo': 'diretta',
+            'altro': uidB,
+            'ultimoMessaggio': null,
+            'nonLetti': 0,
+            'creataIl': server,
+            'aggiornataIl': server,
+          }),
+        ], tA);
+      },
+    );
     casoRegola('RM14', 'riepilogo con nonLetti diverso da 0', no, () async {
       await _senzaChat('accettata');
       return commit(_creaChat(cambiRiepilogo: {'nonLetti': 1}), tA);
     });
-    casoRegola('RM14', 'riepilogo con ultimoMessaggio non nullo', no,
-        () async {
+    casoRegola('RM14', 'riepilogo con ultimoMessaggio non nullo', no, () async {
       await _senzaChat('accettata');
       return commit(
         _creaChat(
@@ -691,11 +762,15 @@ void definisciRegoleChat() {
       await _senzaChat('accettata');
       return commit(_creaChat(cambiRiepilogo: {'altro': uidC}), tA);
     });
-    casoRegola('RM14', 'riepilogo con altro uguale al proprietario', no,
-        () async {
-      await _senzaChat('accettata');
-      return commit(_creaChat(cambiRiepilogo: {'altro': uidA}), tA);
-    });
+    casoRegola(
+      'RM14',
+      'riepilogo con altro uguale al proprietario',
+      no,
+      () async {
+        await _senzaChat('accettata');
+        return commit(_creaChat(cambiRiepilogo: {'altro': uidA}), tA);
+      },
+    );
     casoRegola('RM14', 'riepilogo con tipo diverso da diretta', no, () async {
       await _senzaChat('accettata');
       return commit(_creaChat(cambiRiepilogo: {'tipo': 'evento'}), tA);
@@ -706,50 +781,55 @@ void definisciRegoleChat() {
     });
     casoRegola('RM14', 'riepilogo con creataIl non del server', no, () async {
       await _senzaChat('accettata');
-      return commit(
-        _creaChat(cambiRiepilogo: {'creataIl': fa(ore: 1)}),
-        tA,
-      );
+      return commit(_creaChat(cambiRiepilogo: {'creataIl': fa(ore: 1)}), tA);
     });
-    casoRegola('RM14', 'riepilogo in più per un proprietario estraneo (C)',
-        no, () async {
-      await _senzaChat('accettata');
-      return commit(
-        _creaChat(
-          extra: [
-            Scr.crea('utenti/$uidC/conversazioni/$coppiaAB', {
-              'tipo': 'diretta',
-              'altro': uidA,
-              'ultimoMessaggio': null,
-              'nonLetti': 0,
-              'creataIl': server,
-              'aggiornataIl': server,
-            }),
-          ],
-        ),
-        tA,
-      );
-    });
-    casoRegola('RM14', 'riepilogo per un proprietario estraneo al posto di B',
-        no, () async {
-      await _senzaChat('accettata');
-      return commit(
-        _creaChat(
-          senzaRiepB: true,
-          extra: [
-            Scr.crea('utenti/$uidC/conversazioni/$coppiaAB', {
-              'tipo': 'diretta',
-              'altro': uidA,
-              'ultimoMessaggio': null,
-              'nonLetti': 0,
-              'creataIl': server,
-              'aggiornataIl': server,
-            }),
-          ],
-        ),
-        tA,
-      );
-    });
+    casoRegola(
+      'RM14',
+      'riepilogo in più per un proprietario estraneo (C)',
+      no,
+      () async {
+        await _senzaChat('accettata');
+        return commit(
+          _creaChat(
+            extra: [
+              Scr.crea('utenti/$uidC/conversazioni/$coppiaAB', {
+                'tipo': 'diretta',
+                'altro': uidA,
+                'ultimoMessaggio': null,
+                'nonLetti': 0,
+                'creataIl': server,
+                'aggiornataIl': server,
+              }),
+            ],
+          ),
+          tA,
+        );
+      },
+    );
+    casoRegola(
+      'RM14',
+      'riepilogo per un proprietario estraneo al posto di B',
+      no,
+      () async {
+        await _senzaChat('accettata');
+        return commit(
+          _creaChat(
+            senzaRiepB: true,
+            extra: [
+              Scr.crea('utenti/$uidC/conversazioni/$coppiaAB', {
+                'tipo': 'diretta',
+                'altro': uidA,
+                'ultimoMessaggio': null,
+                'nonLetti': 0,
+                'creataIl': server,
+                'aggiornataIl': server,
+              }),
+            ],
+          ),
+          tA,
+        );
+      },
+    );
   });
 
   group('Immutabilità e lettura della chat (RM15, RM16)', () {
@@ -788,20 +868,30 @@ void definisciRegoleChat() {
       await _chatPronta();
       return leggiDoc('chat/$coppiaAB', tB);
     }, lettura: true);
-    casoRegola('RM16', 'A legge con get chat/A_B prima che esista', si,
-        () async {
-      await profiloAdmin(uidA);
-      return leggiDoc('chat/$coppiaAB', tA);
-    }, lettura: true);
+    casoRegola(
+      'RM16',
+      'A legge con get chat/A_B prima che esista',
+      si,
+      () async {
+        await profiloAdmin(uidA);
+        return leggiDoc('chat/$coppiaAB', tA);
+      },
+      lettura: true,
+    );
     casoRegola('RM16', 'C legge con get chat/A_B esistente', no, () async {
       await _chatPronta();
       return leggiDoc('chat/$coppiaAB', tC);
     }, lettura: true);
-    casoRegola('RM16', 'C legge con get chat/A_B prima che esista', no,
-        () async {
-      await profiloAdmin(uidA);
-      return leggiDoc('chat/$coppiaAB', tC);
-    }, lettura: true);
+    casoRegola(
+      'RM16',
+      'C legge con get chat/A_B prima che esista',
+      no,
+      () async {
+        await profiloAdmin(uidA);
+        return leggiDoc('chat/$coppiaAB', tC);
+      },
+      lettura: true,
+    );
     casoRegola('RM16', 'A legge con get chat/B_C (estranea)', no, () async {
       await _chatPronta();
       return leggiDoc('chat/utenteB_utenteC', tA);
@@ -810,12 +900,13 @@ void definisciRegoleChat() {
       await _chatPronta();
       return interrogaColl('chat', tA);
     });
-    casoRegola('RM16', 'query su chat con membri che contiene A', no,
-        () async {
+    casoRegola('RM16', 'query su chat con membri che contiene A', no, () async {
       await _chatPronta();
-      return interrogaColl('chat', tA, filtri: [
-        ('membri', 'ARRAY_CONTAINS', uidA),
-      ]);
+      return interrogaColl(
+        'chat',
+        tA,
+        filtri: [('membri', 'ARRAY_CONTAINS', uidA)],
+      );
     });
     casoRegola('RM16', 'non autenticato legge chat/A_B', no, () async {
       await _chatPronta();
@@ -824,54 +915,51 @@ void definisciRegoleChat() {
   });
 
   group('Concorrenza (RM17)', () {
-    test(
-      'RM17: A e B inviano nello stesso momento -> entrambi consentiti, '
-      'riepiloghi coerenti, non letti +1 ciascuno',
-      () async {
-        if (motivoSalto != null) {
-          markTestSkipped(motivoSalto!);
-          return;
-        }
-        await _chatPronta();
-        const giri = 8;
-        for (var i = 0; i < giri; i++) {
-          final stati = await Future.wait([
-            commit(_invio(chi: uidA, id: 'a$i', testo: 'da A $i'), tA),
-            commit(_invio(chi: uidB, id: 'b$i', testo: 'da B $i'), tB),
-          ]);
-          expect(stati, [200, 200], reason: 'giro $i: $ultimaRisposta');
+    test('RM17: A e B inviano nello stesso momento -> entrambi consentiti, '
+        'riepiloghi coerenti, non letti +1 ciascuno', () async {
+      if (motivoSalto != null) {
+        markTestSkipped(motivoSalto!);
+        return;
+      }
+      await _chatPronta();
+      const giri = 8;
+      for (var i = 0; i < giri; i++) {
+        final stati = await Future.wait([
+          commit(_invio(chi: uidA, id: 'a$i', testo: 'da A $i'), tA),
+          commit(_invio(chi: uidB, id: 'b$i', testo: 'da B $i'), tB),
+        ]);
+        expect(stati, [200, 200], reason: 'giro $i: $ultimaRisposta');
 
-          final riepA = await _documento(_riep(uidA));
-          final riepB = await _documento(_riep(uidB));
-          // Entrambi i riepiloghi puntano allo stesso ultimo messaggio...
-          expect(_idUltimo(riepA), _idUltimo(riepB), reason: 'giro $i');
-          // ...ed è quello con inviatoIl maggiore.
-          final mA = await _documento('chat/$coppiaAB/messaggi/a$i');
-          final mB = await _documento('chat/$coppiaAB/messaggi/b$i');
-          final tempoA = DateTime.parse(
-            mA['inviatoIl']['timestampValue'] as String,
-          );
-          final tempoB = DateTime.parse(
-            mB['inviatoIl']['timestampValue'] as String,
-          );
-          // Con lo stesso inviatoIl (l'ora del server ha la precisione del
-          // millisecondo) l'ordine è indifferente: vale il commit successivo.
-          final attesi = tempoA == tempoB
-              ? ['a$i', 'b$i']
-              : [tempoA.isAfter(tempoB) ? 'a$i' : 'b$i'];
-          expect(
-            attesi,
-            contains(_idUltimo(riepA)),
-            reason:
-                'giro $i: vince il messaggio più recente '
-                '(a=${mA['inviatoIl']['timestampValue']} '
-                'b=${mB['inviatoIl']['timestampValue']})',
-          );
-          // A parte da 3 non letti: riceve un messaggio di B per giro.
-          expect(_nonLetti(riepA), 3 + i + 1, reason: 'giro $i non letti A');
-          expect(_nonLetti(riepB), i + 1, reason: 'giro $i non letti B');
-        }
-      },
-    );
+        final riepA = await _documento(_riep(uidA));
+        final riepB = await _documento(_riep(uidB));
+        // Entrambi i riepiloghi puntano allo stesso ultimo messaggio...
+        expect(_idUltimo(riepA), _idUltimo(riepB), reason: 'giro $i');
+        // ...ed è quello con inviatoIl maggiore.
+        final mA = await _documento('chat/$coppiaAB/messaggi/a$i');
+        final mB = await _documento('chat/$coppiaAB/messaggi/b$i');
+        final tempoA = DateTime.parse(
+          mA['inviatoIl']['timestampValue'] as String,
+        );
+        final tempoB = DateTime.parse(
+          mB['inviatoIl']['timestampValue'] as String,
+        );
+        // Con lo stesso inviatoIl (l'ora del server ha la precisione del
+        // millisecondo) l'ordine è indifferente: vale il commit successivo.
+        final attesi = tempoA == tempoB
+            ? ['a$i', 'b$i']
+            : [tempoA.isAfter(tempoB) ? 'a$i' : 'b$i'];
+        expect(
+          attesi,
+          contains(_idUltimo(riepA)),
+          reason:
+              'giro $i: vince il messaggio più recente '
+              '(a=${mA['inviatoIl']['timestampValue']} '
+              'b=${mB['inviatoIl']['timestampValue']})',
+        );
+        // A parte da 3 non letti: riceve un messaggio di B per giro.
+        expect(_nonLetti(riepA), 3 + i + 1, reason: 'giro $i non letti A');
+        expect(_nonLetti(riepB), i + 1, reason: 'giro $i non letti B');
+      }
+    });
   });
 }

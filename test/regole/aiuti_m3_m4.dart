@@ -93,9 +93,9 @@ Future<(int, String)> http(
       r.add(utf8.encode(jsonEncode(corpo)));
     }
     final risposta = await r.close();
-    final testo = await const Utf8Decoder(
-      allowMalformed: true,
-    ).bind(risposta).join();
+    final testo = await const Utf8Decoder(allowMalformed: true)
+        .bind(risposta)
+        .join();
     ultimaRisposta = testo.length > 300 ? testo.substring(0, 300) : testo;
     return (risposta.statusCode, testo);
   } finally {
@@ -318,24 +318,22 @@ Future<void> profiloAdmin(
 });
 
 /// Documento `utenti/{uid}` valido, con il contatore facoltativo.
-Future<void> utenteAdmin(
-  String uid, {
-  DateTime? giorno,
-  Object? nelGiorno,
-}) => adminScrivi('utenti/$uid', {
-  'maggiorenne': true,
-  'maggiorenneDichiaratoIl': fa(giorni: 2),
-  'informativaVersione': '2026-12-chat-provvisoria',
-  'informativaAccettataIl': fa(giorni: 2),
-  'terminiVersione': '2026-12-provvisori',
-  'terminiAccettatiIl': fa(giorni: 2),
-  'creatoIl': fa(giorni: 2),
-  'aggiornatoIl': fa(giorni: 2),
-  if (giorno != null) 'richiesteGiorno': giorno,
-  if (nelGiorno != null) 'richiesteNelGiorno': nelGiorno,
-});
+Future<void> utenteAdmin(String uid, {DateTime? giorno, Object? nelGiorno}) =>
+    adminScrivi('utenti/$uid', {
+      'maggiorenne': true,
+      'maggiorenneDichiaratoIl': fa(giorni: 2),
+      'informativaVersione': '2026-12-chat-provvisoria',
+      'informativaAccettataIl': fa(giorni: 2),
+      'terminiVersione': '2026-12-provvisori',
+      'terminiAccettatiIl': fa(giorni: 2),
+      'creatoIl': fa(giorni: 2),
+      'aggiornatoIl': fa(giorni: 2),
+      'richiesteGiorno': ?giorno,
+      'richiesteNelGiorno': ?nelGiorno,
+    });
 
-String idCoppia(String x, String y) => x.compareTo(y) < 0 ? '${x}_$y' : '${y}_$x';
+String idCoppia(String x, String y) =>
+    x.compareTo(y) < 0 ? '${x}_$y' : '${y}_$x';
 List<String> membriOrdinati(String x, String y) =>
     x.compareTo(y) < 0 ? [x, y] : [y, x];
 
@@ -371,8 +369,11 @@ Future<void> bloccoAdmin(String bloccante, String bloccato) =>
       'creatoIl': fa(giorni: 1),
     });
 
-Map<String, Object?> ultimoMessaggioDi(String id, String autore, String testo) =>
-    {'id': id, 'autore': autore, 'testo': testo, 'inviatoIl': fa(ore: 1)};
+Map<String, Object?> ultimoMessaggioDi(
+  String id,
+  String autore,
+  String testo,
+) => {'id': id, 'autore': autore, 'testo': testo, 'inviatoIl': fa(ore: 1)};
 
 /// Chat diretta tra x e y con i due riepiloghi (vuoti o con un messaggio).
 Future<void> chatAdmin(
@@ -483,8 +484,7 @@ void casoRegola(
       expect(
         passato,
         isTrue,
-        reason:
-            'atteso ${atteso.name}, ottenuto HTTP $stato ($ultimaRisposta)',
+        reason: 'atteso ${atteso.name}, ottenuto HTTP $stato ($ultimaRisposta)',
       );
     },
   );

@@ -85,126 +85,216 @@ void definisciRegoleSicurezza() {
   group('Blocchi (RB1-RB8)', () {
     casoRegola('RB1', 'A crea blocchi/A_B senza contatto', si, () async {
       await _base();
-      return commit([Scr.crea('blocchi/$uidA' '_$uidB', _blocco())], tA);
-    });
-    casoRegola('RB1', 'nomeBloccato di 2 e di 30 caratteri (limiti)', si,
-        () async {
-      await _base();
-      final a = await commit([
-        Scr.crea('blocchi/$uidA' '_$uidB', _blocco({'nomeBloccato': 'Lu'})),
-      ], tA);
-      if (a != 200) return a;
       return commit([
         Scr.crea(
-          'blocchi/$uidA' '_$uidC',
-          _blocco({'bloccato': uidC, 'nomeBloccato': 'x' * 30}),
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco(),
         ),
       ], tA);
     });
-    casoRegola('RB1', 'blocco di un utente senza profilo (ammesso)', si,
-        () async {
-      await _base();
-      return commit([
-        Scr.crea('blocchi/$uidA' '_$uidD', _blocco({'bloccato': uidD})),
-      ], tA);
-    });
+    casoRegola(
+      'RB1',
+      'nomeBloccato di 2 e di 30 caratteri (limiti)',
+      si,
+      () async {
+        await _base();
+        final a = await commit([
+          Scr.crea(
+            'blocchi/$uidA'
+            '_$uidB',
+            _blocco({'nomeBloccato': 'Lu'}),
+          ),
+        ], tA);
+        if (a != 200) return a;
+        return commit([
+          Scr.crea(
+            'blocchi/$uidA'
+            '_$uidC',
+            _blocco({'bloccato': uidC, 'nomeBloccato': 'x' * 30}),
+          ),
+        ], tA);
+      },
+    );
+    casoRegola(
+      'RB1',
+      'blocco di un utente senza profilo (ammesso)',
+      si,
+      () async {
+        await _base();
+        return commit([
+          Scr.crea(
+            'blocchi/$uidA'
+            '_$uidD',
+            _blocco({'bloccato': uidD}),
+          ),
+        ], tA);
+      },
+    );
 
     for (final stato in ['accettata', 'inAttesa']) {
-      casoRegola('RB2', 'blocco con contatto $stato chiuso nello stesso batch',
-          si, () async {
-        await _base();
-        await contattoAdmin(uidA, uidB, stato: stato);
-        return commit([
-          Scr.crea('blocchi/$uidA' '_$uidB', _blocco()),
-          _chiudiContatto(),
-        ], tA);
-      });
-      casoRegola('RB2', 'blocco con contatto $stato lasciato aperto', no,
-          () async {
-        await _base();
-        await contattoAdmin(uidA, uidB, stato: stato);
-        return commit([Scr.crea('blocchi/$uidA' '_$uidB', _blocco())], tA);
-      });
+      casoRegola(
+        'RB2',
+        'blocco con contatto $stato chiuso nello stesso batch',
+        si,
+        () async {
+          await _base();
+          await contattoAdmin(uidA, uidB, stato: stato);
+          return commit([
+            Scr.crea(
+              'blocchi/$uidA'
+              '_$uidB',
+              _blocco(),
+            ),
+            _chiudiContatto(),
+          ], tA);
+        },
+      );
+      casoRegola(
+        'RB2',
+        'blocco con contatto $stato lasciato aperto',
+        no,
+        () async {
+          await _base();
+          await contattoAdmin(uidA, uidB, stato: stato);
+          return commit([
+            Scr.crea(
+              'blocchi/$uidA'
+              '_$uidB',
+              _blocco(),
+            ),
+          ], tA);
+        },
+      );
     }
     casoRegola('RB2', 'blocco con contatto già chiuso', si, () async {
       await _base();
       await contattoAdmin(uidA, uidB, stato: 'chiusa');
-      return commit([Scr.crea('blocchi/$uidA' '_$uidB', _blocco())], tA);
-    });
-    casoRegola('RB2', 'blocco con contatto accettato solo aggiornato, non chiuso',
-        no, () async {
-      await _base();
-      await contattoAdmin(uidA, uidB);
       return commit([
-        Scr.crea('blocchi/$uidA' '_$uidB', _blocco()),
-        Scr.aggiorna('contatti/$coppiaAB', {
-          'aggiornataIl': server,
-        }),
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco(),
+        ),
       ], tA);
     });
+    casoRegola(
+      'RB2',
+      'blocco con contatto accettato solo aggiornato, non chiuso',
+      no,
+      () async {
+        await _base();
+        await contattoAdmin(uidA, uidB);
+        return commit([
+          Scr.crea(
+            'blocchi/$uidA'
+            '_$uidB',
+            _blocco(),
+          ),
+          Scr.aggiorna('contatti/$coppiaAB', {'aggiornataIl': server}),
+        ], tA);
+      },
+    );
 
     // RB3
     casoRegola('RB3', 'id B_A con bloccante A', no, () async {
       await _base();
-      return commit([Scr.crea('blocchi/$uidB' '_$uidA', _blocco())], tA);
+      return commit([
+        Scr.crea(
+          'blocchi/$uidB'
+          '_$uidA',
+          _blocco(),
+        ),
+      ], tA);
     });
     casoRegola('RB3', 'blocchi/A_A (bloccato == A)', no, () async {
       await _base();
       return commit([
-        Scr.crea('blocchi/$uidA' '_$uidA', _blocco({'bloccato': uidA})),
-      ], tA);
-    });
-    casoRegola('RB3', 'bloccante diverso da A (B blocca scrivendo come A)', no,
-        () async {
-      await _base();
-      return commit([
         Scr.crea(
-          'blocchi/$uidB' '_$uidC',
-          _blocco({'bloccante': uidB, 'bloccato': uidC}),
+          'blocchi/$uidA'
+          '_$uidA',
+          _blocco({'bloccato': uidA}),
         ),
       ], tA);
     });
-    casoRegola('RB3', 'A crea un blocco con bloccato == A e bloccante B', no,
-        () async {
-      await _base();
-      return commit([
-        Scr.crea(
-          'blocchi/$uidB' '_$uidA',
-          _blocco({'bloccante': uidB, 'bloccato': uidA}),
-        ),
-      ], tA);
-    });
+    casoRegola(
+      'RB3',
+      'bloccante diverso da A (B blocca scrivendo come A)',
+      no,
+      () async {
+        await _base();
+        return commit([
+          Scr.crea(
+            'blocchi/$uidB'
+            '_$uidC',
+            _blocco({'bloccante': uidB, 'bloccato': uidC}),
+          ),
+        ], tA);
+      },
+    );
+    casoRegola(
+      'RB3',
+      'A crea un blocco con bloccato == A e bloccante B',
+      no,
+      () async {
+        await _base();
+        return commit([
+          Scr.crea(
+            'blocchi/$uidB'
+            '_$uidA',
+            _blocco({'bloccante': uidB, 'bloccato': uidA}),
+          ),
+        ], tA);
+      },
+    );
     casoRegola('RB3', 'campo in più', no, () async {
       await _base();
       return commit([
-        Scr.crea('blocchi/$uidA' '_$uidB', _blocco({'motivo': 'x'})),
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco({'motivo': 'x'}),
+        ),
       ], tA);
     });
     for (final campo in ['nomeBloccato', 'creatoIl', 'bloccante', 'bloccato']) {
       casoRegola('RB3', 'senza il campo $campo', no, () async {
         await _base();
         return commit([
-          Scr.crea('blocchi/$uidA' '_$uidB', _blocco({campo: togli})),
+          Scr.crea(
+            'blocchi/$uidA'
+            '_$uidB',
+            _blocco({campo: togli}),
+          ),
         ], tA);
       });
     }
     casoRegola('RB3', 'creatoIl non del server', no, () async {
       await _base();
       return commit([
-        Scr.crea('blocchi/$uidA' '_$uidB', _blocco({'creatoIl': fa(ore: 1)})),
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco({'creatoIl': fa(ore: 1)}),
+        ),
       ], tA);
     });
     casoRegola('RB3', 'nomeBloccato di 1 carattere', no, () async {
       await _base();
       return commit([
-        Scr.crea('blocchi/$uidA' '_$uidB', _blocco({'nomeBloccato': 'L'})),
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco({'nomeBloccato': 'L'}),
+        ),
       ], tA);
     });
     casoRegola('RB3', 'nomeBloccato di 31 caratteri', no, () async {
       await _base();
       return commit([
         Scr.crea(
-          'blocchi/$uidA' '_$uidB',
+          'blocchi/$uidA'
+          '_$uidB',
           _blocco({'nomeBloccato': 'x' * 31}),
         ),
       ], tA);
@@ -212,39 +302,68 @@ void definisciRegoleSicurezza() {
     casoRegola('RB3', 'nomeBloccato non stringa', no, () async {
       await _base();
       return commit([
-        Scr.crea('blocchi/$uidA' '_$uidB', _blocco({'nomeBloccato': 12})),
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco({'nomeBloccato': 12}),
+        ),
       ], tA);
     });
 
     // RB4
     casoRegola('RB4', 'utente con email non verificata', no, () async {
       await _base();
-      return commit([Scr.crea('blocchi/$uidA' '_$uidB', _blocco())],
-          tANonVerificato);
+      return commit([
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco(),
+        ),
+      ], tANonVerificato);
     });
     casoRegola('RB4', 'utente non autenticato', no, () async {
       await _base();
-      return commit([Scr.crea('blocchi/$uidA' '_$uidB', _blocco())], null);
+      return commit([
+        Scr.crea(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco(),
+        ),
+      ], null);
     });
 
     // RB5
     casoRegola('RB5', 'A ricrea blocchi/A_B già esistente', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return commit([Scr.imposta('blocchi/$uidA' '_$uidB', _blocco())], tA);
+      return commit([
+        Scr.imposta(
+          'blocchi/$uidA'
+          '_$uidB',
+          _blocco(),
+        ),
+      ], tA);
     });
     casoRegola('RB5', 'A modifica nomeBloccato di blocchi/A_B', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
       return commit([
-        Scr.aggiorna('blocchi/$uidA' '_$uidB', {'nomeBloccato': 'Altro'}),
+        Scr.aggiorna(
+          'blocchi/$uidA'
+          '_$uidB',
+          {'nomeBloccato': 'Altro'},
+        ),
       ], tA);
     });
     casoRegola('RB5', 'B modifica blocchi/A_B', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
       return commit([
-        Scr.aggiorna('blocchi/$uidA' '_$uidB', {'nomeBloccato': 'Altro'}),
+        Scr.aggiorna(
+          'blocchi/$uidA'
+          '_$uidB',
+          {'nomeBloccato': 'Altro'},
+        ),
       ], tB);
     });
 
@@ -252,26 +371,48 @@ void definisciRegoleSicurezza() {
     casoRegola('RB6', 'A cancella blocchi/A_B (sblocco)', si, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return commit([Scr.cancella('blocchi/$uidA' '_$uidB')], tA);
+      return commit([
+        Scr.cancella(
+          'blocchi/$uidA'
+          '_$uidB',
+        ),
+      ], tA);
     });
     casoRegola('RB6', 'B cancella blocchi/A_B', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return commit([Scr.cancella('blocchi/$uidA' '_$uidB')], tB);
+      return commit([
+        Scr.cancella(
+          'blocchi/$uidA'
+          '_$uidB',
+        ),
+      ], tB);
     });
     casoRegola('RB6', 'C cancella blocchi/A_B', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return commit([Scr.cancella('blocchi/$uidA' '_$uidB')], tC);
+      return commit([
+        Scr.cancella(
+          'blocchi/$uidA'
+          '_$uidB',
+        ),
+      ], tC);
     });
     casoRegola('RB6', 'non autenticato cancella blocchi/A_B', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return commit([Scr.cancella('blocchi/$uidA' '_$uidB')], null);
+      return commit([
+        Scr.cancella(
+          'blocchi/$uidA'
+          '_$uidB',
+        ),
+      ], null);
     });
 
     // RB7
-    final idBlocco = '$uidA' '_$uidB';
+    final idBlocco =
+        '$uidA'
+        '_$uidB';
     casoRegola('RB7', 'A legge con get blocchi/A_B', si, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
@@ -287,22 +428,33 @@ void definisciRegoleSicurezza() {
       await bloccoAdmin(uidA, uidB);
       return leggiDoc('blocchi/$idBlocco', tC);
     }, lettura: true);
-    casoRegola('RB7', 'C legge con get un blocco assente tra A e B', no,
-        () async {
-      await _base();
-      return leggiDoc('blocchi/$idBlocco', tC);
-    }, lettura: true);
+    casoRegola(
+      'RB7',
+      'C legge con get un blocco assente tra A e B',
+      no,
+      () async {
+        await _base();
+        return leggiDoc('blocchi/$idBlocco', tC);
+      },
+      lettura: true,
+    );
     casoRegola('RB7', 'A query bloccante == A', si, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return interrogaColl('blocchi', tA,
-          filtri: [('bloccante', 'EQUAL', uidA)]);
+      return interrogaColl(
+        'blocchi',
+        tA,
+        filtri: [('bloccante', 'EQUAL', uidA)],
+      );
     });
     casoRegola('RB7', 'B query bloccato == B', si, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return interrogaColl('blocchi', tB,
-          filtri: [('bloccato', 'EQUAL', uidB)]);
+      return interrogaColl(
+        'blocchi',
+        tB,
+        filtri: [('bloccato', 'EQUAL', uidB)],
+      );
     });
     casoRegola('RB7', 'A query senza filtro', no, () async {
       await _base();
@@ -312,18 +464,27 @@ void definisciRegoleSicurezza() {
     casoRegola('RB7', 'A query con bloccato == C', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return interrogaColl('blocchi', tA,
-          filtri: [('bloccato', 'EQUAL', uidC)]);
+      return interrogaColl(
+        'blocchi',
+        tA,
+        filtri: [('bloccato', 'EQUAL', uidC)],
+      );
     });
     casoRegola('RB7', 'C query con bloccante == A', no, () async {
       await _base();
       await bloccoAdmin(uidA, uidB);
-      return interrogaColl('blocchi', tC,
-          filtri: [('bloccante', 'EQUAL', uidA)]);
+      return interrogaColl(
+        'blocchi',
+        tC,
+        filtri: [('bloccante', 'EQUAL', uidA)],
+      );
     });
 
     // RB8
-    Future<void> conBlocco({String bloccante = uidA, String bloccato = uidB}) async {
+    Future<void> conBlocco({
+      String bloccante = uidA,
+      String bloccato = uidB,
+    }) async {
       await _base();
       await contattoAdmin(uidA, uidB);
       await bloccoAdmin(bloccante, bloccato);
@@ -341,35 +502,51 @@ void definisciRegoleSicurezza() {
       await conBlocco(bloccante: uidB, bloccato: uidA);
       return leggiDoc('profili/$uidA', tB);
     }, lettura: true);
-    casoRegola('RB8', 'A legge il proprio profilo con il blocco', si,
-        () async {
+    casoRegola('RB8', 'A legge il proprio profilo con il blocco', si, () async {
       await conBlocco();
       return leggiDoc('profili/$uidA', tA);
     }, lettura: true);
-    casoRegola('RB8', 'B legge il proprio profilo con il blocco', si,
-        () async {
+    casoRegola('RB8', 'B legge il proprio profilo con il blocco', si, () async {
       await conBlocco();
       return leggiDoc('profili/$uidB', tB);
     }, lettura: true);
-    casoRegola('RB8', 'C legge profili/A e profili/B (nessun blocco suo)', si,
-        () async {
-      await conBlocco();
-      final a = await leggiDoc('profili/$uidA', tC);
-      if (a != 200) return a;
-      return leggiDoc('profili/$uidB', tC);
-    }, lettura: true);
-    casoRegola('RB8', 'dopo lo sblocco B legge profili/A visibile', si,
-        () async {
-      await conBlocco();
-      await adminCancella('blocchi/$uidA' '_$uidB');
-      return leggiDoc('profili/$uidA', tB);
-    }, lettura: true);
-    casoRegola('RB8', 'B legge profili/A nascosto con contatto e blocco', no,
-        () async {
-      await conBlocco();
-      await profiloAdmin(uidA, visibile: false);
-      return leggiDoc('profili/$uidA', tB);
-    }, lettura: true);
+    casoRegola(
+      'RB8',
+      'C legge profili/A e profili/B (nessun blocco suo)',
+      si,
+      () async {
+        await conBlocco();
+        final a = await leggiDoc('profili/$uidA', tC);
+        if (a != 200) return a;
+        return leggiDoc('profili/$uidB', tC);
+      },
+      lettura: true,
+    );
+    casoRegola(
+      'RB8',
+      'dopo lo sblocco B legge profili/A visibile',
+      si,
+      () async {
+        await conBlocco();
+        await adminCancella(
+          'blocchi/$uidA'
+          '_$uidB',
+        );
+        return leggiDoc('profili/$uidA', tB);
+      },
+      lettura: true,
+    );
+    casoRegola(
+      'RB8',
+      'B legge profili/A nascosto con contatto e blocco',
+      no,
+      () async {
+        await conBlocco();
+        await profiloAdmin(uidA, visibile: false);
+        return leggiDoc('profili/$uidA', tB);
+      },
+      lettura: true,
+    );
   });
 
   group('Foto in Storage (RB9)', () {
@@ -383,11 +560,16 @@ void definisciRegoleSicurezza() {
       expect([a, b], [200, 200], reason: 'caricamento foto: $ultimaRisposta');
     }
 
-    casoRegola('RB9', 'senza blocchi B scarica la foto di A (controllo)', si,
-        () async {
-      await preparaFoto();
-      return scaricaFoto(fotoA, tB);
-    }, storage: true);
+    casoRegola(
+      'RB9',
+      'senza blocchi B scarica la foto di A (controllo)',
+      si,
+      () async {
+        await preparaFoto();
+        return scaricaFoto(fotoA, tB);
+      },
+      storage: true,
+    );
     casoRegola('RB9', 'con blocchi/A_B B scarica la foto di A', no, () async {
       await preparaFoto();
       await bloccoAdmin(uidA, uidB);
@@ -413,19 +595,32 @@ void definisciRegoleSicurezza() {
       await bloccoAdmin(uidA, uidB);
       return scaricaFoto(fotoB, tC);
     }, storage: true);
-    casoRegola('RB9', 'con blocchi/A_B A scarica la propria foto', si,
-        () async {
-      await preparaFoto();
-      await bloccoAdmin(uidA, uidB);
-      return scaricaFoto(fotoA, tA);
-    }, storage: true);
-    casoRegola('RB9', 'dopo lo sblocco B scarica di nuovo la foto di A', si,
-        () async {
-      await preparaFoto();
-      await bloccoAdmin(uidA, uidB);
-      await adminCancella('blocchi/$uidA' '_$uidB');
-      return scaricaFoto(fotoA, tB);
-    }, storage: true);
+    casoRegola(
+      'RB9',
+      'con blocchi/A_B A scarica la propria foto',
+      si,
+      () async {
+        await preparaFoto();
+        await bloccoAdmin(uidA, uidB);
+        return scaricaFoto(fotoA, tA);
+      },
+      storage: true,
+    );
+    casoRegola(
+      'RB9',
+      'dopo lo sblocco B scarica di nuovo la foto di A',
+      si,
+      () async {
+        await preparaFoto();
+        await bloccoAdmin(uidA, uidB);
+        await adminCancella(
+          'blocchi/$uidA'
+          '_$uidB',
+        );
+        return scaricaFoto(fotoA, tB);
+      },
+      storage: true,
+    );
   });
 
   group('Segnalazioni (RG1-RG10)', () {
@@ -440,14 +635,18 @@ void definisciRegoleSicurezza() {
       'inappropriato',
       'minori',
     ]) {
-      casoRegola('RG1', 'motivo $motivo con nota di 500 caratteri', si,
-          () async {
-        await _base();
-        return _segnala(
-          _segnalazioneUtente({'motivo': motivo, 'nota': 'n' * 500}),
-          tA,
-        );
-      });
+      casoRegola(
+        'RG1',
+        'motivo $motivo con nota di 500 caratteri',
+        si,
+        () async {
+          await _base();
+          return _segnala(
+            _segnalazioneUtente({'motivo': motivo, 'nota': 'n' * 500}),
+            tA,
+          );
+        },
+      );
     }
     casoRegola('RG1', 'motivo altro con una nota', si, () async {
       await _base();
@@ -531,21 +730,29 @@ void definisciRegoleSicurezza() {
       await _base();
       return _segnala(_segnalazioneUtente(), null);
     });
-    casoRegola('RG4', 'tipo utente con campi del messaggio valorizzati', no,
-        () async {
-      await _chatConMessaggi();
-      return _segnala(
-        _segnalazioneUtente({'chatId': coppiaAB, 'messaggioId': 'm1'}),
-        tA,
-      );
-    });
+    casoRegola(
+      'RG4',
+      'tipo utente con campi del messaggio valorizzati',
+      no,
+      () async {
+        await _chatConMessaggi();
+        return _segnala(
+          _segnalazioneUtente({'chatId': coppiaAB, 'messaggioId': 'm1'}),
+          tA,
+        );
+      },
+    );
 
     // RG5
-    casoRegola('RG5', 'A segnala un messaggio di B (testo identico)', si,
-        () async {
-      await _chatConMessaggi();
-      return _segnala(_segnalazioneMessaggio(), tA);
-    });
+    casoRegola(
+      'RG5',
+      'A segnala un messaggio di B (testo identico)',
+      si,
+      () async {
+        await _chatConMessaggi();
+        return _segnala(_segnalazioneMessaggio(), tA);
+      },
+    );
     casoRegola('RG5', 'B segnala un messaggio di A', si, () async {
       await _chatConMessaggi();
       return _segnala(
@@ -592,11 +799,15 @@ void definisciRegoleSicurezza() {
         tA,
       );
     });
-    casoRegola('RG6', 'C (estraneo alla chat) segnala un messaggio di B', no,
-        () async {
-      await _chatConMessaggi();
-      return _segnala(_segnalazioneMessaggio({'autore': uidC}), tC);
-    });
+    casoRegola(
+      'RG6',
+      'C (estraneo alla chat) segnala un messaggio di B',
+      no,
+      () async {
+        await _chatConMessaggi();
+        return _segnala(_segnalazioneMessaggio({'autore': uidC}), tC);
+      },
+    );
     casoRegola('RG6', 'messaggio inesistente', no, () async {
       await _chatConMessaggi();
       return _segnala(_segnalazioneMessaggio({'messaggioId': 'zzz'}), tA);
@@ -608,11 +819,15 @@ void definisciRegoleSicurezza() {
         tA,
       );
     });
-    casoRegola('RG6', 'segnalato diverso dall\'autore del messaggio (C)', no,
-        () async {
-      await _chatConMessaggi();
-      return _segnala(_segnalazioneMessaggio({'segnalato': uidC}), tA);
-    });
+    casoRegola(
+      'RG6',
+      'segnalato diverso dall\'autore del messaggio (C)',
+      no,
+      () async {
+        await _chatConMessaggi();
+        return _segnala(_segnalazioneMessaggio({'segnalato': uidC}), tA);
+      },
+    );
     casoRegola('RG6', 'profiloFalso con tipo messaggio', no, () async {
       await _chatConMessaggi();
       return _segnala(_segnalazioneMessaggio({'motivo': 'profiloFalso'}), tA);
@@ -621,22 +836,26 @@ void definisciRegoleSicurezza() {
       await _chatConMessaggi();
       return _segnala(_segnalazioneMessaggio({'chatId': null}), tA);
     });
-    casoRegola('RG6', 'messaggio di una chat altrui (A_C) segnalata da A', no,
-        () async {
-      await _chatConMessaggi();
-      await contattoAdmin(uidB, uidC);
-      await chatAdmin(uidB, uidC);
-      await messaggioAdmin('utenteB_utenteC', 'x1', uidC, 'Ciao Luca');
-      return _segnala(
-        _segnalazioneMessaggio({
-          'segnalato': uidC,
-          'chatId': 'utenteB_utenteC',
-          'messaggioId': 'x1',
-          'testoMessaggio': 'Ciao Luca',
-        }),
-        tA,
-      );
-    });
+    casoRegola(
+      'RG6',
+      'messaggio di una chat altrui (A_C) segnalata da A',
+      no,
+      () async {
+        await _chatConMessaggi();
+        await contattoAdmin(uidB, uidC);
+        await chatAdmin(uidB, uidC);
+        await messaggioAdmin('utenteB_utenteC', 'x1', uidC, 'Ciao Luca');
+        return _segnala(
+          _segnalazioneMessaggio({
+            'segnalato': uidC,
+            'chatId': 'utenteB_utenteC',
+            'messaggioId': 'x1',
+            'testoMessaggio': 'Ciao Luca',
+          }),
+          tA,
+        );
+      },
+    );
 
     // RG7
     Future<void> conSegnalazione() async {
@@ -658,8 +877,11 @@ void definisciRegoleSicurezza() {
       }, lettura: true);
       casoRegola('RG7', '$chi legge con una query', no, () async {
         await conSegnalazione();
-        return interrogaColl('segnalazioni', tok,
-            filtri: [('autore', 'EQUAL', uidA)]);
+        return interrogaColl(
+          'segnalazioni',
+          tok,
+          filtri: [('autore', 'EQUAL', uidA)],
+        );
       });
     }
 
@@ -678,7 +900,9 @@ void definisciRegoleSicurezza() {
     }
     casoRegola('RG8', 'A riscrive una segnalazione esistente', no, () async {
       await conSegnalazione();
-      return commit([Scr.imposta('segnalazioni/s1', _segnalazioneUtente())], tA);
+      return commit([
+        Scr.imposta('segnalazioni/s1', _segnalazioneUtente()),
+      ], tA);
     });
 
     // RG9
@@ -700,11 +924,15 @@ void definisciRegoleSicurezza() {
       await bloccoAdmin(uidB, uidA);
       return _segnala(_segnalazioneUtente(), tA);
     });
-    casoRegola('RG10', 'con blocchi/A_B A segnala un messaggio di B', si,
-        () async {
-      await _chatConMessaggi();
-      await bloccoAdmin(uidA, uidB);
-      return _segnala(_segnalazioneMessaggio(), tA);
-    });
+    casoRegola(
+      'RG10',
+      'con blocchi/A_B A segnala un messaggio di B',
+      si,
+      () async {
+        await _chatConMessaggi();
+        await bloccoAdmin(uidA, uidB);
+        return _segnala(_segnalazioneMessaggio(), tA);
+      },
+    );
   });
 }
