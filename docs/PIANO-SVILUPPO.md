@@ -13,6 +13,7 @@ Indice
 4. Schema delle dipendenze e percorso critico M0–M1
 5. Passi di M2–M7 (grana grossa)
 6. Prompt di avvio dei passi immediati
+7. Giro integrato M0 (2026-12-02)
 
 ---
 
@@ -23,7 +24,7 @@ Indice
 | Chi | Ruolo nel ciclo | Possiede (scrive solo qui) |
 |---|---|---|
 | `project-manager` (PM) | Specifiche, piano, backlog, chiusura dei passi e delle milestone | `docs/` tranne `docs/design/` e `docs/BUG.md` |
-| `sviluppatore` | Modelli, servizi, provider, regole, configurazione del progetto | `lib/models/`, `lib/services/`, `lib/providers/`, `lib/core/` (tranne `theme/` e `testi/`), `lib/main.dart`, `pubspec.yaml`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `storage.rules`, `functions/`, `.github/`, `android/`, `ios/`, `test/models/`, `test/services/`, `test/providers/` |
+| `sviluppatore` | Modelli, servizi, provider, regole, configurazione del progetto | `lib/models/`, `lib/services/`, `lib/providers/`, `lib/core/` (tranne `theme/` e `testi/`), `lib/main.dart`, `pubspec.yaml`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `storage.rules`, `functions/`, `.github/`, `android/`, `ios/`, `test/models/`, `test/services/`, `test/providers/`, `test/core/` |
 | `designer` | Design system, tema, schermate, widget | `docs/design/`, `lib/core/theme/`, `lib/core/testi/`, `lib/features/*/screens/`, `lib/features/*/widgets/` |
 | `tester` | Test, verifica dei criteri, bug | `test/` (tranne le tre cartelle dello sviluppatore), `integration_test/`, `docs/BUG.md` |
 | **Bruno** | Decide, approva, fa il merge, compie le azioni sugli account (Firebase, store) | — |
@@ -654,3 +655,47 @@ Branch: design/p0-10-design-system. Capitolo nel manuale. Push e PR, non fare me
 Fatto quando: vale il criterio di fatto di P0.10 (contrasto almeno 4,5:1, analyze e test
 verdi, segnaposto visibili in chiaro e scuro). Resoconto con la sezione Consegna.
 ```
+
+---
+
+## 7. Giro integrato M0 (2026-12-02)
+
+Modalità decisa da Bruno per avviare subito lo sviluppo senza attendere i merge tra un
+passo e l'altro. Vale **solo** per questo giro; dopo si torna al protocollo della sezione 1.
+
+### Regole del giro
+- **Un solo branch di integrazione:** `feature/m0-scheletro-accesso`, impilato su
+  `docs/roadmap-mvp` (eccezione di 1.3 autorizzata per l'intero M0 ridotto). Tutti gli
+  agenti committano lì, **uno alla volta, in sequenza**; nessun branch personale, nessun
+  push né PR (li gestisce il coordinatore della sessione).
+- **Passaggio di consegne nel file** [consegne/M0-giro-integrato.md](consegne/M0-giro-integrato.md):
+  contiene i prompt e, in fondo, una sezione "Consegna — <agente>" che ogni agente compila
+  prima di finire. L'agente successivo parte leggendo le consegne precedenti. Un passo è
+  pronto per il successivo quando il suo criterio di fatto è soddisfatto, i commit sono sul
+  branch e la consegna è scritta (al posto del merge di Bruno).
+- **Solo emulatore:** Firebase gira sull'Emulator Suite con il progetto dimostrativo
+  `demo-popi`. Nessun progetto reale: P0.4, P0.8 (CI) e P0.14 (Google su dispositivo) sono
+  rinviati a Bruno. Il login con Google è fuori dal giro.
+- **Ambiente:** Flutter 3.50.1 in `/opt/flutter/bin` (`export PATH=/opt/flutter/bin:$PATH`),
+  firebase-tools e Java presenti; niente SDK Android né Mac. La verifica avviene con
+  `flutter analyze`, `flutter test`, `flutter build web` e gli emulatori (host `127.0.0.1`).
+  La piattaforma web serve solo per verificare la compilazione: non è un target dell'MVP.
+- **Direzione visiva non ancora scelta (P0.6):** il designer realizza un tema **provvisorio**
+  sobrio, isolato in `lib/core/theme/`, sostituibile senza toccare le schermate. P0.3 resta
+  da fare in seguito.
+- **Contratti tra agenti** fissati nel file delle consegne (percorsi e nomi delle
+  schermate, file del tema, errori e validatori esposti dallo sviluppatore, chiavi dei
+  widget per i test). Per evitare passaggi a vuoto, lo sviluppatore crea **segnaposto
+  minimi** nei file del designer indicati dal contratto, marcati `// SEGNAPOSTO`; il
+  designer ne riscrive il contenuto. È l'unica deroga alle cartelle di proprietà.
+
+### Sequenza
+
+| Ordine | Agente | Passi | Specifiche di riferimento |
+|---|---|---|---|
+| 1 | sviluppatore | P0.5 progetto ed emulatori + P0.7 router + P0.11 accesso backend e regole | `autenticazione.md`, `modello-dati.md` |
+| 2 | designer | P0.10 tema provvisorio e testi + P0.13 schermate di accesso | `autenticazione.md` §3–4 |
+| 3 | tester | P0.9 base di test + P0.12 test delle regole e dei servizi + P0.15 verifica completa come beta test | `autenticazione.md` §7, `modello-dati.md` §6 |
+| 4 | project-manager | Revisione delle consegne, backlog, bug, piano delle correzioni e dei passi rinviati | — |
+
+Le correzioni dei bug emersi seguono la sezione 1.4, sempre sullo stesso branch e in sequenza.
