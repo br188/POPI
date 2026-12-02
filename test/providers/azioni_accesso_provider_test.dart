@@ -39,12 +39,13 @@ void main() {
   // Lascia scorrere i flussi asincroni (StreamProvider, async*) per qualche giro.
   Future<void> attendiMicrotask() => Future<void>.delayed(const Duration(milliseconds: 5));
 
-  // Attende (al massimo 1 s) che lo stato raggiunga la fase: meno fragile
-  // di un numero fisso di attese ora che i flussi sono tre (M1).
+  /// Attende (al massimo 5 s) che lo stato di accesso raggiunga [fase]: evita
+  /// le attese a tempo fisso, instabili quando la macchina è sotto carico.
   Future<void> attendiFase(FaseAccesso fase) async {
-    for (var i = 0; i < 200; i++) {
-      if (container.read(statoAccessoProvider).fase == fase) return;
-      await attendiMicrotask();
+    final limite = DateTime.now().add(const Duration(seconds: 5));
+    while (container.read(statoAccessoProvider).fase != fase &&
+        DateTime.now().isBefore(limite)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
     }
   }
 
@@ -236,8 +237,6 @@ void main() {
 
       servizio.emailVerificataSulServer = true;
       await container.read(ricaricaUtenteProvider.notifier).ricarica();
-      await attendiMicrotask();
-      await attendiMicrotask();
       await attendiFase(FaseAccesso.profiloDaCompletare);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.profiloDaCompletare);
 

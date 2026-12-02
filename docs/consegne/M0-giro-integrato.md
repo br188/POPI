@@ -612,3 +612,11 @@ BACKLOG e ROADMAP aggiornati; le tre osservazioni di usabilità sono P0.15-O1, O
   poi aggiornare il tema dopo P0.6; O2 solo se Bruno approva.
 - **Tester:** P0.15-R1 (prova su dispositivo); rifare CA10 dopo O1 e un test per O3.
 - **Project-manager:** P0.16 alla chiusura dei punti aperti; poi P1.1 (specifica profilo).
+
+## Sviluppatore — P0.15-O3 (ricontrollo verifica alla ripresa)
+
+- Nuovo `lib/providers/ricontrollo_verifica_provider.dart` (osservatore del ciclo di vita);
+  attivato da `statoAccessoProvider`. Nessuna modifica alle schermate, nessuna richiesta al designer.
+- Test: `test/providers/ricontrollo_verifica_provider_test.dart` (4). Analyze pulito, suite verde.
+- Al tester: provare su dispositivo il passaggio app di posta -> POPI in S2 (avanza senza "Ho confermato"),
+  e con rete assente (nessun errore visibile).
