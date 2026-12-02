@@ -166,11 +166,10 @@ firebase emulators:exec --project demo-popi --only auth,firestore "flutter test 
   `--dart-define=HOST_EMULATORI=10.0.2.2`; con `127.0.0.1` l'emulatore Android guarda
   se stesso. Sul telefono fisico servirebbe l'indirizzo IP del PC nella rete locale.
 - **Errore sul traffico HTTP non cifrato** (cleartext not permitted): gli emulatori
-  parlano in HTTP semplice, non HTTPS. Android lo blocca di default dalla versione 9:
-  serve `android:usesCleartextTraffic="true"` nel manifest di debug
-  (`android/app/src/debug/AndroidManifest.xml`). Su iOS, se compare un errore analogo,
-  e la regola ATS da allentare solo in debug. Segnalalo al team, perche e una modifica
-  da fare una volta sola nel progetto.
+  parlano in HTTP semplice, non HTTPS. Android lo blocca di default; nel progetto
+  e gia consentito per le build di debug (`android/app/src/debug/AndroidManifest.xml`,
+  `usesCleartextTraffic`). Se l'errore compare, assicurati di lanciare `flutter run`
+  (build debug) e non una build release.
 - **Licenze Android non accettate**: `flutter doctor --android-licenses` e rispondi `y`
   a tutte le domande.
 - **Primo avvio lento**: la prima compilazione (soprattutto Android) e il download
