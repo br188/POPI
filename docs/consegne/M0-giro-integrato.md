@@ -295,3 +295,168 @@ Comandi di verifica da riportare con l'esito reale:
 ## 4. Consegne degli agenti
 
 Ogni agente aggiunge qui sotto la propria sezione, nell'ordine del giro.
+
+## Consegna — sviluppatore
+
+**Passi:** P0.5 + P0.7 + P0.11 · **Branch:** `feature/m0-scheletro-accesso` · nessun push né PR.
+
+### File creati o modificati
+- **Progetto (P0.5):** `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.metadata`,
+  `android/`, `ios/`, `web/` (da `flutter create --org it.popi --project-name popi`),
+  `.gitignore` (righe aggiunte in fondo, comprese `google-services.json` e
+  `GoogleService-Info.plist`), `firebase.json`, `.firebaserc` (`demo-popi`),
+  `firestore.indexes.json` (vuoto), `storage.rules` (nega tutto),
+  `android/app/src/debug/AndroidManifest.xml` (HTTP in chiaro solo in debug, per gli emulatori),
+  `README.md` (sezione "Avvio in sviluppo"), `docs/DECISIONI.md` (6 righe aggiunte).
+- **App:** `lib/main.dart`, `lib/core/app/popi_app.dart`.
+- **Router (P0.7):** `lib/core/router/percorsi.dart`, `reindirizzamento.dart`, `router_app.dart`.
+- **Modelli:** `lib/models/` → `tipo_testo_legale.dart`, `versioni_consensi.dart`,
+  `errore_accesso.dart` (`ErroreAccesso` + `EccezioneAccesso`), `errore_campo.dart`,
+  `utente_auth.dart`, `documento_utente.dart`, `stato_accesso.dart`, `stato_operazione.dart`.
+- **Validatori:** `lib/core/validazione/validatori_accesso.dart`.
+- **Servizi:** `lib/services/` → `servizio_accesso.dart` (interfaccia),
+  `firebase_servizio_accesso.dart`, `repository_utenti.dart` (interfaccia),
+  `firestore_repository_utenti.dart`, `traduzione_errori.dart`,
+  `inizializzazione_firebase.dart`, `opzioni_firebase_demo.dart` (valori fittizi).
+- **Provider:** `lib/providers/` → `servizi_provider.dart`, `flusso_stato_accesso.dart`,
+  `stato_accesso_provider.dart`, `azioni_accesso_provider.dart`.
+- **Regole:** `firestore.rules`.
+- **Test:** `test/models/` (2 file), `test/core/` (validatori, router, app intera),
+  `test/services/` (traduzione errori, servizio Auth, repository), `test/providers/`
+  (flusso stato, azioni) e `test/providers/finti_accesso.dart` (finti riutilizzabili).
+- **Manuale:** capitoli P0.5, P0.7, P0.11 in fondo a `docs/MANUALE.md`.
+
+### Segnaposto creati (da riscrivere dal designer)
+Tutti con `// SEGNAPOSTO: da riscrivere dal designer (P0.13)` (il tema con `(P0.10)`):
+`lib/core/theme/tema_app.dart` (`temaChiaro()`, `temaScuro()`),
+`lib/features/auth/screens/` → `avvio_screen.dart`, `benvenuto_screen.dart`,
+`accedi_screen.dart`, `registrati_screen.dart`,
+`recupero_password_screen.dart` (`RecuperoPasswordScreen({String? emailIniziale})`),
+`verifica_email_screen.dart`, `consensi_screen.dart`,
+`testo_legale_screen.dart` (`TestoLegaleScreen({required TipoTestoLegale tipo})`),
+`lib/features/home/screens/home_screen.dart`. Più `lib/features/auth/widgets/.gitkeep`
+(si può cancellare quando arriva il primo widget).
+
+### Provider disponibili (firma e uso)
+Import: `package:popi/providers/...`. **Nelle schermate usare
+`import 'package:material_ui/material_ui.dart';`** (in Flutter 3.50 `flutter/material.dart` è deprecato).
+
+| Provider | Tipo | Uso |
+|---|---|---|
+| `statoAccessoProvider` | `Provider<StatoAccesso>` | `ref.watch(...)` → `.fase` (`FaseAccesso.caricamento/ospite/daVerificare/senzaConsensi/attivo`), `.email` (S2–S4), `.uid`, `.errore` (`ErroreAccesso?`, solo in S0: es. `nessunaRete` dopo 10 s → mostrare "Riprova") |
+| `flussoStatoAccessoProvider` | `StreamProvider<StatoAccesso>` | Per "Riprova" in Avvio: `ref.invalidate(flussoStatoAccessoProvider)` |
+| `registrazioneProvider` | `NotifierProvider.autoDispose<RegistrazioneNotifier, StatoOperazione>` | `ref.read(registrazioneProvider.notifier).registra(email:, password:, maggiorenne:, consensiAccettati:)` → `Future<bool>` |
+| `accessoProvider` | idem `AccessoNotifier` | `.accedi(email:, password:)` → `Future<bool>` |
+| `uscitaProvider` | idem `UscitaNotifier` | `.esci()` → `Future<bool>` |
+| `reinvioVerificaProvider` | idem `ReinvioVerificaNotifier` | `.invia()` → `Future<bool>` (il conto alla rovescia di 60 s è della schermata) |
+| `ricaricaUtenteProvider` | idem `RicaricaUtenteNotifier` | `.ricarica()` → `Future<bool>`: `true` se ora l'email è verificata; se `false` e `stato.errore == null` mostrare "L'email non risulta ancora confermata." |
+| `recuperoPasswordProvider` | idem `RecuperoPasswordNotifier` | `.invia(email)` → `Future<bool>`; se `true` mostrare sempre il messaggio di §3.6 |
+| `consensiProvider` | idem `ConsensiNotifier` | `.salva(maggiorenne:, consensiAccettati:)` → `Future<bool>` |
+| `servizioAccessoProvider` | `Provider<ServizioAccesso>` | solo per i test (override) |
+| `repositoryUtentiProvider` | `Provider<RepositoryUtenti>` | solo per i test (override) |
+| `routerProvider` | `Provider<GoRouter>` | già usato da `PopiApp` |
+
+`StatoOperazione`: `inCorso` (disattivare il pulsante e mostrare l'indicatore), `errore`
+(`ErroreAccesso?`), `riuscita`. Ogni notifier ha `reimposta()` per nascondere un errore.
+Una seconda chiamata mentre la prima è in corso è ignorata (restituisce `false`, nessuna
+chiamata al servizio). Le azioni non lanciano mai eccezioni: l'errore è solo in `stato.errore`.
+Dopo accesso, registrazione, "Ho confermato", consensi e uscita **non serve navigare**: il
+router porta da solo alla schermata della nuova fase.
+
+Altri elementi per il designer:
+- `ErroreAccesso`: `emailNonValida`, `emailGiaRegistrata`, `passwordDebole` (rifiuto di
+  Firebase: usare lo stesso testo di "password non conforme"), `credenzialiErrate`,
+  `accountDisattivato`, `troppiTentativi`, `nessunaRete`, `sconosciuto`.
+- `ErroreCampo`: `emailVuota`, `emailNonValida`, `passwordVuota`, `passwordNonConforme`,
+  `passwordTroppoLunga`, `passwordDiverse`, più `maggiorenneMancante` e `consensiMancanti`
+  (le due caselle).
+- Validatori (`lib/core/validazione/validatori_accesso.dart`): `validaEmail`,
+  `validaPasswordNuova` (registrazione), `validaPasswordAccesso` (accesso: solo non vuota),
+  `validaConfermaPassword(password, conferma)`, `validaMaggiorenne(bool?)`, `validaConsensi(bool?)`.
+- Percorsi in `lib/core/router/percorsi.dart` (`Percorsi.accedi`, ...). Recupero con email
+  già scritta: `context.push(Percorsi.recuperoPassword, extra: email)`. Testi legali:
+  `context.push(Percorsi.informativa)` / `Percorsi.termini` (consentiti in S1–S4).
+- `VersioniConsensi.informativa` / `.termini` in `lib/models/versioni_consensi.dart`.
+
+### Come avviare app ed emulatori
+```bash
+export PATH=/opt/flutter/bin:$PATH
+flutter pub get
+firebase emulators:start --project demo-popi --only auth,firestore   # UI: http://127.0.0.1:4000
+flutter run                                   # emulatori su 127.0.0.1 (predefinito)
+flutter run --dart-define=HOST_EMULATORI=10.0.2.2   # da emulatore Android
+flutter run --dart-define=USA_EMULATORI=false       # solo con progetto reale (P0.14)
+```
+
+### Struttura dati Firestore
+Solo `utenti/{uid}` con gli 8 campi di modello-dati §3, date sempre con
+`FieldValue.serverTimestamp()`. Creazione con `set` di tutti i campi; aggiornamento (S3 con
+documento esistente) con `update` di tutti i campi tranne `creatoIl`. Nessuna email salvata.
+
+### Scelte fatte
+- Logica di registrazione nei provider (crea account → salva consensi → invia verifica):
+  fallisce solo se fallisce la creazione dell'account; gli altri due passi, se falliscono,
+  vengono registrati nel log e recuperati da S3 / "Invia di nuovo" (spec §3.3).
+- `ricaricaUtente`: se l'account è stato eliminato o disattivato fa l'uscita e lo stato
+  torna S1 (spec §4, ultima riga). Il controllo avviene a "Ho confermato"; non c'è ancora un
+  controllo periodico o alla ripresa dell'app.
+- Il flusso dello stato non torna ad Avvio mentre aspetta il documento (es. dopo "Ho
+  confermato" resta in S2 finché non sa se andare a S3 o S4); dopo 10 s senza risposta
+  emette S0 con `nessunaRete`.
+- **R16 più restrittiva:** `allow list: if false`, quindi è negata qualsiasi query sulla
+  collezione `utenti`, anche filtrata sul proprio id. L'app legge solo con `get`/`snapshots`
+  sul singolo documento.
+- Nessun generatore di codice (freezed/riverpod_generator); test dei servizi con `Fake` di
+  `flutter_test`; `cupertino_icons` rimossa; `fake_async` aggiunta come dev-dependency
+  (motivi in DECISIONI).
+
+### Esito reale dei comandi (2026-12-02)
+- `flutter pub get && flutter analyze && flutter test && flutter build web` → codice di
+  uscita 0: "Got dependencies!", "No issues found!", "+110: All tests passed!",
+  "✓ Built build/web".
+- `firebase emulators:exec --project demo-popi --only auth,firestore "echo ok"` → stampa
+  `ok`, "Script exited successfully (code 0)", emulatori spenti (avvisi su `::1` innocui).
+- `git ls-files | grep -iE "google-services|GoogleService-Info|\.env|firebase_options"` → nessun risultato.
+- **Prova manuale delle regole** con script REST (fuori dal repository) dentro
+  `firebase emulators:exec`: 19 casi, tutti con l'esito atteso — R1 403, R2 403, **R3 200**,
+  **R4 403**, **R5 200** (email non verificata), R6 403, **R7 403**, R8 403, R9 403, R10 403,
+  R11 200, R11b (versione cambiata senza nuova data) 403, R12 403, R13 403, R14 403,
+  R15 lettura e scrittura 403, R16 403, creazione con le stesse mappe dell'app 200.
+
+### Cosa non ho potuto verificare
+- Avvio dell'app su emulatore Android o simulatore iOS (niente SDK Android né Mac nel
+  container) e quindi il collegamento reale `FirebaseServizioAccesso` ↔ emulatore Auth da
+  Flutter: i servizi sono provati con finti e le regole via REST. La build iOS richiede
+  iOS 15 (già impostato nel progetto) per Firebase Apple SDK 13.
+- Registrazione, codici `VERIFY_EMAIL`/`PASSWORD_RESET` e login sull'emulatore con l'SDK
+  Flutter: li verifica il tester via REST (P0.12).
+
+### Richieste
+**Al designer**
+1. Riscrivere i segnaposto mantenendo nomi di classe, file e costruttori (sopra).
+2. In Avvio: se `stato.errore != null` mostrare il messaggio di rete e "Riprova" →
+   `ref.invalidate(flussoStatoAccessoProvider)`.
+3. Convalidare i campi con i validatori **prima** di chiamare le azioni (CA3); svuotare il
+   campo password quando `errore == ErroreAccesso.credenzialiErrate`.
+4. Per "Ho confermato" usare il valore restituito da `ricarica()` (vedi tabella).
+5. Non serve `context.go` dopo le azioni: ci pensa il router.
+
+**Al tester**
+1. I finti `ServizioAccessoFinto` e `RepositoryUtentiFinto` (con contatori di chiamate,
+   `prossimoErrore`, `attesa` per simulare "in corso", `emailVerificataSulServer`) sono in
+   `test/providers/finti_accesso.dart`: importali pure; se servono modifiche chiedile a me.
+2. Nei widget test usa `PopiApp` dentro `ProviderScope(overrides: [...])`. Se crei il
+   router a mano, ascoltalo con `container.listen(routerProvider, ...)`: in Riverpod 3 un
+   provider solo letto viene messo in pausa e non segue più lo stato.
+3. Se un finto non emette mai lo stato iniziale resta attivo il timer di 10 s del flusso:
+   usa `tester.pump(const Duration(seconds: 11))` per provare il caso "nessuna rete" in Avvio.
+4. CA5 via REST prova l'emulatore, non il nostro codice: la pulizia dell'email del servizio
+   è coperta da `test/services/firebase_servizio_accesso_test.dart`.
+5. Per le date del server via REST: `documents:commit` con `updateTransforms`
+   (`setToServerValue: "REQUEST_TIME"`).
+
+**Al project-manager**
+- `git status` non è del tutto pulito: `.claude/agents/{designer,project-manager,sviluppatore,tester}.md`
+  risultano modificati (riga `model:` da `inherit` a `sonnet`) già dall'ambiente, non da me.
+  Non li ho toccati né committati: decidi tu se tenerli o ripristinarli.
+- CI (P0.8), `popi-dev` e login Google (P0.14) restano da fare.
