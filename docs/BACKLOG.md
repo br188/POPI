@@ -42,7 +42,7 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P1.1 | Specifica `profilo.md` (con conferma di Bruno su interessi e fasce d'età) | project-manager | Alta | Fatto (da approvare: branch `docs/P1.1-specifica-profilo`; attende conferma di Bruno su interessi, fasce e domande di profilo.md §10) | P0.2 |
+| P1.1 | Specifica `profilo.md` (con conferma di Bruno su interessi e fasce d'età) | project-manager | Alta | Fatto (da approvare: branch `docs/P1.1-specifica-profilo`; decisioni di Bruno del 2026-12-02 recepite; restano 3 conferme minori in profilo.md §10: foto facoltativa, limite 24 ore, profilo nascosto e contatti) | P0.2 |
 | P1.2 | Profilo: backend (profilo, foto, posizione arrotondata, regole) | sviluppatore | Alta | Da fare | P0.11, P1.1 |
 | P1.3 | Profilo: test di regole e servizi | tester | Alta | Da fare | P0.9, P1.2 |
 | P1.4 | Profilo: schermate (onboarding, consenso posizione, profilo) | designer | Alta | Da fare | P0.13, P1.1, P1.2 |

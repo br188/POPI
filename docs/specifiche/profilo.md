@@ -4,15 +4,17 @@ Passo P1.1 di [PIANO-SVILUPPO.md](../PIANO-SVILUPPO.md) · Milestone M1 · Autor
 Dati e regole di riferimento: [modello-dati.md](modello-dati.md) §4 (aggiornato da questa specifica).
 Prerequisito: [autenticazione.md](autenticazione.md) (stati S0–S4).
 
-> **Da confermare da Bruno** (criterio di fatto di P1.1): la lista chiusa degli interessi
-> (§5.3) e le fasce d'età dei figli (§5.4). Finché non sono confermate, lo sviluppatore usa
-> i codici proposti qui: cambiarli dopo costa solo una costante e le regole.
+> **Decisioni di Bruno del 2026-12-02** (vedi DECISIONI): liste di interessi (§5.3) e fasce
+> d'età (§5.4) confermate; geohash pubblico a **5 caratteri** (~5 km); nessuna reciprocità
+> (un profilo incompleto può vedere quelli altrui); misure contro i profili falsi (§7.8);
+> città a mano solo in Italia come **limite temporaneo** con modello dati pronto per
+> l'estero (§5.5, §3.3); profilo nascondibile (campo `visibile`, interruttore in M1, §3.8).
 
 ## 1. Obiettivo e storie utente
 
 Dopo l'accesso ogni papà completa un profilo breve e indica la sua zona, così in M2 potrà
 trovare e farsi trovare dagli altri papà della città. La posizione esatta non lascia mai il
-telefono e non viene mai salvata: si salva solo una cella di circa 1 km (geohash di 6
+telefono e non viene mai salvata: si salva solo una cella di circa 5 km (geohash di 5
 caratteri) e il nome della città, più il quartiere se il papà vuole mostrarlo.
 
 - Come papà voglio scegliere un nome e una foto **per** farmi riconoscere senza dare il mio
@@ -27,6 +29,10 @@ caratteri) e il nome della città, più il quartiere se il papà vuole mostrarlo
   bambini coetanei, senza dare nomi né foto.
 - Come papà voglio vedere come gli altri vedono il mio profilo e modificarlo **per** tenerlo
   aggiornato e controllare cosa mostro.
+- Come papà voglio poter nascondere il mio profilo **per** non comparire a nessuno quando
+  mi serve una pausa, senza cancellare l'account.
+- Come papà voglio essere sicuro che i profili che vedo siano di persone vere **per** fidarmi
+  ad incontrarle (misure minime in §7.8).
 
 ### Perimetro di M1
 
@@ -34,12 +40,13 @@ caratteri) e il nome della città, più il quartiere se il papà vuole mostrarlo
 |---|---|---|
 | Onboarding a passi dopo l'accesso | Sì | Blocca l'app finché i campi obbligatori non sono salvati |
 | Foto profilo su Storage | Sì | Facoltativa, ritaglio quadrato automatico, metadati rimossi |
-| Zona da posizione (geohash 6 + città/quartiere) | Sì | Lettura solo su richiesta del papà, ad app aperta |
-| Città inserita a mano | Sì | Se il permesso è negato o il papà preferisce |
+| Zona da posizione (geohash 5 + città/quartiere + paese) | Sì | Lettura solo su richiesta del papà, ad app aperta |
+| Città inserita a mano | Sì | Se il permesso è negato o il papà preferisce. **Limite temporaneo: solo città italiane** (§3.3) |
 | Il mio profilo e modifica | Sì | |
 | Profilo pubblico di un altro papà | No | Schermata in M2 (`papa-vicini.md`); le regole di lettura sono già in M1 |
 | Aggiornamento automatico della zona all'apertura | No | Scelta di privacy, vedi §7 e DECISIONI |
-| Nascondere del tutto il profilo | No | Domanda aperta per M2 (§10) |
+| Nascondere il profilo (`visibile`) | Sì | Campo e regole in M1; interruttore in Modifica profilo (§3.8). Effetto visibile agli altri da M2 |
+| Misure anti-profilo-falso | In parte | Email verificata, controlli sul nome, limiti di modifica: M1. Segnalazione "profilo falso": M3. Verifica d'identità: P5 (§7.8) |
 | Eliminazione del profilo e della foto | No | Con l'eliminazione account in M6 (si può già togliere la foto) |
 
 Tutto si prova sull'Emulator Suite (`demo-popi`, Auth, Firestore e **Storage**); posizione e
@@ -89,7 +96,7 @@ l'onboarding riparte dal passo 1 (accettato in M1, sono pochi campi).
 - Titolo: "Trova i papà vicino a te".
 - Testo: "Usiamo la posizione del telefono una sola volta, adesso, per capire in che città e
   quartiere vivi. Non salviamo mai la tua posizione esatta: teniamo solo una zona di circa
-  1 km. Gli altri papà vedranno solo città, quartiere e una distanza approssimata."
+  5 km. Gli altri papà vedranno solo città, quartiere e una distanza approssimata."
 - Pulsante principale "Usa la mia posizione" → richiesta del permesso del sistema (§7.2).
 - Pulsante secondario "Inserisco la città a mano" → §3.3.
 - Link "Informativa privacy".
@@ -108,8 +115,13 @@ anche "Apri impostazioni". Nessun vicolo cieco: il passo si completa sempre a ma
 
 ### 3.3 Città a mano
 - Campo "La tua città" con ricerca: dopo almeno 2 caratteri e 500 ms di pausa compaiono
-  fino a 5 risultati nella forma "Comune (Provincia)", solo in Italia.
+  fino a 5 risultati nella forma "Comune (Provincia)".
+- **Limite temporaneo (decisione di Bruno): la ricerca a mano cerca solo in Italia.** Non è
+  un limite del modello dati né delle regole, che accettano già qualsiasi paese (`paese`,
+  codice ISO, §5.5); è un filtro nel servizio di geocodifica (costante unica, §5.7) che si
+  toglierà quando si aprirà l'app all'estero. Un'estensione non richiederà migrazioni.
 - Il papà sceglie un risultato (non si può confermare un testo libero non scelto).
+- Il risultato scelto fornisce anche `paese` (qui sempre `IT`).
 - Il quartiere non si inserisce a mano in M1 (resta vuoto).
 - "Conferma" → passo 3.
 
@@ -130,11 +142,14 @@ anche "Apri impostazioni". Nessun vicolo cieco: il passo si completa sempre a ma
 - **Anteprima** "Così ti vedranno gli altri papà": foto (o iniziale), nome, città (e
   quartiere se mostrato), interessi, figli (es. "2 figli · 3–5 anni, 6–10 anni"),
   presentazione. Nessuna distanza (arriva in M2), nessuna email.
+- Nota: "Potrai nascondere il tuo profilo quando vuoi da Modifica profilo." Alla creazione
+  `visibile` è `true`.
 - Pulsante "Completa il profilo":
   1. Disattivato con indicatore durante l'operazione.
   2. Se c'è una foto: caricamento su Storage (`profili/{uid}/foto.jpg`).
   3. Scrittura in un'unica operazione (batch) di `profili/{uid}` con `completo: true` e
-     di `utenti/{uid}.cittaManuale` (§5.6).
+     di `utenti/{uid}.cittaManuale` (§5.6), con `visibile: true`, `sospeso: false` e
+     `identitaCambiataIl` uguale a `creatoIl`.
   4. Lo stato passa a S5 e si arriva a Home.
 - Se il caricamento della foto fallisce: "Non siamo riusciti a caricare la foto." con
   "Riprova" e "Continua senza foto" (che salva il profilo senza foto).
@@ -143,7 +158,8 @@ anche "Apri impostazioni". Nessun vicolo cieco: il passo si completa sempre a ma
 
 ### 3.7 Il mio profilo (S5)
 Mostra il profilo con la stessa impaginazione dell'anteprima (§3.6), con la nota "Così ti
-vedono gli altri papà". Azioni: "Modifica profilo" e "Indietro". Nessun dato privato
+vedono gli altri papà" oppure, se `visibile == false`, il banner "Il tuo profilo è nascosto:
+non compare a nessun altro papà." Azioni: "Modifica profilo" e "Indietro". Nessun dato privato
 (email, `cittaManuale`) è mostrato come parte del profilo pubblico; l'email può comparire
 solo in un'area "Account" chiaramente separata, se il designer la prevede.
 
@@ -158,6 +174,13 @@ Un'unica schermata con le sezioni dell'onboarding, precompilate:
     quartiere esiste: riattivarlo rimette il quartiere ricavato all'ultimo aggiornamento,
     che quindi resta in memoria finché la schermata è aperta; se non è più disponibile
     serve "Aggiorna dalla posizione").
+- **Visibilità**: interruttore "Mostra il mio profilo agli altri papà" (predefinito attivo)
+  con testo "Se lo spegni, nessuno potrà vedere il tuo profilo. Tu continui a vedere quello
+  degli altri." Il cambio si salva subito con "Salva" come gli altri campi, e non è soggetto
+  al limite di §7.8. Spento, `visibile == false`.
+- **Limiti di modifica**: nome e zona (città, paese, geohash) si possono cambiare al massimo
+  una volta ogni 24 ore (§7.8). Se il limite non è scaduto, i campi sono disattivati con
+  "Potrai cambiare nome e zona dopo il [data e ora]." (calcolata da `identitaCambiataIl`).
 - "Salva" attivo solo se qualcosa è cambiato e tutto è valido; scrive i campi cambiati e
   `aggiornatoIl`; poi torna a Il mio profilo con "Profilo aggiornato."
 - Uscendo con modifiche non salvate: "Vuoi uscire senza salvare?" (Esci / Resta).
@@ -171,29 +194,41 @@ Questa sezione è vincolante per lo sviluppatore (P1.2) e verificata dal tester.
    posizione" / "Aggiorna dalla posizione"), con app in primo piano, precisione bassa
    (`LocationAccuracy.low`) e tempo massimo 15 s. Mai in background, mai all'avvio, mai a
    intervalli. Una sola lettura per tocco.
-2. **Arrotondamento sul dispositivo, subito**: latitudine e longitudine diventano il
-   geohash di 6 caratteri; da qui in poi si usa solo il **centro della cella** (ricalcolato
-   dal geohash). Le coordinate lette non si salvano, non si scrivono nei log, non si passano
-   ad altri servizi, non restano in variabili dopo il calcolo.
-3. **Città e quartiere**: geocodifica inversa del **centro della cella** (non della
-   posizione letta) con il geocoder della piattaforma (pacchetto `geocoding`: Google su
-   Android, Apple su iOS). Città = località (`locality`, in mancanza `subAdministrativeArea`);
-   quartiere = `subLocality` (può mancare). Escono dal telefono solo le coordinate del centro
-   della cella, verso il fornitore del sistema operativo; va scritto nell'informativa.
-4. **Città a mano**: geocodifica diretta del testo con la stessa libreria, limitata
-   all'Italia; per il risultato scelto si salva il geohash 6 del punto restituito (il centro
-   del comune secondo il geocoder). Così anche chi non dà la posizione ha una zona per M2,
-   con precisione "di città".
+2. **Arrotondamento sul dispositivo, subito**: latitudine e longitudine diventano prima il
+   geohash di 6 caratteri (cella di circa 1,2 × 0,6 km, **solo in memoria**, serve a
+   ricavare bene la città) e da questo il **geohash di 5 caratteri**, che è l'unico valore
+   salvato. Da qui in poi si usa solo il centro della cella di 6 caratteri (ricalcolato dal
+   geohash). Le coordinate lette e il geohash di 6 caratteri non si salvano, non si scrivono
+   nei log, non si passano ad altri servizi, non restano in variabili dopo il calcolo.
+3. **Città, quartiere e paese**: geocodifica inversa del **centro della cella di 6
+   caratteri** (non della posizione letta) con il geocoder della piattaforma (pacchetto
+   `geocoding`: Google su Android, Apple su iOS). Città = località (`locality`, in mancanza
+   `subAdministrativeArea`); quartiere = `subLocality` (può mancare); paese = codice ISO
+   3166-1 alfa-2 (`isoCountryCode`, maiuscolo). Escono dal telefono solo le coordinate di quel
+   centro (precisione ~1 km), verso il fornitore del sistema operativo; va scritto
+   nell'informativa. Si usa la cella di 6 e non quella di 5 perché a 5 km di cella il centro
+   potrebbe cadere in un altro comune.
+4. **Città a mano**: geocodifica diretta del testo con la stessa libreria; **limite
+   temporaneo: solo risultati in Italia** (filtro `paese == "IT"` nel servizio, costante
+   unica). Per il risultato scelto si salvano `citta`, `paese` e il geohash 5 del punto
+   restituito (il centro del comune secondo il geocoder). Così anche chi non dà la posizione
+   ha una zona per M2, con precisione "di città".
 5. **Esempio di riferimento** (per i test): la posizione 45.4642035, 9.189982 (Milano,
-   piazza del Duomo) dà il geohash `u0nd9h`, il cui centro è 45.464172, 9.190063.
-6. Il geohash di 6 caratteri corrisponde a una cella di circa 1,2 × 0,6 km. Le distanze
-   mostrate in M2 si calcoleranno tra centri di celle e per fasce.
+   piazza del Duomo) dà il geohash di 6 caratteri `u0nd9h` (centro 45.464172, 9.190063) e il
+   geohash salvato di 5 caratteri `u0nd9` (il cui centro, 45.461426, 9.206543, non si usa).
+6. Il geohash di 5 caratteri corrisponde a una cella di circa 4,9 km di lato in latitudine e
+   3,5 km in longitudine (a 45° di latitudine). Le distanze mostrate in M2 si calcoleranno tra
+   centri di celle e per fasce non più strette di quanto la cella consenta (la più piccola
+   sarà "meno di 5 km").
 
 ## 5. Dati
 
 ### 5.1 Nome visualizzato
 - Obbligatorio, da 2 a 30 caratteri dopo aver tolto gli spazi iniziali e finali; spazi
   multipli ridotti a uno; niente a capo né caratteri di controllo.
+- Deve contenere almeno una lettera e non può contenere indirizzi email, link (`http`, `www`)
+  né sequenze di 6 o più cifre (anti-spam e anti-falso, §7.8). Lo stesso divieto di email,
+  link e sequenze di 6 o più cifre vale per la presentazione.
 - Lunghezze contate in caratteri Unicode (`runes.length` in Dart), come `size()` nelle regole.
 
 ### 5.2 Foto
@@ -209,7 +244,7 @@ Questa sezione è vincolante per lo sviluppatore (P1.2) e verificata dal tester.
 - Visualizzazione: URL ottenuto con `getDownloadURL` dell'SDK; la cache dell'immagine usa
   come chiave `uid` + `fotoAggiornataIl`, così una foto cambiata si aggiorna.
 
-### 5.3 Interessi — lista chiusa (DA CONFERMARE DA BRUNO)
+### 5.3 Interessi — lista chiusa (confermata da Bruno, 2026-12-02)
 Si salvano i **codici**; le etichette sono testi dell'interfaccia (designer). Da 1 a 10.
 
 | Codice | Etichetta | Codice | Etichetta |
@@ -229,7 +264,7 @@ Scelte di progetto: 20 voci adatte a fare cose insieme, con o senza figli; nessu
 riveli dati sensibili o situazioni personali (es. "papà separati", religione, politica):
 quelle saranno eventualmente gruppi post-MVP, non etichette del profilo.
 
-### 5.4 Figli — numero e fasce d'età (DA CONFERMARE DA BRUNO)
+### 5.4 Figli — numero e fasce d'età (confermate da Bruno, 2026-12-02)
 - `figliNumero`: intero da 0 a 10, oppure assente/`null` = "Preferisco non dirlo".
 - `figliFasce`: insieme (senza ripetizioni) di codici, da 0 a 6 elementi:
 
@@ -261,13 +296,18 @@ Sostituisce la tabella di modello-dati §4.1.
 | `figliFasce` | list di string | sì | 0–6 codici di §5.4, senza ripetizioni |
 | `citta` | string | sì | 1–60 caratteri |
 | `quartiere` | string o null | sì | `null` oppure 1–60 caratteri |
-| `geohash` | string | sì | Esattamente 6 caratteri dell'alfabeto geohash (`0-9`, `b-h`, `j`, `k`, `m`, `n`, `p-z`) |
+| `paese` | string | sì | Codice ISO 3166-1 alfa-2, due lettere maiuscole (es. `IT`). Il modello e le regole accettano qualsiasi paese; in questa fase la ricerca a mano produce solo `IT` (§3.3) |
+| `geohash` | string | sì | Esattamente **5** caratteri dell'alfabeto geohash (`0-9`, `b-h`, `j`, `k`, `m`, `n`, `p-z`) |
+| `visibile` | bool | sì | `true` alla creazione; `false` = profilo nascosto: non lo legge nessun altro (§7.8, §7.5) |
+| `sospeso` | bool | sì | `false` alla creazione; il client non lo cambia mai. Lo mette a `true` Bruno dalla console dopo una segnalazione (M3); un profilo sospeso non lo legge nessun altro |
 | `completo` | bool | sì | Sempre `true` in M1 (il documento si crea solo a fine onboarding) |
 | `creatoIl` | timestamp | sì | `== request.time` alla creazione, poi immutabile |
 | `aggiornatoIl` | timestamp | sì | `== request.time` a ogni scrittura |
+| `identitaCambiataIl` | timestamp | sì | Uguale a `creatoIl` alla creazione; `== request.time` quando cambiano `nomeVisualizzato`, `citta`, `paese` o `geohash`, e in quel caso almeno 24 ore dopo il valore precedente (§7.8) |
 
 Nessun altro campo ammesso: in particolare nessun `GeoPoint`, `lat`, `lng`, `latitudine`,
-`longitudine`, email o dato sui figli diverso da quelli sopra. Il percorso della foto non
+`longitudine`, email o dato sui figli diverso da quelli sopra. `sospeso` non è scrivibile dal
+client dopo la creazione (e lì solo `false`). Il percorso della foto non
 si salva: è sempre `profili/{uid}/foto.jpg`.
 
 ### 5.6 Campo privato aggiunto a `utenti/{uid}` in M1
@@ -280,7 +320,10 @@ permesso lo sa già il sistema operativo: salvarlo non serve) e `raggioKm` (lo d
 `papa-vicini.md` in M2).
 
 ### 5.7 Costanti
-Lista interessi, fasce, limiti di lunghezza e precisione del geohash sono costanti in un
+Lista interessi, fasce, limiti di lunghezza, precisione del geohash (5) e del geohash
+intermedio (6, solo in memoria), intervallo minimo di modifica (24 ore), distanza minima tra
+due scritture (10 s) e filtro dei paesi della ricerca a mano (`['IT']`, limite temporaneo)
+sono costanti in un
 solo file del modello (sviluppatore), usate da validatori, servizi e interfaccia; le regole
 Firestore riportano gli stessi valori (un commento nelle regole rimanda al file).
 
@@ -298,8 +341,13 @@ Firestore riportano gli stessi valori (un commento nelle regole rimanda al file)
 | Servizi di localizzazione spenti | Passo 2, Modifica | "La localizzazione del telefono è spenta. Accendila o inserisci la città a mano." + "Apri impostazioni" / "Inserisco a mano" |
 | Posizione non ottenuta entro 15 s | Passo 2, Modifica | "Non riusciamo a trovare la tua posizione. Riprova o inserisci la città a mano." |
 | Geocodifica senza risultato o senza città | Passo 2, Modifica | "Non riusciamo a capire in che città sei. Inserisci la città a mano." |
-| Ricerca città senza risultati | §3.3 | "Nessuna città trovata. Controlla il nome." |
-| Posizione fuori dall'Italia | Passo 2 | Accettata (si salva quello che dà il geocoder); il limite all'Italia vale solo per la ricerca a mano |
+| Ricerca città senza risultati | §3.3 | "Nessuna città trovata. Controlla il nome." (in questa fase la ricerca copre solo l'Italia: il testo di aiuto dice "Per ora puoi cercare solo città italiane.") |
+| Nome con email, link o 6+ cifre, o senza lettere | Passo 1, Modifica | "Nel nome usa solo il tuo nome o un soprannome, senza link, email o numeri di telefono." |
+| Presentazione con email, link o 6+ cifre | Passo 5, Modifica | "Non inserire link, email o numeri di telefono." |
+| Cambio di nome o zona prima di 24 ore dall'ultimo | Modifica | Campi disattivati con "Potrai cambiare nome e zona dopo il [data e ora]."; se la regola rifiuta comunque, "Qualcosa è andato storto. Riprova." |
+| Scritture ravvicinate (meno di 10 s) | Modifica | Rifiutate dalle regole; l'interfaccia disattiva "Salva" durante il salvataggio e al rifiuto mostra "Attendi qualche secondo e riprova." |
+| Profilo nascosto | Il mio profilo | Banner "Il tuo profilo è nascosto"; l'utente vede comunque i profili altrui |
+| Posizione fuori dall'Italia | Passo 2 | Accettata (si salva quello che dà il geocoder, con il suo `paese`); il limite all'Italia vale solo per la ricerca a mano e solo in questa fase |
 | Nessuna rete (geocodifica, ricerca, salvataggio, timeout 15 s) | ovunque | "Nessuna connessione. Controlla la rete e riprova." I dati inseriti restano |
 | Più di 10 interessi | Passo 3, Modifica | "Puoi scegliere al massimo 10 interessi." (l'undicesimo non si seleziona) |
 | Nessun interesse | Passo 3, Modifica | "Avanti"/"Salva" disattivato e testo "Scegli almeno un interesse." |
@@ -323,9 +371,10 @@ Firestore riportano gli stessi valori (un commento nelle regole rimanda al file)
   confermata da lui (vedi DECISIONI).
 - Gli altri utenti vedono (in M2) solo città, quartiere se mostrato e una distanza per
   fasce. Il campo `geohash` è comunque leggibile tramite le API da chi può leggere il
-  profilo: rischio accettato (cella di ~1 km), da ricordare nelle zone poco abitate, dove
-  una cella può contenere poche case. Domanda per Bruno in §10.
-- Il papà può nascondere il quartiere e può in ogni momento passare alla città a mano.
+  profilo: per questo è di **5 caratteri (~5 km)** per tutti (decisione di Bruno), così
+  anche in zone poco abitate la cella contiene molte abitazioni. Ne consegue che in M2 le
+  distanze sono grossolane (la fascia minima è "meno di 5 km").
+- Il papà può nascondere il quartiere, può in ogni momento passare alla città a mano e può nascondere l'intero profilo (`visibile`).
 
 ### 7.2 Permessi del sistema operativo
 - Android: solo `ACCESS_COARSE_LOCATION` (posizione approssimativa); niente
@@ -349,7 +398,7 @@ Firestore riportano gli stessi valori (un commento nelle regole rimanda al file)
   sistema), revocabile passando alla città a mano o togliendo il permesso.
 - L'informativa provvisoria va aggiornata con: dati del profilo e chi li vede, zona
   arrotondata e geocoder del sistema operativo (Google/Apple), foto e rimozione dei metadati,
-  dati facoltativi sui figli. La nuova versione è `2026-12-profilo-provvisoria`: gli utenti
+  dati facoltativi sui figli, nascondere il profilo, segnalazione dei profili falsi e sospensione. La nuova versione è `2026-12-profilo-provvisoria`: gli utenti
   di M0 passano di nuovo da Consensi (meccanismo già esistente, autenticazione §3.7).
 - Minimizzazione: niente email nel profilo, niente stato del permesso salvato, niente
   coordinate.
@@ -358,22 +407,24 @@ Firestore riportano gli stessi valori (un commento nelle regole rimanda al file)
 
 ### 7.5 Regole Firestore attese (`profili/{uid}` e `utenti/{uid}`)
 Ogni riga è un caso di test sull'emulatore (P1.3). "Verificato" = token con
-`email_verified == true`. "Profilo valido" = tutti i campi di §5.5 validi e date = ora del
-server.
+`email_verified == true`. "Profilo valido" = tutti i campi di §5.5 validi, `visibile` e
+`sospeso` booleani (`sospeso == false` alla creazione) e date = ora del server. "Visibile"
+= `completo == true`, `visibile == true`, `sospeso == false`. Il lettore ha **solo** bisogno
+di essere verificato (nessuna reciprocità, decisione di Bruno).
 
 | # | Caso | Esito atteso |
 |---|---|---|
 | RP1 | Non autenticato legge `profili/{qualsiasi}` | Negato |
 | RP2 | A non verificato legge `profili/B` | Negato |
 | RP3 | A verificato legge il proprio `profili/A` (anche se incompleto o assente) | Consentito |
-| RP4 | A verificato con profilo completo legge `profili/B` con `completo == true` | Consentito |
-| RP5 | A verificato **senza** profilo completo legge `profili/B` | Negato (chi non si mostra non vede) |
-| RP6 | A verificato con profilo completo esegue una query su `profili` filtrata `completo == true` | Consentito |
+| RP4 | A verificato legge `profili/B` visibile | Consentito |
+| RP5 | A verificato **senza** profilo completo (o senza alcun documento) legge `profili/B` visibile | Consentito (nessuna reciprocità) |
+| RP6 | A verificato esegue una query su `profili` filtrata `completo == true`, `visibile == true`, `sospeso == false` | Consentito |
 | RP7 | A verificato crea `profili/A` con profilo valido | Consentito |
 | RP8 | A non verificato crea `profili/A` valido | Negato |
 | RP9 | A crea o aggiorna `profili/B` | Negato |
 | RP10 | A crea `profili/A` con un campo non previsto (es. `lat`, `lng`, `posizione` GeoPoint, `email`, `nomiFigli`) | Negato |
-| RP11 | A crea `profili/A` con `geohash` di 5 o 7 caratteri, o con un carattere fuori alfabeto (`a`, `i`, `l`, `o`) | Negato |
+| RP11 | A crea `profili/A` con `geohash` di 4 o 6 caratteri, o con un carattere fuori alfabeto (`a`, `i`, `l`, `o`) | Negato |
 | RP12 | A crea `profili/A` con `nomeVisualizzato` di 1 o 31 caratteri | Negato |
 | RP13 | A crea `profili/A` con `presentazione` di 301 caratteri | Negato |
 | RP14 | A crea `profili/A` con 0 o 11 interessi, con un codice fuori lista o con un codice ripetuto | Negato |
@@ -381,12 +432,27 @@ server.
 | RP16 | A crea `profili/A` con `figliNumero: null` e `figliFasce: []` | Consentito |
 | RP17 | A crea `profili/A` con `completo: false` o senza un campo obbligatorio | Negato |
 | RP18 | A scrive date diverse dall'ora del server (`aggiornatoIl`, `creatoIl`, `fotoAggiornataIl` cambiata) | Negato |
-| RP19 | A aggiorna il proprio profilo valido (es. nuova presentazione, nuovo geohash) | Consentito |
+| RP19 | A aggiorna il proprio profilo valido (es. nuova presentazione) | Consentito |
 | RP20 | A modifica `creatoIl` del proprio profilo | Negato |
 | RP21 | A cancella `profili/A` | Negato |
 | RP22 | A aggiorna `utenti/A` aggiungendo `cittaManuale` (bool) | Consentito |
 | RP23 | A aggiorna `utenti/A` con `cittaManuale` non bool, o con `posizioneConsentita`/`raggioKm`/`lat` | Negato |
 | RP24 | I casi R1–R16 di modello-dati §6 | Invariati |
+| RP25 | A verificato legge `profili/B` con `visibile == false` | Negato |
+| RP26 | A verificato legge `profili/B` con `sospeso == true` | Negato |
+| RP27 | A verificato legge `profili/B` con `completo == false` | Negato |
+| RP28 | A verificato esegue una query su `profili` senza il filtro `visibile == true` (o senza `sospeso == false`) | Negato |
+| RP29 | A legge il proprio `profili/A` con `visibile == false` o `sospeso == true` | Consentito |
+| RP30 | A aggiorna `visibile` del proprio profilo (true/false), almeno 10 s dopo l'ultima scrittura, senza toccare nome e zona | Consentito |
+| RP31 | A crea `profili/A` con `visibile: false`/`true`, `paese: "IT"`, `paese: "FR"` | Consentito |
+| RP32 | A crea `profili/A` con `paese` assente, minuscolo (`it`), di 1 o 3 caratteri, o con cifre | Negato |
+| RP33 | A crea `profili/A` con `sospeso: true`, o aggiorna `sospeso` (anche da `true` a `false`) | Negato |
+| RP34 | A non verificato legge `profili/B` visibile | Negato (già RP2) |
+| RP35 | A cambia `nomeVisualizzato` o `geohash` meno di 24 ore dopo `identitaCambiataIl`; o li cambia senza mettere `identitaCambiataIl == request.time` | Negato |
+| RP36 | A cambia `nomeVisualizzato` o `geohash` 24 ore o più dopo `identitaCambiataIl`, con `identitaCambiataIl == request.time` | Consentito |
+| RP37 | A aggiorna il profilo meno di 10 s dopo `aggiornatoIl` | Negato |
+| RP38 | A crea `profili/A` con `nomeVisualizzato` senza lettere, o con `@`, `http`, `www` o 6+ cifre consecutive (stessi divieti per `presentazione`) | Negato (se il motore delle regole non supporta la classe `\p{L}`, il controllo "almeno una lettera" resta solo nel validatore e il test lo documenta) |
+| RP39 | A cambia solo `quartiere`, `presentazione`, `interessi` o figli entro le 24 ore | Consentito (il limite riguarda solo nome e zona) |
 
 ### 7.6 Regole Storage attese
 | # | Caso | Esito atteso |
@@ -404,6 +470,34 @@ server.
 
 Nota: in Storage le regole di lettura non possono controllare il blocco tra utenti (M3) in
 modo semplice; se servirà lo deciderà `sicurezza.md`.
+
+### 7.8 Profili falsi e visibilità: misure proporzionate per l'MVP
+
+Obiettivo: rendere costoso creare profili finti in serie e dare a Bruno uno strumento per
+toglierli, **senza** verifica d'identità (che resta a P5 della roadmap). Nessuna reciprocità:
+chi ha un profilo incompleto vede comunque quelli altrui.
+
+| Misura | Dove | Stato |
+|---|---|---|
+| Email verificata obbligatoria per leggere o scrivere qualsiasi profilo (RP2, RP8, RS3) | M0/M1 | Nell'MVP, già prevista |
+| Un solo profilo per account (`profili/{uid}`, mai cancellabile dal client) e 18+ dichiarato | M0/M1 | Nell'MVP, già prevista |
+| Nome: almeno una lettera, niente email, link o sequenze di 6+ cifre; stesso divieto nella presentazione (RP38) | M1 | Nell'MVP |
+| Compare nelle liste solo chi ha `completo == true`, `visibile == true`, `sospeso == false`: quindi con nome valido e zona (la foto resta facoltativa, vedi domanda 1 in §10) | M1 regole, M2 liste | Nell'MVP |
+| Limite alla frequenza di modifica: nome e zona al massimo una volta ogni 24 ore (`identitaCambiataIl`); due scritture del profilo distanziate di almeno 10 s (RP35–RP37) | M1 | Nell'MVP. Impedisce di cambiare identità o "saltare" tra zone di continuo |
+| Sospensione (`sospeso`): Bruno dalla console mette `sospeso: true` a un profilo; scompare per tutti, il proprietario è informato in M3 | campo e regole M1, informazione all'utente M3 | Nell'MVP (manuale) |
+| Segnalazione "profilo falso" (motivo `profiloFalso` in `segnalazioni`, vedi modello-dati §5) dal profilo di un altro papà | M3 (`sicurezza.md`) | Nell'MVP, ma in M3: M1 non ha ancora alcun profilo altrui da segnalare |
+| Verifica d'identità (documento o selfie), badge "verificato", rilevamento automatico di foto rubate o duplicate, limiti per dispositivo, pannello di moderazione, sospensione automatica a soglia di segnalazioni | P5 | **Post-MVP**, non anticipato |
+
+Note:
+- L'interfaccia non mostra mai un'etichetta "verificato": la sola email verificata non
+  garantisce che la persona sia vera e non va presentata come tale. L'informativa dice che i
+  profili non sono verificati d'identità.
+- Nascondere il profilo (`visibile == false`): il profilo non compare a nessun altro; il
+  proprietario continua a vederlo e a vedere gli altri. Non è una misura anti-falso, ma
+  protegge chi ha bisogno di una pausa. Si può cambiare quando si vuole (non soggetto al
+  limite di 24 ore). Come si comporta con contatti già accettati, chat ed eventi lo decide
+  `sicurezza.md` / `contatti.md` (domanda 3 in §10).
+- Il limite di 24 ore va riconsiderato dopo la beta se risulta troppo rigido.
 
 ## 8. Criteri di accettazione
 
@@ -436,11 +530,13 @@ controllo del codice o del repository. Il database dell'emulatore si legge con
 - CP10 (W) Prima della richiesta del permesso del sistema si vede la spiegazione di §3.2; il
   servizio finto registra che la richiesta parte solo dopo "Usa la mia posizione".
 - CP11 (W) Con il servizio finto che restituisce 45.4642035, 9.189982 il dato pronto per la
-  scrittura ha `geohash == "u0nd9h"`, e il geocoder finto riceve le coordinate del centro
-  cella (45.464172, 9.190063 con tolleranza 1e-5), non quelle lette.
+  scrittura ha `geohash == "u0nd9"` (5 caratteri), e il geocoder finto riceve le coordinate del centro
+  della cella di 6 caratteri (45.464172, 9.190063 con tolleranza 1e-5), non quelle lette;
+  `paese` è il codice restituito dal geocoder finto (es. `IT`).
 - CP12 (W, test unitario dello sviluppatore) Per almeno 20 posizioni casuali, la mappa
   scritta dal servizio profilo non contiene alcun valore `double`, `GeoPoint` o stringa con
-  le coordinate lette, e il geohash ha 6 caratteri e contiene la posizione di partenza.
+  le coordinate lette, e il geohash ha 5 caratteri e contiene la posizione di partenza; il geohash di 6 caratteri
+  non compare in nessun campo scritto.
 - CP13 (E) Dopo un onboarding completo con posizione (servizio finto), nell'emulatore i
   documenti `profili/{uid}` e `utenti/{uid}` non contengono campi di tipo `geoPointValue` né
   `doubleValue`, né campi di nome `lat`, `lng`, `latitudine`, `longitudine`, `posizione`.
@@ -449,8 +545,14 @@ controllo del codice o del repository. Il database dell'emulatore si legge con
   "servizi spenti" c'è "Apri impostazioni".
 - CP15 (W+E) Con permesso negato il papà sceglie "Milano (MI)" dalla ricerca (geocoder
   finto), completa l'onboarding e nell'emulatore il profilo ha `citta == "Milano"`,
-  `quartiere == null`, un geohash di 6 caratteri, e `utenti/{uid}.cittaManuale == true`.
+  `quartiere == null`, `paese == "IT"`, un geohash di 5 caratteri, e
+  `utenti/{uid}.cittaManuale == true`.
 - CP16 (W) Nella ricerca a mano non si può confermare un testo che non sia uno dei risultati.
+- CP36 (W+C) Con un geocoder finto che restituisce anche risultati fuori dall'Italia (es.
+  "Nizza", `FR`), la ricerca a mano mostra solo quelli con `paese == "IT"`; il filtro è una
+  costante unica; il testo di aiuto dice che per ora si cercano solo città italiane.
+- CP37 (E) Scrivendo direttamente sull'emulatore un profilo con `paese: "FR"` e geohash di 5
+  caratteri la regola lo accetta (il limite all'Italia non è nelle regole né nel modello).
 - CP17 (W+E) Con "Mostra il mio quartiere" spento il profilo salvato ha `quartiere == null`;
   acceso, ha il quartiere restituito dal geocoder finto.
 - CP18 (C) `AndroidManifest.xml` non contiene `ACCESS_FINE_LOCATION` né
@@ -485,12 +587,29 @@ controllo del codice o del repository. Il database dell'emulatore si legge con
   presentazione e `aggiornatoIl` più recente; "Salva" è disattivato se nulla è cambiato.
 - CP28 (W) Uscendo dalla Modifica con modifiche non salvate compare "Vuoi uscire senza
   salvare?"; "Resta" mantiene le modifiche.
+- CP38 (W+E) In Modifica, "Mostra il mio profilo agli altri papà" spento salva
+  `visibile == false` e il Mio profilo mostra il banner "Il tuo profilo è nascosto"; riacceso
+  salva `true`. Il profilo creato a fine onboarding ha `visibile == true` e `sospeso == false`.
+- CP39 (E) Con `visibile == false` un secondo utente verificato (anche senza profilo) non
+  riesce a leggere il documento né a includerlo in una query; il proprietario sì.
+- CP40 (W+E) Un utente verificato **senza** profilo completo riesce a leggere un profilo
+  visibile altrui (nessuna reciprocità).
+- CP41 (W) Il nome `"mario.rossi@mail.it"`, `"www.sito.it"`, `"3331234567"` e `"---"` è
+  rifiutato con il messaggio di §6; lo stesso testo (con link, email o 6+ cifre) nella
+  presentazione.
+- CP42 (W+E) In Modifica, dopo aver cambiato il nome, un secondo cambio di nome o zona entro
+  24 ore è disattivato con "Potrai cambiare nome e zona dopo il ..."; sull'emulatore la
+  scrittura diretta è rifiutata; cambiare la presentazione resta possibile. Con
+  `identitaCambiataIl` portato a più di 24 ore fa (scrittura con regole disattivate nel test),
+  il cambio riesce.
+- CP43 (C) Nessun elemento dell'interfaccia presenta il profilo come "verificato"; non esiste
+  alcuna schermata di verifica d'identità (P5).
 - CP29 (W+E) "Inserisci la città a mano" in Modifica su un profilo con zona da posizione
   salva la nuova città, `quartiere == null` e `cittaManuale == true`; "Aggiorna dalla
   posizione" riporta `cittaManuale == false`.
 
 **Regole e sicurezza** (roadmap M1, criterio 4)
-- CP30 (E) Tutti i casi RP1–RP24 di §7.5 passano.
+- CP30 (E) Tutti i casi RP1–RP39 di §7.5 passano.
 - CP31 (E) Tutti i casi RS1–RS10 di §7.6 passano.
 - CP32 (C) Le schermate non importano `cloud_firestore`, `firebase_storage`, `geolocator`,
   `geocoding` né `image_picker`: usano solo provider.
@@ -504,7 +623,7 @@ controllo del codice o del repository. Il database dell'emulatore si legge con
   visualizzano senza overflow a 360 × 640 dp, in tema chiaro e scuro e con testo al 130%.
 
 Corrispondenza con la roadmap M1: criterio 1 → CP1, CP5, CP8; 2 → CP11–CP13, CP19, CP20;
-3 → CP14, CP15; 4 → CP30, CP31; 5 → CP24, CP25.
+3 → CP14, CP15, CP36; 4 → CP30, CP31, CP39, CP40, CP42; 5 → CP24, CP25.
 
 Da provare su dispositivo (con P0.14 / P0.15-R1, non bloccanti per l'emulatore): permesso
 reale Android/iOS, geocoder reale su una posizione nota, foto da fotocamera e da galleria
@@ -514,18 +633,25 @@ reale Android/iOS, geocoder reale su una posizione nota, foto da fotocamera e da
 
 | Agente | Passo | Compiti |
 |---|---|---|
-| sviluppatore | P1.2 | Dipendenze `firebase_storage`, `geolocator`, `geocoding`, `image_picker`, `image` (DECISIONI); file delle costanti (§5.7); modello `Profilo` con `fromMap`/`toMap`; validatori puri (nome, presentazione, interessi, figli); utilità geohash (codifica, centro cella) con test; interfacce astratte `ServizioPosizione` (permesso, lettura una tantum, stato servizi), `ServizioGeocodifica` (inversa sul centro cella, diretta limitata all'Italia), `ServizioFoto` (scelta, elaborazione 512 px senza EXIF), repository profilo (Firestore + Storage, batch con `utenti.cittaManuale`) e i rispettivi finti per i test; provider: profilo dell'utente, stato S4/S5 nel calcolo dello stato di accesso, bozza dell'onboarding in memoria, azioni (leggi zona, cerca città, scegli/rimuovi foto, completa, salva modifiche); router con `/onboarding`, `/profilo`, `/profilo/modifica` e segnaposto per il designer; permessi Android/iOS di §7.2; regole Firestore e Storage di §7.5–7.6; `firebase.json` con l'emulatore Storage; test unitari (CP11, CP12, CP20); capitolo del manuale; versione dell'informativa |
+| sviluppatore | P1.2 | Dipendenze `firebase_storage`, `geolocator`, `geocoding`, `image_picker`, `image` (DECISIONI); file delle costanti (§5.7); modello `Profilo` con `fromMap`/`toMap`; validatori puri (nome, presentazione, interessi, figli, `paese`); utilità geohash (codifica a 5 e 6 caratteri, centro cella) con test; interfacce astratte `ServizioPosizione` (permesso, lettura una tantum, stato servizi), `ServizioGeocodifica` (inversa sul centro della cella di 6 caratteri, con `paese`; diretta con filtro paesi `['IT']` in una costante, limite temporaneo), `ServizioFoto` (scelta, elaborazione 512 px senza EXIF), repository profilo (Firestore + Storage, batch con `utenti.cittaManuale`) e i rispettivi finti per i test; provider: profilo dell'utente, stato S4/S5 nel calcolo dello stato di accesso, bozza dell'onboarding in memoria, azioni (leggi zona, cerca città, scegli/rimuovi foto, completa, salva modifiche); router con `/onboarding`, `/profilo`, `/profilo/modifica` e segnaposto per il designer; permessi Android/iOS di §7.2; regole Firestore e Storage di §7.5–7.6 (campi `paese`, `visibile`, `sospeso`, `identitaCambiataIl`; lettura senza reciprocità; limiti di §7.8); `firebase.json` con l'emulatore Storage; test unitari (CP11, CP12, CP20); capitolo del manuale; versione dell'informativa |
 | designer | P1.4 | Onboarding in 5 passi con tutti gli stati di §6 (caricamento, permesso negato, servizi spenti, rete assente), spiegazione della posizione, conferma della zona con interruttore del quartiere, ricerca città, griglia interessi, passo figli, anteprima; Il mio profilo; Modifica; saluto in Home; testi in `lib/core/testi/` (etichette di interessi e fasce, messaggi di §6, testo aggiornato dell'informativa provvisoria); `Key` stabili per i test; chiaro/scuro, 360 dp |
-| tester | P1.3, P1.5 | P1.3: test delle regole RP1–RP24 e RS1–RS10 sull'emulatore (abilitare Storage nella base di test) e dei dati scritti dal repository profilo (CP13). P1.5: widget e integrazione registrazione → onboarding con e senza permesso → profilo → modifica; lettura del database dell'emulatore per cercare coordinate; tabella CP1–CP35; bug in `BUG.md` |
-| project-manager | P1.6, P1.7 | Conferma di Bruno su interessi e fasce; aggiornamento di backlog e roadmap; `papa-vicini.md` (decide anche se serve un `GeoPoint` del centro cella per `geoflutterfire_plus`) |
+| tester | P1.3, P1.5 | P1.3: test delle regole RP1–RP39 e RS1–RS10 sull'emulatore (abilitare Storage nella base di test) e dei dati scritti dal repository profilo (CP13). P1.5: widget e integrazione registrazione → onboarding con e senza permesso → profilo → modifica; lettura del database dell'emulatore per cercare coordinate; tabella CP1–CP43; bug in `BUG.md` |
+| project-manager | P1.6, P1.7 | Aggiornamento di backlog e roadmap; in `sicurezza.md` (M3): segnalazione `profiloFalso`, avviso al proprietario di un profilo sospeso, effetto di `visibile == false` su contatti e chat; `papa-vicini.md` (decide anche se serve un `GeoPoint` del centro cella per `geoflutterfire_plus`) |
 
-## 10. Domande aperte per Bruno
+## 10. Decisioni di Bruno e domande aperte
 
-1. **Interessi (§5.3) e fasce d'età (§5.4)**: confermi le liste? (obbligatorio per chiudere P1.1)
-2. **Precisione del geohash leggibile da altri**: 6 caratteri (~1 km) come da modello dati,
-   oppure 5 caratteri (~5 km) nel documento pubblico per proteggere di più chi vive in zone
-   poco abitate? Con 5 le distanze in M2 sarebbero più grossolane.
-3. **Reciprocità**: va bene che chi non ha completato il profilo non possa vedere quelli
-   degli altri (RP5)?
-4. **Città solo in Italia** per la ricerca a mano nell'MVP?
-5. **Nascondere il profilo** (pausa) dalla ricerca dei vicini: lo vuoi in M2?
+Decisioni del 2026-12-02 (registrate in DECISIONI): interessi e fasce confermati; geohash a 5
+caratteri; nessuna reciprocità; città a mano solo in Italia come limite temporaneo, con
+modello e regole già pronti per l'estero; profilo nascondibile.
+
+Scelte del project-manager da far confermare (non bloccano P1.2):
+
+1. **Foto obbligatoria per comparire nelle liste?** Proposta: no, resta facoltativa (chi non
+   vuole mostrare il viso non è escluso; più profili finti hanno la foto che non gli onesti
+   che la omettono). Se sì, `fotoAggiornataIl` non potrebbe essere `null` per `completo`.
+2. **Limite di 24 ore** per cambiare nome e zona: va bene o preferisci un valore diverso
+   (es. 7 giorni per il nome)? È una costante.
+3. **Profilo nascosto e contatti già esistenti**: un papà con cui ho già una chat o un
+   evento in comune vede comunque il mio nome e la mia foto? Proposta: sì, solo per chi ha un
+   contatto accettato o partecipa a un mio evento (da decidere in `sicurezza.md`, M3);
+   in M1 la regola è "non compare a nessun altro".
