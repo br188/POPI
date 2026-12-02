@@ -170,7 +170,7 @@ class BozzaProfilo {
   /// Crea una copia con i campi indicati cambiati.
   ///
   /// Per i campi che possono diventare `null` (foto, zona, figliNumero) si
-  /// usano i parametri `togli...`: ad esempio `copia(togliFiglinumero: true)`.
+  /// usano i parametri `togli...`: ad esempio `copia(togliFigliNumero: true)`.
   BozzaProfilo copia({
     String? nome,
     Uint8List? fotoNuova,

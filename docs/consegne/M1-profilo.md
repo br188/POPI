@@ -1,0 +1,146 @@
+# Consegne — M1 Profilo e posizione
+
+Specifica: [profilo.md](../specifiche/profilo.md) · Modello dati: [modello-dati.md](../specifiche/modello-dati.md)
+
+## Consegna — sviluppatore
+
+**Passo:** P1.2 · **Branch:** `feature/P1.2-profilo-backend` (da `docs/P1.1-specifica-profilo`)
+· nessun push né PR.
+
+### File creati o modificati
+- **Progetto:** `pubspec.yaml`/`pubspec.lock` (`firebase_storage`, `geolocator`, `geocoding`,
+  `image_picker`, `image`), `firebase.json` (emulatore Storage 9199),
+  `lib/services/inizializzazione_firebase.dart` (Storage sull'emulatore),
+  `android/app/src/main/AndroidManifest.xml`, `ios/Runner/Info.plist`, `docs/DECISIONI.md` (6 righe).
+- **Modelli:** `lib/models/costanti_profilo.dart`, `profilo.dart`, `zona.dart`,
+  `bozza_profilo.dart` (`BozzaProfilo`, `DatiProfilo`), `errore_profilo.dart`
+  (`ErroreProfilo`, `EccezioneProfilo`, `StatoOperazioneProfilo`), `errore_campo_profilo.dart`;
+  modificati `stato_accesso.dart` (S4/S5), `documento_utente.dart` (`cittaManuale`),
+  `versioni_consensi.dart` (`2026-12-profilo-provvisoria`).
+- **Core:** `lib/core/geo/geohash.dart`, `lib/core/validazione/validatori_profilo.dart`,
+  router (`percorsi.dart`, `reindirizzamento.dart`, `router_app.dart`).
+- **Servizi:** `servizio_posizione.dart` + `geolocator_servizio_posizione.dart`,
+  `servizio_geocodifica.dart` + `piattaforma_servizio_geocodifica.dart`, `servizio_zona.dart`,
+  `servizio_foto.dart`, `repository_profili.dart` + `firebase_repository_profili.dart`.
+- **Provider:** `servizi_provider.dart` (nuovi servizi, `orologioProvider`),
+  `flusso_stato_accesso.dart`, `stato_accesso_provider.dart`, `profilo_provider.dart`,
+  `operazione_profilo.dart`, `onboarding_provider.dart`, `zona_provider.dart`,
+  `foto_provider.dart`, `modifica_profilo_provider.dart`.
+- **Regole:** `firestore.rules`, `storage.rules`; script di prova `tool/prova_regole_profilo.py`.
+- **Test (miei):** `test/core/geohash_test.dart`, `validatori_profilo_test.dart`,
+  `reindirizzamento_profilo_test.dart`, `test/models/profilo_test.dart`,
+  `test/services/servizio_zona_test.dart` (CP11, CP12, CP14, CP36), `servizio_foto_test.dart`
+  (CP20), `firebase_repository_profili_test.dart`, `test/providers/profilo_provider_test.dart`,
+  finti riutilizzabili `test/providers/finti_profilo.dart`.
+- **Test adattati al nuovo stato S4** (interfaccia concordata dalla specifica §2):
+  `test/models/stato_accesso_test.dart`, `test/models/documento_utente_test.dart`,
+  `test/providers/flusso_stato_accesso_test.dart`, `test/providers/azioni_accesso_provider_test.dart`
+  (attese su `profiloDaCompletare`, attese a tempo sostituite da `attendiFase`),
+  `test/core/popi_app_test.dart` e **`test/schermate/aiuti_schermate.dart` (del tester)**: solo
+  l'override `repositoryProfiliProvider` con `RepositoryProfiliFinto(profiloPerChiunque: true)`,
+  così i flussi di M0 che arrivano a Home restano validi.
+- **Segnaposto per il designer** (`// SEGNAPOSTO: da riscrivere dal designer (P1.4)`):
+  `lib/features/profilo/screens/onboarding_screen.dart` (`OnboardingScreen`),
+  `profilo_screen.dart` (`ProfiloScreen`), `modifica_profilo_screen.dart` (`ModificaProfiloScreen`).
+- **Manuale:** capitolo "P1.2 — Profilo: backend" in `docs/MANUALE.md`.
+
+### Struttura dati
+- `profili/{uid}`: i 16 campi di profilo.md §5.5, nient'altro. Creato con un **batch** insieme a
+  `utenti/{uid}.cittaManuale` (+ `aggiornatoIl`); date con `serverTimestamp()`;
+  `identitaCambiataIl = creatoIl` alla creazione. Modifica: solo i campi cambiati + `aggiornatoIl`
+  (+ `identitaCambiataIl` se cambiano nome, città, paese o geohash; + `utenti.cittaManuale` nello
+  stesso batch se cambia la zona o la sua origine).
+- Storage: `profili/{uid}/foto.jpg`, `image/jpeg`, 512 × 512, senza EXIF.
+- Posizione: la lettura diventa subito geohash 6 (in memoria) → geohash 5 (salvato) e centro
+  della cella 6 (solo verso il geocoder). Nessuna coordinata salvata o registrata.
+
+### Contratti per il designer
+Percorsi (`lib/core/router/percorsi.dart`): `Percorsi.onboarding` (S4), `Percorsi.profilo` e
+`Percorsi.profiloModifica` (S5, rotta figlia: `context.push(Percorsi.profiloModifica)` torna a
+Il mio profilo con indietro). Dopo "Completa il profilo" **non navigare**: il router porta a Home.
+Dopo "Salva" la navigazione verso Il mio profilo è della schermata.
+
+Provider (import `package:popi/providers/...`). Le azioni non lanciano mai eccezioni; un
+secondo tocco durante l'operazione è ignorato (restituisce `false`/`null`):
+
+| Provider | Tipo | Uso |
+|---|---|---|
+| `profiloUtenteProvider` | `StreamProvider<Profilo?>` | saluto in Home (`nomeVisualizzato`), Il mio profilo; `visibile == false` → banner "Il tuo profilo è nascosto" |
+| `urlFotoProfiloProvider` | `FutureProvider.autoDispose.family<String?, ChiaveFoto>` | `ref.watch(urlFotoProfiloProvider((uid: uid, fotoAggiornataIl: p.fotoAggiornataIl)))`; `null` o errore → iniziale del nome; chiave cache `'$uid-$fotoAggiornataIl'` |
+| `bozzaOnboardingProvider` | `NotifierProvider.autoDispose<BozzaOnboardingNotifier, BozzaProfilo>` | lettura: `erroreNome`, `erroreZona`, `erroreInteressi`, `erroreFigli`, `errorePresentazione` (`null` = passo valido), `quartiereDisponibile`, `quartiereDaSalvare`; metodi: `impostaNome`, `impostaFoto(Uint8List)`, `rimuoviFoto()`, `impostaZona(Zona)`, `impostaMostraQuartiere(bool)`, `alternaInteresse(codice) → bool` (`false` = undicesimo: "Puoi scegliere al massimo 10 interessi."), `impostaFigliNumero(int?)`, `alternaFascia(codice)`, `saltaFigli()`, `impostaPresentazione`, `svuota()` |
+| `completamentoProfiloProvider` | `NotifierProvider.autoDispose<..., StatoOperazioneProfilo>` | `completa({bool senzaFoto = false}) → Future<bool>`; errore `caricamentoFotoFallito` → "Riprova" (`completa()`) e "Continua senza foto" (`completa(senzaFoto: true)`) |
+| `letturaZonaProvider` | idem | `leggi() → Future<Zona?>` SOLO al tocco su "Usa la mia posizione"/"Aggiorna dalla posizione", dopo la spiegazione; `statoPermesso() → Future<PermessoPosizione>` (in Modifica: spiegazione se non `concesso`); `apriImpostazioniApp()` (negato per sempre e foto negate), `apriImpostazioniPosizione()` (localizzazione spenta) |
+| `ricercaCittaProvider` | `NotifierProvider.autoDispose<RicercaCittaNotifier, StatoRicercaCitta>` | `aggiornaTesto(testo)` a ogni carattere (pausa 500 ms e minimo 2 caratteri interni); stato: `inCorso`, `risultati` (`List<Zona>`, mostrare `"${z.citta} (${z.provincia})"`), `errore`, `nessunRisultato`; `riprova()` |
+| `sceltaFotoProvider` | idem `StatoOperazioneProfilo` | `scegli(SorgenteFoto.fotocamera / .galleria) → Future<Uint8List?>` (già 512 px senza EXIF: anteprima con `Image.memory`); `null` senza errore = annullato |
+| `modificaProfiloProvider` | `NotifierProvider.autoDispose<ModificaProfiloNotifier, StatoModificaProfilo>` | stato: `caricato`, `originale`, `bozza`, `cittaManualeOriginale` ("dalla posizione"/"inserita a mano"), `identitaModificabile`, `identitaBloccataFinoA` ("Potrai cambiare nome e zona dopo il ..."), `cambiato` ("Vuoi uscire senza salvare?"), `puoSalvare`, `operazione`; stessi metodi della bozza + `impostaVisibile(bool)`, `salva() → Future<bool>`, `reimpostaErrore()` |
+
+Codici di errore da tradurre nei testi di §6 (`lib/core/testi/`):
+- `ErroreProfilo`: `permessoPosizioneNegato`, `permessoPosizioneNegatoPerSempre`,
+  `localizzazioneSpenta`, `posizioneNonTrovata`, `cittaNonRiconosciuta`, `permessoFotoNegato`,
+  `immagineNonValida`, `caricamentoFotoFallito`, `limiteCambioIdentita`, `scrittureRavvicinate`,
+  `nessunaRete`, `sconosciuto`. Con i primi quattro: passare alla città a mano.
+- `ErroreCampoProfilo`: `nomeTroppoCorto`, `nomeTroppoLungo`, `nomeNonAmmesso`,
+  `presentazioneTroppoLunga`, `presentazioneNonAmmessa`, `interessiNessuno`, `interessiTroppi`,
+  `interessiNonValidi`, `figliNonValidi`, `fasceNonValide`, `zonaNonValida`.
+- Codici (non etichette): `CostantiProfilo.interessi` (20), `CostantiProfilo.fasceFigli` (6),
+  limiti `nomeMassimo` (30), `presentazioneMassimo` (300), `interessiMassimo` (10).
+- Validatori puri: `pulisciNome`, `validaNome`, `validaPresentazione`, `validaInteressi`,
+  `validaFigliNumero`, `validaFasce`, `validaZona`, `lunghezza` (caratteri Unicode).
+- `VersioniConsensi.informativa` è ora `2026-12-profilo-provvisoria`: il **testo**
+  dell'informativa (§7.4) va aggiornato dal designer in `lib/core/testi/testi_legali.dart`.
+
+### Indicazioni per il tester
+- Finti: `test/providers/finti_profilo.dart` (`RepositoryProfiliFinto` con `prossimiErrori`,
+  `attesa`, `chiamate`, `ultimaCreazione`, `ultimoAggiornamento`, `ultimaCittaManuale`;
+  `ServizioPosizioneFinto` con `richiestePermesso`/`letture`; `ServizioGeocodificaFinto` con
+  `puntiRicevuti`; `SelettoreImmaginiFinto`; `profiloCompleto(...)`). Per i test con l'app intera
+  aggiungere `repositoryProfiliProvider.overrideWithValue(...)`: senza override il provider usa
+  Firebase. Per i limiti di 10 s/24 ore: `orologioProvider.overrideWithValue(() => ...)`.
+- Regole: `tool/prova_regole_profilo.py` copre RP1–RP39 (tranne RP24 = R1–R16, già in
+  `test/regole/`), RS1–RS10, CP13, CP37, CP39 e la richiesta del PM su `affidabilita`. Da
+  riportare in Dart in `test/regole/` (P1.3); `emulatore.dart` va esteso con `nullValue`,
+  `arrayValue`, `geoPointValue`, la porta Storage 9199 e `--only auth,firestore,storage`.
+  Trucco: token JWT non firmati con `email_verified` a scelta; amministratore `Bearer owner` per
+  preparare profili con `aggiornatoIl`/`identitaCambiataIl` nel passato.
+- Il bucket dell'emulatore Storage è `demo-popi.appspot.com`.
+- CP18 da controllare sul manifest **finale** (con SDK Android: `build/app/intermediates/merged_manifests`).
+
+### Richiesta del project-manager (affidabilità)
+Rispettata: `profili.creatoIl` immutabile (`update` richiede `creatoIl` invariato, provato:
+RP20); nessuna regola per `affidabilita/*` né per `utenti/{uid}/affidabilita/*` (negati,
+provati via REST); su `profili` resta `hasOnly` + `hasAll` sui 16 campi (un campo
+`affidabilita` è rifiutato, provato come caso RP10).
+
+### Scelte fatte
+- Filtro "solo Italia" in `ServizioZona` sopra l'interfaccia del geocoder (costante unica).
+- Il "profilo assente" letto solo dalla cache non viene emesso; S4 solo dopo la risposta del server.
+- Controlli preventivi dei limiti di 10 s e 24 ore in `ModificaProfiloNotifier` (messaggi
+  giusti); le regole restano l'unica garanzia.
+- "Rimuovi foto" e "Cambia foto" in Modifica si applicano con "Salva" (una sola scrittura).
+- "Continua senza foto" dopo un caricamento riuscito prova a cancellare il file rimasto.
+- Geocodifica diretta: il geocoder del sistema non è un completamento automatico; per ogni
+  posizione trovata si fa una geocodifica inversa per avere comune, provincia e paese.
+
+### Esito reale dei comandi (2026-12-02)
+- `flutter analyze`: nessun problema.
+- `flutter test`: 287 superati, 26 saltati (quelli di `test/regole` senza emulatori), 0 falliti.
+- `flutter build web --no-web-resources-cdn`: riuscito.
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "python3 -I tool/prova_regole_profilo.py"`:
+  124 casi, 124 come atteso. `\p{L}` funziona nelle regole (nessun ripiego).
+- `firebase emulators:exec ... "flutter test test/regole"`: 26 superati (R1–R16 e Auth invariati).
+
+### Cosa non ho potuto verificare
+- Permessi reali, geolocator e geocoder su Android/iOS (nessun SDK nel container): il formato
+  di `subAdministrativeArea` (provincia) e i codici d'errore del geocoder sono da provare su
+  dispositivo; anche HEIC → JPEG da `image_picker` su iOS.
+- Manifest Android finale (CP18): i `tools:node="remove"` non sono stati compilati.
+- Sul web `geocoding` non ha implementazione: la zona fallisce con `sconosciuto` (solo build).
+
+### Richieste
+- **Designer (P1.4):** riscrivere i tre segnaposto, saluto con nome e accesso a Il mio profilo
+  in Home, testi di §6 per `ErroreProfilo`/`ErroreCampoProfilo`, etichette di interessi e fasce,
+  testo dell'informativa `2026-12-profilo-provvisoria`.
+- **Tester (P1.3):** test Dart delle regole RP/RS dallo script; controllare
+  l'adattamento minimo fatto in `test/schermate/aiuti_schermate.dart`.
+- **Bruno:** nessuna configurazione in console per ora (tutto su `demo-popi`); con `popi-dev`
+  serviranno le regole Storage pubblicate e il bucket di Storage attivo.
