@@ -10,7 +10,12 @@ import '../../features/auth/screens/recupero_password_screen.dart';
 import '../../features/auth/screens/registrati_screen.dart';
 import '../../features/auth/screens/testo_legale_screen.dart';
 import '../../features/auth/screens/verifica_email_screen.dart';
+import '../../features/chat/screens/conversazione_screen.dart';
+import '../../features/chat/screens/messaggi_screen.dart';
+import '../../features/contatti/screens/contatti_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/home/widgets/guscio_app.dart';
+import '../../features/sicurezza/screens/bloccati_screen.dart';
 import '../../features/vicini/screens/affidabilita_screen.dart';
 import '../../features/vicini/screens/scheda_papa_screen.dart';
 import '../../features/profilo/screens/modifica_profilo_screen.dart';
@@ -70,24 +75,48 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Percorsi.consensi,
         builder: (context, state) => const ConsensiScreen(),
       ),
-      GoRoute(
-        path: Percorsi.home,
-        builder: (context, state) => const HomeScreen(),
+      // Le tre voci della barra di navigazione (M3): Papà vicini, Messaggi e
+      // Profilo condividono il guscio con la barra in basso.
+      ShellRoute(
+        builder: (context, state, child) =>
+            GuscioApp(percorso: state.uri.path, child: child),
+        routes: [
+          GoRoute(
+            path: Percorsi.home,
+            builder: (context, state) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: Percorsi.messaggi,
+            builder: (context, state) => const MessaggiScreen(),
+          ),
+          GoRoute(
+            path: Percorsi.profilo,
+            builder: (context, state) => const ProfiloScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: Percorsi.onboarding,
         builder: (context, state) => const OnboardingScreen(),
       ),
+      // Modifica profilo: a tutto schermo, sopra il guscio. Il tasto
+      // indietro torna a Il mio profilo.
       GoRoute(
-        path: Percorsi.profilo,
-        builder: (context, state) => const ProfiloScreen(),
-        routes: [
-          GoRoute(
-            // Percorso relativo: diventa /profilo/modifica (Percorsi.profiloModifica).
-            path: 'modifica',
-            builder: (context, state) => const ModificaProfiloScreen(),
-          ),
-        ],
+        path: Percorsi.profiloModifica,
+        builder: (context, state) => const ModificaProfiloScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.contatti,
+        builder: (context, state) => const ContattiScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.bloccati,
+        builder: (context, state) => const BloccatiScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.chat,
+        builder: (context, state) =>
+            ConversazioneScreen(chatId: state.pathParameters['chatId']!),
       ),
       GoRoute(
         path: Percorsi.papa,

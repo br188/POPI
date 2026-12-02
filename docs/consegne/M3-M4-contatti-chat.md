@@ -405,3 +405,68 @@ controllo, così i casi "negato" non sono falsi positivi. Nessun bug nuovo: `doc
   solo sulla classificazione e sul codice sorgente. Il flusso reale (transazioni, ascoltatori, coda
   offline) va esercitato in P3.5 + P4.5 con l'emulatore e i dati di prova (CM1 con due utenti).
 - Indici di `firestore.indexes.json`: l'emulatore non li richiede.
+
+## Consegna — designer (P3.4 + P4.4)
+
+Branch `design/P3.4-P4.4-contatti-chat-schermate` (da `origin/integrazione/M3-M4`). Nessun push.
+
+### File creati o modificati
+- **Testi** (`lib/core/testi/`): `testi_contatti.dart`, `testi_sicurezza.dart`, `testi_chat.dart`,
+  `formati_data.dart`; `testi_legali.dart` (frasi di sicurezza §8.3); `testi_profilo.dart` (+1 voce).
+- **Router**: `router_app.dart` (ShellRoute con Papà vicini, Messaggi, Profilo; rotte `/contatti`,
+  `/bloccati`, `/chat/:chatId`, `/profilo/modifica` fuori dal guscio), `reindirizzamento.dart`.
+- **Barra**: `features/home/widgets/guscio_app.dart` (badge da `totaleDaLeggereProvider`).
+- **Chat** (`features/chat/`): `screens/messaggi_screen.dart`, `screens/conversazione_screen.dart`;
+  widget riusabili senza riferimenti a contatti (CM16): `bolla_messaggio`, `separatore_giorno`,
+  `barra_scrittura`, `elenco_messaggi`, `scheletro_bolle`, `foglio_azioni_messaggio`;
+  `riga_conversazione` (specifica di Messaggi).
+- **Contatti** (`features/contatti/`): `screens/contatti_screen.dart`; widget `area_azioni_contatto`,
+  `menu_scheda_papa`, `foglio_chiedi_contatto`, `azioni_contatti`, `scheda_richiesta`,
+  `righe_contatti`, `avatar_altro`, `scheletro_riga`.
+- **Sicurezza** (`features/sicurezza/`): `screens/bloccati_screen.dart`; widget `banner_sospeso`,
+  `dialoghi_sicurezza`, `foglio_segnalazione`.
+- **Modificati**: `scheda_papa_screen.dart` (area azioni sotto nome e zona, menu ⋯), `profilo_screen.dart`
+  (sezione "Privacy e sicurezza", banner, niente freccia indietro: è una voce della barra),
+  `home_screen.dart` (banner sospeso), `intestazione_vicini.dart` (`go` invece di `push` al profilo).
+- **Test nuovi**: `test/schermate/aiuti_messaggi.dart`, `test/schermate/contatti_chat_test.dart` (52 casi:
+  barra e badge, Messaggi, tutti gli stati della scheda, foglio del saluto, contatti, conversazione
+  incluse paginazione, non inviato, sola lettura, non disponibile, segnalazioni, bloccati,
+  reindirizzamento, layout a 200% chiaro/scuro, etichette semantiche).
+- `docs/design/screenshot-messaggi.png`, capitolo in `docs/MANUALE.md`.
+
+### Chiavi stabili per i test
+Barra: `barra_vicini`, `barra_messaggi`, `barra_messaggi_numero`, `barra_profilo`. Scheda:
+`contatto_chiedi|inviata|ritira|accetta|rifiuta|scrivi|chiedi_disattivo|riapri`, `scheda_menu*`. Foglio:
+`chiedi_saluto`, `chiedi_invia`. Messaggi: `messaggi_lista`, `conversazione_<chatId>`,
+`non_letti_<chatId>`, `richiesta_accetta_<uid>`, `richiesta_rifiuta_<uid>`. Chat: `chat_elenco`,
+`chat_campo`, `chat_invia`, `chat_contatore`, `messaggio_riprova`, `messaggio_elimina`, `chat_menu*`.
+Sicurezza: `segnala_motivo_<nome>`, `segnala_nota`, `segnala_invia`, `blocca_conferma`,
+`sblocca_<uid>`, `profilo_contatti`, `profilo_bloccati`.
+
+### Scelte di design
+- Area azioni subito sotto nome e zona (sotto la piega a 360x640 il pulsante non si vedeva).
+- Bolle: mie in primario a destra, altre in superficie con bordo; stati con icona e testo (mai solo colore).
+- Pressione lunga = foglio Copia / Segnala messaggio (niente `SelectableText`, che confligge col gesto).
+- Dopo un blocco: dalla scheda si torna indietro, dalla chat a Messaggi.
+- Foglio "Chiedi il contatto" resta aperto con l'errore inline; si chiude solo per non disponibile / richiesta incrociata (snackbar).
+
+### Esito dei comandi
+- `flutter analyze`: **No issues found!**
+- `flutter test`: **+787, 196 saltati, tutti gli altri passati** (735 preesistenti + 52 nuovi). Nessun
+  test o aiuto preesistente è stato modificato.
+
+### Non fatto / punti aperti
+- **Indirizzo di supporto** del banner sospeso: costante vuota `TestiSicurezza.indirizzoSupporto`
+  (`// TODO`, da fornire da Bruno). Nessun altro dato finto nel codice di produzione.
+- Paginazione "5 messaggi dalla cima" approssimata in pixel (320 px); la compensazione del salto con
+  messaggi nuovi mentre si legge in alto è "best effort" (lista rovesciata con extent stimato): da
+  provare su dispositivo.
+- Non provato su dispositivo né con TalkBack/VoiceOver reali: solo etichette semantiche nei test.
+- Nello screenshot le icone sono quadrati (font Material non caricato nel test), non nell'app.
+- Pre-esistente, non toccato: `layout_vicini_test` emette avvisi "tap fuori schermo" a 200% (i test passano).
+- Dopo un blocco da una scheda aperta dalla chat, il ritorno porta alla chat (diventa "non disponibile").
+
+### Richieste
+- **Tester**: verifica CC/CS/CM sui dispositivi; test di layout di `/contatti` e `/bloccati` se serve;
+  gli aiuti `aiuti_messaggi.dart` sono nuovi e possono essere adottati o sostituiti.
+- **Sviluppatore**: nessuna. **Project manager**: indirizzo di supporto da Bruno.
