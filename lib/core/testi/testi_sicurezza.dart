@@ -23,9 +23,8 @@ class TestiSicurezza {
   static const String bloccatiTitolo = 'Papà bloccati';
   static const String bloccatiRiga =
       "Chi blocchi non lo sa e non ti vede più nell'app.";
-  static String bloccatoIl(DateTime? data) => data == null
-      ? 'Bloccato'
-      : 'Bloccato il ${FormatiData.giornoMese(data)}';
+  static String bloccatoIl(DateTime? data) =>
+      data == null ? 'Bloccato' : 'Bloccato il ${FormatiData.giornoMese(data)}';
   static const String sblocca = 'Sblocca';
   static String sbloccaTitolo(String nome) => 'Sbloccare $nome?';
   static const String sbloccaTesto =

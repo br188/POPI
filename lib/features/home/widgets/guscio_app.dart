@@ -69,7 +69,10 @@ class BarraNavigazione extends ConsumerWidget {
             icona: Icons.chat_bubble_outline,
             totale: totale,
           ),
-          selectedIcon: _IconaConNumero(icona: Icons.chat_bubble, totale: totale),
+          selectedIcon: _IconaConNumero(
+            icona: Icons.chat_bubble,
+            totale: totale,
+          ),
           label: TestiContatti.barraMessaggi,
         ),
         const NavigationDestination(

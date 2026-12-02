@@ -8,7 +8,8 @@ class ScheletroBolle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+    final base = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.08);
     Widget bolla(bool destra, double larghezza) => Align(
       alignment: destra ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(

@@ -255,10 +255,8 @@ class _StatoNonToccabile extends StatelessWidget {
             Flexible(
               child: Text(
                 testo,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: colori.onSurfaceVariant,
-                  fontSize: 16,
-                ),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: colori.onSurfaceVariant, fontSize: 16),
               ),
             ),
           ],

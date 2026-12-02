@@ -60,7 +60,7 @@ class BollaMessaggio extends StatelessWidget {
       bottomRight: Radius.circular(mio ? 4 : SpaziatureApp.raggio),
     );
     final azioni = onAzioni;
-    final larghezzaMax =MediaQuery.sizeOf(context).width * 0.78;
+    final larghezzaMax = MediaQuery.sizeOf(context).width * 0.78;
     return Semantics(
       container: true,
       label: TestiChat.bolla(
@@ -72,9 +72,8 @@ class BollaMessaggio extends StatelessWidget {
       customSemanticsActions: azioni == null
           ? null
           : {
-              CustomSemanticsAction(
-                label: etichettaAzioni ?? TestiChat.menu,
-              ): azioni,
+              CustomSemanticsAction(label: etichettaAzioni ?? TestiChat.menu):
+                  azioni,
             },
       child: Padding(
         key: Key('messaggio_${messaggio.id}'),
@@ -167,11 +166,13 @@ class _Piede extends StatelessWidget {
                 children: [
                   Icon(Icons.error_outline, size: 16, color: colori.error),
                   const SizedBox(width: SpaziatureApp.xs),
-                  Text(
-                    TestiChat.nonInviato,
-                    style: piccolo?.copyWith(
-                      color: colori.error,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      TestiChat.nonInviato,
+                      style: piccolo?.copyWith(
+                        color: colori.error,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],

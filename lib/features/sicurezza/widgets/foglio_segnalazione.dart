@@ -264,7 +264,9 @@ class _VoceMotivo extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(SpaziatureApp.raggio),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: SpaziatureApp.areaMinima),
+          constraints: const BoxConstraints(
+            minHeight: SpaziatureApp.areaMinima,
+          ),
           child: Row(
             children: [
               Icon(
@@ -274,7 +276,9 @@ class _VoceMotivo extends StatelessWidget {
               const SizedBox(width: SpaziatureApp.s + 4),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: SpaziatureApp.s),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: SpaziatureApp.s,
+                  ),
                   child: Text(
                     testo,
                     style: Theme.of(context).textTheme.bodyLarge,

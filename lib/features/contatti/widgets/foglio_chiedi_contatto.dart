@@ -17,7 +17,11 @@ import '../../auth/widgets/pulsante_con_indicatore.dart';
 /// pulsante è attivo anche con il campo vuoto, non lo è con un saluto non
 /// valido (email, link, numeri lunghi).
 class FoglioChiediContatto extends ConsumerStatefulWidget {
-  const FoglioChiediContatto({super.key, required this.uid, required this.nome});
+  const FoglioChiediContatto({
+    super.key,
+    required this.uid,
+    required this.nome,
+  });
 
   final String uid;
   final String nome;

@@ -29,8 +29,10 @@ class ProfiloScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(TestiProfilo.profiloTitolo,
-            style: Theme.of(context).textTheme.titleLarge),
+        title: Text(
+          TestiProfilo.profiloTitolo,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
       ),
       body: SafeArea(
         child: profilo.when(
@@ -40,9 +42,8 @@ class ProfiloScreen extends ConsumerWidget {
               child: const CircularProgressIndicator(),
             ),
           ),
-          error: (_, _) => _Errore(
-            onRiprova: () => ref.invalidate(profiloUtenteProvider),
-          ),
+          error: (_, _) =>
+              _Errore(onRiprova: () => ref.invalidate(profiloUtenteProvider)),
           data: (p) => p == null
               ? const Center(child: CircularProgressIndicator())
               : _Corpo(profilo: p),
@@ -117,8 +118,9 @@ class _Corpo extends ConsumerWidget {
       padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
       child: Center(
         child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: SpaziatureApp.larghezzaMassima),
+          constraints: const BoxConstraints(
+            maxWidth: SpaziatureApp.larghezzaMassima,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -128,8 +130,9 @@ class _Corpo extends ConsumerWidget {
                   TestiProfilo.cosiTiVedono,
                   key: const Key('profilo_nota_visibile'),
                   textAlign: TextAlign.center,
-                  style: tema.textTheme.bodyMedium
-                      ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+                  style: tema.textTheme.bodyMedium?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
                 )
               else
                 const MessaggioAuth(

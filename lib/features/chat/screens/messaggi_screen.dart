@@ -27,8 +27,7 @@ class MessaggiScreen extends ConsumerWidget {
     final conversazioni = ref.watch(conversazioniProvider);
     final ricevute = ref.watch(richiesteRicevuteProvider);
     final richieste = ricevute.value ?? const [];
-    final vuoto =
-        conversazioni.vuoto && ricevute.hasValue && richieste.isEmpty;
+    final vuoto = conversazioni.vuoto && ricevute.hasValue && richieste.isEmpty;
 
     final righe = <Widget>[
       const BannerSospeso(),

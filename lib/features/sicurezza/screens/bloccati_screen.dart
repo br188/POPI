@@ -108,57 +108,63 @@ class _RigaBloccato extends ConsumerWidget {
       child: Padding(
         key: Key('bloccato_${blocco.bloccato}'),
         padding: const EdgeInsets.only(top: SpaziatureApp.m),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ExcludeSemantics(
-              child: AvatarProfilo(nome: nome, diametro: 48),
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: AvatarProfilo(nome: nome, diametro: 48),
+                ),
+                const SizedBox(width: SpaziatureApp.m - 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(nome, style: tema.textTheme.titleMedium),
+                      Text(
+                        TestiSicurezza.bloccatoIl(blocco.creatoIl),
+                        style: tema.textTheme.bodyMedium?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: SpaziatureApp.m - 4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(nome, style: tema.textTheme.titleMedium),
-                  Text(
-                    TestiSicurezza.bloccatoIl(blocco.creatoIl),
-                    style: tema.textTheme.bodyMedium?.copyWith(
-                      color: tema.colorScheme.onSurfaceVariant,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  key: Key('sblocca_${blocco.bloccato}'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(
+                      SpaziatureApp.areaMinima,
+                      SpaziatureApp.areaMinima,
                     ),
                   ),
-                ],
-              ),
-            ),
-            OutlinedButton(
-              key: Key('sblocca_${blocco.bloccato}'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(
-                  SpaziatureApp.areaMinima,
-                  SpaziatureApp.areaMinima,
+                  onPressed: inCorso
+                      ? null
+                      : () => sbloccaConDialogo(
+                          context,
+                          ref,
+                          uid: blocco.bloccato,
+                          nome: nome,
+                        ),
+                  child: const Text(TestiSicurezza.sblocca),
                 ),
-              ),
-              onPressed: inCorso
-                  ? null
-                  : () => sbloccaConDialogo(
-                      context,
-                      ref,
-                      uid: blocco.bloccato,
-                      nome: nome,
+                PopupMenuButton<String>(
+                  key: Key('bloccato_menu_${blocco.bloccato}'),
+                  tooltip: TestiSicurezza.menuRiga,
+                  onSelected: (_) =>
+                      segnala(context, ref, uid: blocco.bloccato, nome: nome),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'segnala',
+                      child: Text('Segnala $nome'),
                     ),
-              child: const Text(TestiSicurezza.sblocca),
-            ),
-            PopupMenuButton<String>(
-              key: Key('bloccato_menu_${blocco.bloccato}'),
-              tooltip: TestiSicurezza.menuRiga,
-              onSelected: (_) => segnala(
-                context,
-                ref,
-                uid: blocco.bloccato,
-                nome: nome,
-              ),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'segnala',
-                  child: Text('Segnala $nome'),
+                  ],
                 ),
               ],
             ),

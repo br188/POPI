@@ -84,11 +84,7 @@ class _ConversazioneScreenState extends ConsumerState<ConversazioneScreen>
     }
   }
 
-  Future<void> _azioniMessaggio(
-    Messaggio m,
-    String altro,
-    String nome,
-  ) async {
+  Future<void> _azioniMessaggio(Messaggio m, String altro, String nome) async {
     final scelta = await mostraAzioniMessaggio(
       context,
       puoSegnalare: m.autore == altro,
@@ -286,7 +282,9 @@ class _Intestazione extends StatelessWidget {
         borderRadius: BorderRadius.circular(SpaziatureApp.raggio),
         onTap: () => context.push(Percorsi.papaDi(altro)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: SpaziatureApp.areaMinima),
+          constraints: const BoxConstraints(
+            minHeight: SpaziatureApp.areaMinima,
+          ),
           child: Row(
             children: [
               AvatarAltro(uid: altro, profilo: profilo, diametro: 40),

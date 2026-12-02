@@ -56,8 +56,7 @@ class SchedaPapaScreen extends ConsumerWidget {
           if (scheda.value != null || inMemoria != null)
             MenuSchedaPapa(
               uid: uid,
-              nome:
-                  (scheda.value ?? inMemoria)!.profilo.nomeVisualizzato,
+              nome: (scheda.value ?? inMemoria)!.profilo.nomeVisualizzato,
             ),
         ],
       ),
@@ -105,8 +104,10 @@ class _ContenutoCentratoScorrevole extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, vincoli) {
         final altezzaMinima = vincoli.hasBoundedHeight
-            ? (vincoli.maxHeight - 2 * SpaziatureApp.margineSchermata)
-                  .clamp(0.0, double.infinity)
+            ? (vincoli.maxHeight - 2 * SpaziatureApp.margineSchermata).clamp(
+                0.0,
+                double.infinity,
+              )
             : 0.0;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
@@ -215,6 +216,9 @@ class _Corpo extends ConsumerWidget {
                   ],
                 ),
               ],
+              // Area azioni di M3 (contatti.md §3.1): subito sotto nome, livello
+              // e zona, così si vede senza scorrere anche a 360x640.
+              AreaAzioniContatto(uid: papa.uid, nome: p.nomeVisualizzato),
               if (presentazione.isNotEmpty)
                 _Sezione(
                   titolo: TestiVicini.chiSono,
@@ -255,8 +259,6 @@ class _Corpo extends ConsumerWidget {
                   titolo: TestiVicini.figliTitolo,
                   figlio: Text(figli, style: tema.textTheme.bodyLarge),
                 ),
-              // Area azioni di M3 (contatti.md §3.1).
-              AreaAzioniContatto(uid: papa.uid, nome: p.nomeVisualizzato),
             ],
           ),
         ),

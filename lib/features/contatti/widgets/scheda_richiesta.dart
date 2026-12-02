@@ -24,9 +24,7 @@ class SchedaRichiesta extends ConsumerWidget {
     final colori = tema.colorScheme;
     final p = voce.profilo.value;
     final nome = p == null
-        ? (voce.profilo.isLoading
-              ? ''
-              : TestiContatti.profiloNonDisponibile)
+        ? (voce.profilo.isLoading ? '' : TestiContatti.profiloNonDisponibile)
         : p.nomeVisualizzato;
     final nomeAzioni = nomeOSegnaposto(p?.nomeVisualizzato);
     final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);

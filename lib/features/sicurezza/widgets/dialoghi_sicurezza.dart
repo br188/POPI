@@ -56,16 +56,12 @@ Future<bool> bloccaConDialogo(
   if (errore == null) {
     messaggero
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(TestiSicurezza.haiBloccato(nome))),
-      );
+      ..showSnackBar(SnackBar(content: Text(TestiSicurezza.haiBloccato(nome))));
     return true;
   }
   messaggero
     ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(TestiSicurezza.perErrore(errore))),
-    );
+    ..showSnackBar(SnackBar(content: Text(TestiSicurezza.perErrore(errore))));
   return false;
 }
 
@@ -148,6 +144,7 @@ Future<bool> segnala(
   if (giaBloccato || !context.mounted) return false;
   final blocca = await showModalBottomSheet<bool>(
     context: context,
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (c) => _OffertaBlocco(nome: nome),
   );
@@ -163,7 +160,7 @@ class _OffertaBlocco extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -23,7 +23,8 @@ class RigaRichiestaInviata extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final p = voce.profilo.value;
-    final nome = p?.nomeVisualizzato ??
+    final nome =
+        p?.nomeVisualizzato ??
         (voce.profilo.isLoading ? '' : TestiContatti.profiloNonDisponibile);
     final inCorso = ref.watch(
       azioneContattoProvider(voce.uid).select((s) => s.inCorso != null),
@@ -90,7 +91,8 @@ class RigaContatto extends ConsumerWidget {
     final colori = tema.colorScheme;
     final p = voce.profilo.value;
     final nonDisponibile = voce.nonDisponibile;
-    final nome = p?.nomeVisualizzato ??
+    final nome =
+        p?.nomeVisualizzato ??
         (nonDisponibile ? TestiContatti.profiloNonDisponibile : '');
     final nomeAzioni = nomeOSegnaposto(p?.nomeVisualizzato);
     final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
@@ -119,7 +121,10 @@ class RigaContatto extends ConsumerWidget {
                   child: Row(
                     children: [
                       ExcludeSemantics(
-                        child: AvatarAltro(uid: voce.uid, profilo: voce.profilo),
+                        child: AvatarAltro(
+                          uid: voce.uid,
+                          profilo: voce.profilo,
+                        ),
                       ),
                       const SizedBox(width: SpaziatureApp.m - 4),
                       Expanded(

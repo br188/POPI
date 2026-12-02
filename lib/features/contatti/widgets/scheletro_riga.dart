@@ -9,7 +9,8 @@ class ScheletroRiga extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+    final base = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.08);
     Widget barra(double altezza, double fattore) => FractionallySizedBox(
       widthFactor: fattore,
       alignment: Alignment.centerLeft,
