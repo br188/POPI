@@ -144,3 +144,31 @@ provati via REST); su `profili` resta `hasOnly` + `hasAll` sui 16 campi (un camp
   l'adattamento minimo fatto in `test/schermate/aiuti_schermate.dart`.
 - **Bruno:** nessuna configurazione in console per ora (tutto su `demo-popi`); con `popi-dev`
   serviranno le regole Storage pubblicate e il bucket di Storage attivo.
+
+## Consegna — tester (P1.3)
+
+### Cosa è stato fatto
+- `test/regole/regole_profilo.dart` (nuovo): porting in Dart dei casi di
+  `tool/prova_regole_profilo.py` (RP1–RP39, RS1–RS10, CP5, CP13, CP22, CP37, CP39 e richiesta
+  del PM su `affidabilita`), 123 test su Firestore e Storage via REST con token JWT non firmati
+  e amministratore `owner` per la preparazione. Ogni test prepara i propri dati (indipendenti).
+- `test/regole/emulatori_test.dart`: resta l'unico file d'ingresso (aggiunto il gruppo del profilo
+  e `storage` nel comando). I test sono saltati se gli emulatori sono spenti (Storage: salto
+  separato se la porta 9199 non risponde). `firebase.json` già aveva Storage: non toccato.
+- `test/schermate/aiuti_schermate.dart`: controllato l'override
+  `repositoryProfiliProvider -> RepositoryProfiliFinto(profiloPerChiunque: true)`: minimo e
+  corretto, i flussi di M0 arrivano a Home senza toccare Firebase. Nessuna modifica necessaria.
+- Servizi: già coperti con finti da `test/services/` e `test/providers/profilo_provider_test.dart`
+  (P1.2); non ho aggiunto altri test dove le regole non arrivano.
+- `tool/prova_regole_profilo.py` non cancellato (lo decide il PM); ora ridondante.
+
+### Esito reale dei comandi
+- `flutter analyze`: nessun problema.
+- `flutter test` (senza emulatori): 302 superati, 149 saltati, 0 falliti.
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`:
+  149 superati, 0 falliti (R1–R16, Auth, RP/RS).
+
+### Criteri
+RP1–RP39 e RS1–RS10 verificabili sull'emulatore: tutti superati. Nessun buco di sicurezza o
+privacy trovato; nessun nuovo bug in `docs/BUG.md`.
+Non verificati qui: CP18 (manifest finale), permessi/geocoder su dispositivo (vedi sezione sviluppatore).
