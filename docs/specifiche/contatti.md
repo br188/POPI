@@ -161,7 +161,7 @@ rifiuta), non può inviarne una sua.
 | # | Da | A | Chi | Effetti sul documento |
 |---|---|---|---|---|
 | T1 | assente | `inAttesa` | il mittente | Tutti i campi di §5.1; `chiusaDa` e `chiusaIl` nulli |
-| T2 | `inAttesa` | `accettata` | **solo** il destinatario | Cambiano solo `stato` e `aggiornataIl`. Nella stessa scrittura (batch) si prepara la chat se non esiste ([chat.md](chat.md) §5.2) |
+| T2 | `inAttesa` | `accettata` | **solo** il destinatario | Cambiano solo `stato` e `aggiornataIl`. Nella stessa scrittura (batch) si prepara la chat se non esiste ([chat.md](chat.md) §4.1) |
 | T3 | `inAttesa` | `chiusa` | mittente (ritiro) o destinatario (rifiuto) | `chiusaDa` = chi chiude, `chiusaIl` = ora del server, `saluto` = `''` |
 | T4 | `accettata` | `chiusa` | uno dei due (rimozione) | Come T3 |
 | T5 | `chiusa` | `inAttesa` | uno dei due, dopo l'attesa di §4.3 | Come T1: il nuovo mittente è chi riapre; `chiusaDa`, `chiusaIl` tornano nulli |
