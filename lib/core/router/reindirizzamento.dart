@@ -1,0 +1,41 @@
+import '../../models/stato_accesso.dart';
+import 'percorsi.dart';
+
+/// Testi legali: consultabili in ogni stato tranne il caricamento.
+const Set<String> _percorsiLegali = {Percorsi.informativa, Percorsi.termini};
+
+/// Schermate consentite in ogni fase (tabella di autenticazione.md §2).
+const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
+  FaseAccesso.caricamento: {Percorsi.avvio},
+  FaseAccesso.ospite: {
+    Percorsi.benvenuto,
+    Percorsi.accedi,
+    Percorsi.registrati,
+    Percorsi.recuperoPassword,
+    ..._percorsiLegali,
+  },
+  FaseAccesso.daVerificare: {Percorsi.verificaEmail, ..._percorsiLegali},
+  FaseAccesso.senzaConsensi: {Percorsi.consensi, ..._percorsiLegali},
+  FaseAccesso.attivo: {Percorsi.home, ..._percorsiLegali},
+};
+
+/// Schermata di destinazione di ogni fase (colonna "Destinazione" di §2).
+const Map<FaseAccesso, String> destinazione = {
+  FaseAccesso.caricamento: Percorsi.avvio,
+  FaseAccesso.ospite: Percorsi.benvenuto,
+  FaseAccesso.daVerificare: Percorsi.verificaEmail,
+  FaseAccesso.senzaConsensi: Percorsi.consensi,
+  FaseAccesso.attivo: Percorsi.home,
+};
+
+/// Decide se il [percorso] richiesto è consentito nello [stato] corrente.
+///
+/// Restituisce `null` se si può restare dove si è, altrimenti il percorso di
+/// destinazione. Vale per ogni navigazione: link, percorso digitato a mano,
+/// tasto indietro e cambi di stato (es. dopo l'uscita si torna a Benvenuto).
+/// Funzione pura: si testa senza Flutter.
+String? reindirizzamento(StatoAccesso stato, String percorso) {
+  final consentiti = percorsiConsentiti[stato.fase]!;
+  if (consentiti.contains(percorso)) return null;
+  return destinazione[stato.fase]!;
+}
