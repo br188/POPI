@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Regole di sicurezza di Cloud Firestore per POPI — M0.
+// Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6.
+//
+// Principio: tutto ciò che non è elencato qui è NEGATO (R15).
+// In M0 esiste solo il documento privato utenti/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funzioni di supporto ----------
+
+    // C'è un utente autenticato? (R1, R2)
+    function autenticato() {
+      return request.auth != null;
+    }
+
+    // L'utente autenticato è il proprietario del documento {uid}? (R3, R4, R6, R13)
+    function proprietario(uid) {
+      return autenticato() && request.auth.uid == uid;
+    }
+
+    // Tutti e soli i campi ammessi in M0 (modello-dati §3).
+    function campiUtente() {
+      return [
+        'maggiorenne', 'maggiorenneDichiaratoIl',
+        'informativaVersione', 'informativaAccettataIl',
+        'terminiVersione', 'terminiAccettatiIl',
+        'creatoIl', 'aggiornatoIl'
+      ];
+    }
+
+    // Una versione di un testo legale: stringa di 1–40 caratteri.
+    function versioneValida(valore) {
+      return valore is string && valore.size() >= 1 && valore.size() <= 40;
+    }
+
+    // Controlli comuni a creazione e aggiornamento:
+    // - nessun campo in più (R8) e nessuno mancante (R9);
+    // - maggiorenne sempre true (R7);
+    // - versioni stringhe valide; date di tipo timestamp.
+    function documentoUtenteValido(dati) {
+      return dati.keys().hasOnly(campiUtente())
+        && dati.keys().hasAll(campiUtente())
+        && dati.maggiorenne == true
+        && versioneValida(dati.informativaVersione)
+        && versioneValida(dati.terminiVersione)
+        && dati.maggiorenneDichiaratoIl is timestamp
+        && dati.informativaAccettataIl is timestamp
+        && dati.terminiAccettatiIl is timestamp
+        && dati.creatoIl is timestamp
+        && dati.aggiornatoIl is timestamp;
+    }
+
+    // In aggiornamento un campo data può restare com'era oppure diventare
+    // l'ora del server; se la versione collegata cambia, la data DEVE essere
+    // l'ora del server (R10, R11).
+    function dataInvariataOAdesso(campo) {
+      return request.resource.data[campo] == resource.data[campo]
+        || request.resource.data[campo] == request.time;
+    }
+
+    function consensoAggiornatoCorrettamente(campoVersione, campoData) {
+      return request.resource.data[campoVersione] == resource.data[campoVersione]
+        ? dataInvariataOAdesso(campoData)
+        : request.resource.data[campoData] == request.time;
+    }
+
+    // ---------- utenti/{uid}: privato del proprietario ----------
+    match /utenti/{uid} {
+      // R3 consentito; R1, R4 negati. Solo "get" (un documento alla volta):
+      // le query sull'intera collezione sono negate (R16).
+      allow get: if proprietario(uid);
+      allow list: if false;
+
+      // R5 consentito (anche con email non verificata);
+      // R2, R6, R7, R8, R9, R10 negati.
+      allow create: if proprietario(uid)
+        && documentoUtenteValido(request.resource.data)
+        && request.resource.data.maggiorenneDichiaratoIl == request.time
+        && request.resource.data.informativaAccettataIl == request.time
+        && request.resource.data.terminiAccettatiIl == request.time
+        && request.resource.data.creatoIl == request.time
+        && request.resource.data.aggiornatoIl == request.time;
+
+      // R11 consentito; R2, R12, R13 negati.
+      allow update: if proprietario(uid)
+        && documentoUtenteValido(request.resource.data)
+        && request.resource.data.creatoIl == resource.data.creatoIl
+        && request.resource.data.aggiornatoIl == request.time
+        && dataInvariataOAdesso('maggiorenneDichiaratoIl')
+        && consensoAggiornatoCorrettamente('informativaVersione', 'informativaAccettataIl')
+        && consensoAggiornatoCorrettamente('terminiVersione', 'terminiAccettatiIl');
+
+      // R14: nessuno cancella il proprio documento dal client
+      // (lo farà la Cloud Function di eliminazione account in M6).
+      allow delete: if false;
+    }
+
+    // R15: qualsiasi altro percorso non ha regole, quindi è negato.
+  }
+}

@@ -58,6 +58,9 @@ non la fa: la segnala nel resoconto finale (e, se ha senso, in `docs/BACKLOG.md`
 4. **tester** verifica i criteri di accettazione, scrive i test e apre le segnalazioni in `docs/BUG.md`
 5. **project-manager** aggiorna `docs/BACKLOG.md` e lo stato della roadmap
 
+Il coordinamento tra gli agenti (passi numerati, passaggi di consegne, branch, bug, file
+condivisi) segue `docs/PIANO-SVILUPPO.md`.
+
 ## Regole Git (valide per tutti)
 
 - Mai lavorare direttamente su `main`: un branch per funzionalità, es. `feature/eventi-crea`

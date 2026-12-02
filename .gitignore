@@ -40,3 +40,33 @@ Thumbs.db
 
 # Claude Code: impostazioni personali
 .claude/settings.local.json
+
+# Aggiunte da flutter create (P0.5)
+*.class
+*.log
+*.pyc
+*.swp
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+*.ipr
+*.iws
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+/android/app/debug
+/android/app/profile
+/android/app/release
+.widget_preview/
+
+# Firebase: file con chiavi reali (mai nel repository) e cache degli emulatori
+google-services.json
+GoogleService-Info.plist
+.firebase/
+*-debug.log
+emulatori-dati/

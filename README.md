@@ -12,6 +12,21 @@ App social per papà: trova altri papà nella tua città, crea eventi, organizza
 - [Manuale passo-passo](docs/MANUALE.md)
 - [Contesto per gli agenti](CLAUDE.md)
 
+## Avvio in sviluppo (Firebase Emulator Suite)
+
+Serve Flutter 3.50 e `firebase-tools` (con Java). Nessun account Firebase: si usa il
+progetto dimostrativo `demo-popi`, che esiste solo sugli emulatori.
+
+```bash
+flutter pub get
+firebase emulators:start --project demo-popi --only auth,firestore   # interfaccia su http://127.0.0.1:4000
+flutter run                                         # in un altro terminale
+# dall'emulatore Android: flutter run --dart-define=HOST_EMULATORI=10.0.2.2
+```
+
+Verifiche: `flutter analyze`, `flutter test`, `flutter build web`.
+Dettagli nel [manuale](docs/MANUALE.md) (capitoli P0.5, P0.7, P0.11).
+
 ## Squadra di agenti (Claude Code)
 
 | Agente | Ruolo |
