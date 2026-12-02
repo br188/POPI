@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>POPI usa la tua posizione solo quando lo chiedi tu, per capire la tua città e la tua zona. La posizione esatta non viene salvata.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>POPI usa la fotocamera solo quando scegli di scattare la foto del tuo profilo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>POPI accede alle foto solo quando scegli un'immagine per il tuo profilo. I dati di posizione della foto vengono rimossi.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
