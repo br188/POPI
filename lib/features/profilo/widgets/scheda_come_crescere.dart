@@ -10,11 +10,13 @@ class SchedaComeCrescere extends StatelessWidget {
   const SchedaComeCrescere({
     super.key,
     required this.profilo,
-    @visibleForTesting DateTime? adesso,
-  }) : _adesso = adesso;
+    @visibleForTesting this.adesso,
+  });
 
   final Profilo profilo;
-  final DateTime? _adesso;
+
+  /// Istante di riferimento per i test; in uso normale è l'ora corrente.
+  final DateTime? adesso;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +24,7 @@ class SchedaComeCrescere extends StatelessWidget {
     final creato = profilo.creatoIl;
     final giorni = creato == null
         ? 0
-        : (_adesso ?? DateTime.now()).difference(creato).inDays;
+        : (adesso ?? DateTime.now()).difference(creato).inDays;
     final elementi = <(String, bool)>[
       (TestiCrescere.elementoFoto, profilo.fotoAggiornataIl != null),
       (
