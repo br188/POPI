@@ -595,3 +595,20 @@ Nessuno aperto (`docs/BUG.md`). Durante la scrittura dei test due fallimenti era
 4. Layout tenuto anche con testo al 200%; Avvio con errore e dialogo di uscita non verificati visivamente a 360 dp.
 5. Non verificabile qui: collegamento reale SDK Flutter ↔ emulatore Auth, device Android/iOS, accessibilità con lettore di schermo.
 6. `git status` iniziale mostrava modifiche ai file `.claude/agents/*` non mie (segnalate dallo sviluppatore).
+
+## Chiusura del giro — project-manager
+
+**Esito:** giro completato. Sviluppatore, designer e tester hanno chiuso i loro passi senza
+bug aperti; CA1–CA27 e R1–R16 superati (192 test verdi, 26 su emulatore). M0 **non è chiusa**:
+mancano i criteri 5 (CI), 2 per Google, 4 (scelta visiva) e la parte Android del criterio 1.
+BACKLOG e ROADMAP aggiornati; le tre osservazioni di usabilità sono P0.15-O1, O2, O3.
+
+**Prossimi passi**
+- **Bruno:** rivedere e unire la PR del giro; creare repository e `popi-dev` (P0.4); scegliere
+  la direzione visiva (P0.3/P0.6, serve prima il designer); decidere sui file `.claude/agents/*`
+  e su O2; fornire un dispositivo/emulatore Android.
+- **Sviluppatore:** P0.15-O3 (ricontrollo alla ripresa); CI (P0.8) e Google (P0.14) dopo P0.4.
+- **Designer:** P0.3 direzioni visive; P0.15-O1 (conto alla rovescia all'arrivo in Verifica);
+  poi aggiornare il tema dopo P0.6; O2 solo se Bruno approva.
+- **Tester:** P0.15-R1 (prova su dispositivo); rifare CA10 dopo O1 e un test per O3.
+- **Project-manager:** P0.16 alla chiusura dei punti aperti; poi P1.1 (specifica profilo).

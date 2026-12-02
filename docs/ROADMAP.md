@@ -14,7 +14,7 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 
 | Milestone | Nome | Dipende da | Stato |
 |---|---|---|---|
-| M0 | Fondamenta: progetto, Firebase, design system, accesso | — | Da fare |
+| M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso, non chiusa) |
 | M1 | Profilo e posizione | M0 | Da fare |
 | M2 | Papà vicini | M1 | Da fare |
 | M3 | Contatti e sicurezza tra utenti | M2 | Da fare |
@@ -65,6 +65,12 @@ Firebase collegato, design system scelto e applicato, accesso funzionante.
 
 **Dipendenze:** nessuna. Richiede azioni di Bruno: creazione del progetto Firebase,
 scelta della direzione visiva.
+
+**Stato (2026-12-02, giro integrato su `feature/m0-scheletro-accesso`, in attesa di merge):**
+M0 non è chiusa. Criteri: 3 e 6 soddisfatti (CA/R superati sull'emulatore); 1 parziale
+(build web e test ok, manca la prova su emulatore Android); 2 parziale (email e recupero
+verificati sull'emulatore Auth, manca Google: serve P0.4/P0.14); 4 parziale (tema applicato
+ma provvisorio, manca la scelta di Bruno, P0.3/P0.6); 5 mancante (CI, serve P0.4 e P0.8).
 
 ---
 
