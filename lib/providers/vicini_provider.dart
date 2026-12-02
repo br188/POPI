@@ -419,15 +419,18 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
     if (generazione != _generazione || _occupato) return;
     if (_gruppo >= _piano.length) return;
     _occupato = true;
-    state = state.copia(
-      caricandoAltri: !state.caricamentoIniziale,
-      serveCaricaAltri: false,
-      togliErrore: true,
-    );
-    final repository = ref.read(repositoryViciniProvider);
     final primeVisibili = state.papa.length;
     var lettiQui = 0;
+    // Tutto il caricamento sta dentro il `try`: anche un errore prima della
+    // prima lettura (es. il repository non si crea) finisce nello stato di
+    // errore e non sfugge come eccezione non gestita.
     try {
+      state = state.copia(
+        caricandoAltri: !state.caricamentoIniziale,
+        serveCaricaAltri: false,
+        togliErrore: true,
+      );
+      final repository = ref.read(repositoryViciniProvider);
       while (_gruppo < _piano.length &&
           state.papa.length - primeVisibili <
               CostantiVicini.schedeMinimePerCaricamento &&
