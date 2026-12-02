@@ -1,0 +1,296 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+
+import '../models/bozza_profilo.dart';
+import '../models/documento_utente.dart';
+import '../models/errore_profilo.dart';
+import '../models/profilo.dart';
+import 'firestore_repository_utenti.dart';
+import 'repository_profili.dart';
+import 'traduzione_errori.dart' show timeoutOperazioni;
+
+/// Nome della collezione dei profili pubblici.
+const String collezioneProfili = 'profili';
+
+/// Campo privato di `utenti/{uid}` aggiunto in M1 (§5.6).
+const String campoCittaManuale = 'cittaManuale';
+
+/// Percorso della foto in Storage: sempre questo, mai salvato in Firestore.
+String percorsoFoto(String uid) => 'profili/$uid/foto.jpg';
+
+/// Implementazione di [RepositoryProfili] con Cloud Firestore e Cloud Storage.
+class FirebaseRepositoryProfili implements RepositoryProfili {
+  FirebaseRepositoryProfili(
+    this._db,
+    this._storage, {
+    this._timeout = timeoutOperazioni,
+  });
+
+  final FirebaseFirestore _db;
+  final FirebaseStorage _storage;
+  final Duration _timeout;
+
+  DocumentReference<Map<String, dynamic>> _profilo(String uid) =>
+      _db.collection(collezioneProfili).doc(uid);
+
+  DocumentReference<Map<String, dynamic>> _utente(String uid) =>
+      _db.collection(collezioneUtenti).doc(uid);
+
+  @override
+  Stream<Profilo?> osservaProfilo(String uid) {
+    return _profilo(uid)
+        .snapshots(includeMetadataChanges: true)
+        // "Assente" letto dalla cache non è affidabile: lo scartiamo e
+        // aspettiamo la risposta del server (§2, §6).
+        .where((s) => s.exists || !s.metadata.isFromCache)
+        .map<Profilo?>((s) {
+      final dati = s.data();
+      if (!s.exists || dati == null) return null;
+      return Profilo.fromMap(convertiDateDaFirestore(dati));
+    }).handleError((Object errore, StackTrace traccia) {
+      throw EccezioneProfilo(traduciErroreProfilo('osservaProfilo', errore));
+    });
+  }
+
+  @override
+  Future<void> caricaFoto(String uid, Uint8List jpeg) {
+    return eseguiProtettoProfilo('caricaFoto', () async {
+      await _storage.ref(percorsoFoto(uid)).putData(
+            jpeg,
+            SettableMetadata(contentType: 'image/jpeg'),
+          );
+    }, timeout: _timeout);
+  }
+
+  @override
+  Future<void> eliminaFoto(String uid) {
+    return eseguiProtettoProfilo('eliminaFoto', () async {
+      try {
+        await _storage.ref(percorsoFoto(uid)).delete();
+      } on FirebaseException catch (e) {
+        if (e.code != 'object-not-found') rethrow; // già assente: va bene
+      }
+    }, timeout: _timeout);
+  }
+
+  @override
+  Future<String?> urlFoto(String uid) {
+    return eseguiProtettoProfilo('urlFoto', () async {
+      try {
+        return await _storage.ref(percorsoFoto(uid)).getDownloadURL();
+      } on FirebaseException catch (e) {
+        if (e.code == 'object-not-found') return null;
+        rethrow;
+      }
+    }, timeout: _timeout);
+  }
+
+  @override
+  Future<void> creaProfilo(
+    String uid,
+    DatiProfilo dati, {
+    required bool conFoto,
+    required bool cittaManuale,
+  }) {
+    return eseguiProtettoProfilo('creaProfilo', () async {
+      final ora = FieldValue.serverTimestamp();
+      final batch = _db.batch()
+        ..set(_profilo(uid), datiCreazioneProfilo(dati, ora, conFoto: conFoto))
+        ..update(_utente(uid), datiCittaManuale(cittaManuale, ora));
+      await batch.commit();
+    }, timeout: _timeout);
+  }
+
+  @override
+  Future<void> aggiornaProfilo(
+    String uid, {
+    required Profilo originale,
+    required DatiProfilo nuovi,
+    CambioFoto foto = CambioFoto.invariata,
+    bool? cittaManuale,
+  }) {
+    return eseguiProtettoProfilo('aggiornaProfilo', () async {
+      final ora = FieldValue.serverTimestamp();
+      final batch = _db.batch()
+        ..update(
+          _profilo(uid),
+          datiAggiornamentoProfilo(originale, nuovi, ora, foto: foto),
+        );
+      if (cittaManuale != null) {
+        batch.update(_utente(uid), datiCittaManuale(cittaManuale, ora));
+      }
+      await batch.commit();
+    }, timeout: _timeout);
+  }
+}
+
+/// Mappa per CREARE `profili/{uid}` (§5.5): tutti e soli i 16 campi, con
+/// `completo: true`, `sospeso: false` e le date uguali a [oraServer]
+/// (in produzione `FieldValue.serverTimestamp()`). Nessuna coordinata.
+Map<String, Object?> datiCreazioneProfilo(
+  DatiProfilo dati,
+  Object oraServer, {
+  required bool conFoto,
+}) {
+  return {
+    Profilo.campoNomeVisualizzato: dati.nomeVisualizzato,
+    Profilo.campoFotoAggiornataIl: conFoto ? oraServer : null,
+    Profilo.campoPresentazione: dati.presentazione,
+    Profilo.campoInteressi: List<String>.of(dati.interessi),
+    Profilo.campoFigliNumero: dati.figliNumero,
+    Profilo.campoFigliFasce: List<String>.of(dati.figliFasce),
+    Profilo.campoCitta: dati.citta,
+    Profilo.campoQuartiere: dati.quartiere,
+    Profilo.campoPaese: dati.paese,
+    Profilo.campoGeohash: dati.geohash,
+    Profilo.campoVisibile: dati.visibile,
+    Profilo.campoSospeso: false,
+    Profilo.campoCompleto: true,
+    Profilo.campoCreatoIl: oraServer,
+    Profilo.campoAggiornatoIl: oraServer,
+    Profilo.campoIdentitaCambiataIl: oraServer,
+  };
+}
+
+/// `true` se tra [originale] e [nuovi] cambiano nome o zona (città, paese,
+/// geohash): sono i cambi soggetti al limite di 24 ore (§7.8).
+/// Il quartiere NON conta (RP39).
+bool identitaCambiata(Profilo originale, DatiProfilo nuovi) =>
+    originale.nomeVisualizzato != nuovi.nomeVisualizzato ||
+    originale.citta != nuovi.citta ||
+    originale.paese != nuovi.paese ||
+    originale.geohash != nuovi.geohash;
+
+bool _listeUguali(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Mappa per AGGIORNARE il profilo: solo i campi cambiati, più
+/// `aggiornatoIl` e, se cambiano nome o zona, `identitaCambiataIl`.
+/// Restituisce solo `aggiornatoIl` se non cambia nulla (chi chiama deve
+/// evitarlo: vedi [modificheProfilo]).
+Map<String, Object?> datiAggiornamentoProfilo(
+  Profilo originale,
+  DatiProfilo nuovi,
+  Object oraServer, {
+  CambioFoto foto = CambioFoto.invariata,
+}) {
+  final mappa = modificheProfilo(originale, nuovi, foto: foto)
+      .map((campo, valore) => MapEntry(
+            campo,
+            campo == Profilo.campoFotoAggiornataIl && valore == true
+                ? oraServer
+                : valore,
+          ));
+  mappa[Profilo.campoAggiornatoIl] = oraServer;
+  if (identitaCambiata(originale, nuovi)) {
+    mappa[Profilo.campoIdentitaCambiataIl] = oraServer;
+  }
+  return mappa;
+}
+
+/// Campi cambiati tra [originale] e [nuovi] (senza date). Per la foto il
+/// valore è `true` (nuova: diventerà l'ora del server) o `null` (rimossa).
+/// Mappa vuota = nessun cambiamento.
+Map<String, Object?> modificheProfilo(
+  Profilo originale,
+  DatiProfilo nuovi, {
+  CambioFoto foto = CambioFoto.invariata,
+}) {
+  final m = <String, Object?>{};
+  void se(bool cambiato, String campo, Object? valore) {
+    if (cambiato) m[campo] = valore;
+  }
+
+  se(originale.nomeVisualizzato != nuovi.nomeVisualizzato,
+      Profilo.campoNomeVisualizzato, nuovi.nomeVisualizzato);
+  se(originale.presentazione != nuovi.presentazione,
+      Profilo.campoPresentazione, nuovi.presentazione);
+  se(!_listeUguali(originale.interessi, nuovi.interessi),
+      Profilo.campoInteressi, List<String>.of(nuovi.interessi));
+  se(originale.figliNumero != nuovi.figliNumero, Profilo.campoFigliNumero,
+      nuovi.figliNumero);
+  se(!_listeUguali(originale.figliFasce, nuovi.figliFasce),
+      Profilo.campoFigliFasce, List<String>.of(nuovi.figliFasce));
+  se(originale.citta != nuovi.citta, Profilo.campoCitta, nuovi.citta);
+  se(originale.quartiere != nuovi.quartiere, Profilo.campoQuartiere,
+      nuovi.quartiere);
+  se(originale.paese != nuovi.paese, Profilo.campoPaese, nuovi.paese);
+  se(originale.geohash != nuovi.geohash, Profilo.campoGeohash, nuovi.geohash);
+  se(originale.visibile != nuovi.visibile, Profilo.campoVisibile,
+      nuovi.visibile);
+  switch (foto) {
+    case CambioFoto.nuova:
+      m[Profilo.campoFotoAggiornataIl] = true;
+    case CambioFoto.rimossa:
+      if (originale.haFoto) m[Profilo.campoFotoAggiornataIl] = null;
+    case CambioFoto.invariata:
+      break;
+  }
+  return m;
+}
+
+/// Aggiornamento di `utenti/{uid}` con il solo campo privato di M1 (le
+/// regole richiedono anche `aggiornatoIl` = ora del server).
+Map<String, Object> datiCittaManuale(bool cittaManuale, Object oraServer) => {
+      campoCittaManuale: cittaManuale,
+      DocumentoUtente.campoAggiornatoIl: oraServer,
+    };
+
+/// Traduce un errore tecnico in [ErroreProfilo] e lo registra nel log
+/// (solo codice e plugin, mai dati personali).
+ErroreProfilo traduciErroreProfilo(String operazione, Object errore) {
+  final ErroreProfilo tradotto;
+  if (errore is EccezioneProfilo) {
+    tradotto = errore.errore;
+  } else if (errore is TimeoutException) {
+    tradotto = ErroreProfilo.nessunaRete;
+  } else if (errore is FirebaseException) {
+    tradotto = switch (errore.code) {
+      'unavailable' ||
+      'network-request-failed' ||
+      'deadline-exceeded' ||
+      'retry-limit-exceeded' =>
+        ErroreProfilo.nessunaRete,
+      _ => ErroreProfilo.sconosciuto,
+    };
+  } else {
+    tradotto = ErroreProfilo.sconosciuto;
+  }
+  final dettaglio = switch (errore) {
+    FirebaseException(:final plugin, :final code) => '$plugin/$code',
+    TimeoutException() => 'timeout',
+    _ => errore.runtimeType.toString(),
+  };
+  developer.log('$operazione fallita: $dettaglio -> ${tradotto.name}',
+      name: 'popi.profilo');
+  return tradotto;
+}
+
+/// Come `eseguiProtetto` di M0, ma con [EccezioneProfilo]: timeout di 15 s,
+/// errori registrati e tradotti; nessun codice Firebase esce da qui.
+Future<T> eseguiProtettoProfilo<T>(
+  String operazione,
+  Future<T> Function() corpo, {
+  Duration timeout = timeoutOperazioni,
+}) async {
+  try {
+    return await corpo().timeout(timeout);
+  } catch (errore) {
+    throw EccezioneProfilo(traduciErroreProfilo(operazione, errore));
+  }
+}
+
+/// Crea il repository collegato alle istanze predefinite di Firestore e Storage.
+RepositoryProfili creaRepositoryProfiliFirebase() => FirebaseRepositoryProfili(
+      FirebaseFirestore.instance,
+      FirebaseStorage.instance,
+    );

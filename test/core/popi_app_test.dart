@@ -9,6 +9,7 @@ import 'package:popi/models/utente_auth.dart';
 import 'package:popi/providers/servizi_provider.dart';
 
 import '../providers/finti_accesso.dart';
+import '../providers/finti_profilo.dart';
 
 void main() {
   Future<void> avvia(
@@ -21,6 +22,9 @@ void main() {
         overrides: [
           servizioAccessoProvider.overrideWithValue(servizio),
           repositoryUtentiProvider.overrideWithValue(repository),
+          // M1: profilo completo per tutti, così chi ha i consensi arriva a Home.
+          repositoryProfiliProvider
+              .overrideWithValue(RepositoryProfiliFinto(profiloPerChiunque: true)),
         ],
         child: const PopiApp(),
       ),

@@ -4,6 +4,8 @@ import 'package:popi/models/stato_accesso.dart';
 import 'package:popi/models/utente_auth.dart';
 import 'package:popi/models/versioni_consensi.dart';
 
+import '../providers/finti_profilo.dart';
+
 void main() {
   const nonVerificato =
       UtenteAuth(uid: 'u1', email: 'papa@esempio.it', emailVerificata: false);
@@ -48,10 +50,31 @@ void main() {
       );
     });
 
-    test('S4: verificata con consensi correnti', () {
+    test('S4: verificata con consensi correnti ma senza profilo (profilo.md §2)', () {
       final stato = calcolaStatoAccesso(verificato, documento());
-      expect(stato.fase, FaseAccesso.attivo);
+      expect(stato.fase, FaseAccesso.profiloDaCompletare);
       expect(stato.errore, isNull);
+    });
+
+    test('S4: profilo presente ma non completo', () {
+      final stato = calcolaStatoAccesso(
+          verificato, documento(), profiloCompleto(completo: false));
+      expect(stato.fase, FaseAccesso.profiloDaCompletare);
+    });
+
+    test('S5: consensi correnti e profilo completo', () {
+      final stato =
+          calcolaStatoAccesso(verificato, documento(), profiloCompleto());
+      expect(stato.fase, FaseAccesso.attivo);
+    });
+
+    test('S3 prevale sul profilo: consensi vecchi con profilo completo', () {
+      expect(
+        calcolaStatoAccesso(
+                verificato, documento(informativa: 'vecchia'), profiloCompleto())
+            .fase,
+        FaseAccesso.senzaConsensi,
+      );
     });
   });
 

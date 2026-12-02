@@ -5,15 +5,17 @@ import '../models/stato_accesso.dart';
 import 'flusso_stato_accesso.dart';
 import 'servizi_provider.dart';
 
-/// Flusso degli stati di accesso S0–S4 (vedi [flussoStatoAccesso]).
+/// Flusso degli stati di accesso S0–S5 (vedi [flussoStatoAccesso]).
 ///
 /// Per "Riprova" nella schermata Avvio: `ref.invalidate(flussoStatoAccessoProvider)`.
 final flussoStatoAccessoProvider = StreamProvider<StatoAccesso>((ref) {
   final servizio = ref.watch(servizioAccessoProvider);
   final repository = ref.watch(repositoryUtentiProvider);
+  final profili = ref.watch(repositoryProfiliProvider);
   return flussoStatoAccesso(
     utenti: servizio.cambiamentiUtente(),
     documento: repository.osservaDocumento,
+    profilo: profili.osservaProfilo,
   );
 });
 

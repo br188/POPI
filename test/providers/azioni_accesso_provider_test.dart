@@ -12,6 +12,7 @@ import 'package:popi/providers/servizi_provider.dart';
 import 'package:popi/providers/stato_accesso_provider.dart';
 
 import 'finti_accesso.dart';
+import 'finti_profilo.dart';
 
 void main() {
   late ServizioAccessoFinto servizio;
@@ -25,6 +26,7 @@ void main() {
       overrides: [
         servizioAccessoProvider.overrideWithValue(servizio),
         repositoryUtentiProvider.overrideWithValue(repository),
+        repositoryProfiliProvider.overrideWithValue(RepositoryProfiliFinto()),
       ],
     );
   });
@@ -36,6 +38,15 @@ void main() {
 
   // Lascia scorrere i flussi asincroni (StreamProvider, async*) per qualche giro.
   Future<void> attendiMicrotask() => Future<void>.delayed(const Duration(milliseconds: 5));
+
+  // Attende (al massimo 1 s) che lo stato raggiunga la fase: meno fragile
+  // di un numero fisso di attese ora che i flussi sono tre (M1).
+  Future<void> attendiFase(FaseAccesso fase) async {
+    for (var i = 0; i < 200; i++) {
+      if (container.read(statoAccessoProvider).fase == fase) return;
+      await attendiMicrotask();
+    }
+  }
 
   group('registrazione', () {
     test('crea account, salva i consensi e invia la verifica', () async {
@@ -211,7 +222,7 @@ void main() {
       tieniVivo(registrazioneProvider);
       tieniVivo(ricaricaUtenteProvider);
       tieniVivo(uscitaProvider);
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.ospite);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.ospite);
 
       await container.read(registrazioneProvider.notifier).registra(
@@ -220,17 +231,18 @@ void main() {
             maggiorenne: true,
             consensiAccettati: true,
           );
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.daVerificare);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.daVerificare);
 
       servizio.emailVerificataSulServer = true;
       await container.read(ricaricaUtenteProvider.notifier).ricarica();
       await attendiMicrotask();
       await attendiMicrotask();
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.attivo);
+      await attendiFase(FaseAccesso.profiloDaCompletare);
+      expect(container.read(statoAccessoProvider).fase, FaseAccesso.profiloDaCompletare);
 
       await container.read(uscitaProvider.notifier).esci();
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.ospite);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.ospite);
     });
 
@@ -246,12 +258,13 @@ void main() {
         overrides: [
           servizioAccessoProvider.overrideWithValue(servizio),
           repositoryUtentiProvider.overrideWithValue(repository),
+          repositoryProfiliProvider.overrideWithValue(RepositoryProfiliFinto()),
         ],
       );
       tieniVivo(statoAccessoProvider);
       tieniVivo(consensiProvider);
       await attendiMicrotask();
-      await attendiMicrotask();
+      await attendiFase(FaseAccesso.senzaConsensi);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.senzaConsensi);
 
       expect(
@@ -260,8 +273,8 @@ void main() {
             .salva(maggiorenne: true, consensiAccettati: true),
         isTrue,
       );
-      await attendiMicrotask();
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.attivo);
+      await attendiFase(FaseAccesso.profiloDaCompletare);
+      expect(container.read(statoAccessoProvider).fase, FaseAccesso.profiloDaCompletare);
     });
   });
 }
