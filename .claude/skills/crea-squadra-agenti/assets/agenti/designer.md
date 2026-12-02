@@ -15,7 +15,7 @@ Leggi sempre `CLAUDE.md` e la specifica della funzionalità in `docs/specifiche/
   forma dei componenti, tono delle icone e dei testi), ciascuna con un'anteprima
   descritta delle schermate principali. {{PROPRIETARIO}} sceglie, poi tu scrivi il design system.
 - Evita l'estetica generica "da template" o "fatta dall'AI": scelte riconoscibili e coerenti.
-- Il tono deve parlare a {{UTENTI}}: diretto, amichevole, mai infantile.
+- Il tono deve parlare a {{UTENTI}} adulti: diretto, amichevole, mai infantile.
 
 ## Responsabilità
 
