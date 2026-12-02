@@ -22,10 +22,10 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 | P0.0 | Definire visione, roadmap, MVP e piano di sviluppo | project-manager | Alta | Fatto | — |
 | P0.1 | Specifica `autenticazione.md` | project-manager | Alta | Fatto (giro, da approvare) | — |
 | P0.2 | Specifica `modello-dati.md` | project-manager | Alta | Fatto (giro, da approvare) | — (dopo P0.1, stessa sessione) |
-| P0.3 | Direzioni visive in `docs/design/DIREZIONI.md` | designer | Alta | Aperto: da fare, blocca P0.6 | — |
+| P0.3 | Direzioni visive in `docs/design/DIREZIONI.md` | designer | Alta | Fatto (in attesa di merge) | — |
 | P0.4 | Repository GitHub e progetto Firebase `popi-dev` | Bruno | Alta | Aperto: blocca P0.8, P0.14 e criteri M0 2 (Google), 5 | — |
 | P0.5 | Progetto Flutter, struttura, dipendenze, Emulator Suite | sviluppatore | Alta | Fatto (giro, in attesa di merge) | — |
-| P0.6 | Scelta della direzione visiva | Bruno | Alta | Aperto: da fare, blocca criterio M0 4 | P0.3 |
+| P0.6 | Scelta della direzione visiva | Bruno | Alta | In attesa di Bruno (proposte in `docs/design/DIREZIONI.md`, il designer raccomanda A Focolare) | P0.3 |
 | P0.7 | Router go_router con segnaposto e reindirizzamento | sviluppatore | Alta | Fatto (giro, in attesa di merge) | P0.5 |
 | P0.8 | CI GitHub Actions (analyze e test sulle PR) | sviluppatore | Media | Rinviato (serve P0.4) | P0.4, P0.5 |
 | P0.9 | Base di test (regole sull'emulatore, test di avvio) | tester | Media | Fatto (giro, in attesa di merge) | P0.5 |
@@ -54,8 +54,8 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P0.15-O1 | Verifica: avviare il conto alla rovescia di 60 s all'arrivo in Verifica email (la prima email è già partita, "Invia di nuovo" è subito attivo) | designer | Media | Fatto (da ritestare CA10) | P0.13 |
-| P0.15-O2 | Verifica: chiedere conferma (o annullo) su "Esci per usare un'altra email"; richiede prima l'ok di Bruno perché la spec attuale non la prevede | designer | Bassa | Fatto (da ritestare) | P0.13 |
+| P0.15-O1 | Verifica: avviare il conto alla rovescia di 60 s all'arrivo in Verifica email (la prima email è già partita, "Invia di nuovo" è subito attivo) | designer | Media | Verificato | P0.13 |
+| P0.15-O2 | Verifica: chiedere conferma (o annullo) su "Esci per usare un'altra email"; richiede prima l'ok di Bruno perché la spec attuale non la prevede | designer | Bassa | Verificato | P0.13 |
 | P0.15-O3 | Verifica: ricontrollo automatico di `emailVerified` alla ripresa dell'app (oggi solo "Ho confermato") | sviluppatore (provider) + designer (schermata) | Media | Da fare | P0.11 |
 | P0.15-R1 | Provare su dispositivo/emulatore Android: avvio, SDK Flutter ↔ emulatore Auth, Avvio con errore e dialogo di uscita a 360 dp, lettore di schermo | tester (+ Bruno per il dispositivo) | Alta | Da fare (criterio M0 1) | P0.15 |
 | P0.16a-R1 | `model: sonnet` predefinito nei file `.claude/agents/*.md`: deciso da Bruno, vedi PIANO-SVILUPPO §8 | Bruno | Bassa | Fatto | — |

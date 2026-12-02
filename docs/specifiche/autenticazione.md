@@ -96,8 +96,12 @@ Link in fondo: "Hai già un account? Accedi".
 - Pulsante "Ho confermato": ricarica lo stato dell'utente; se l'email è verificata l'app
   prosegue (S3 o S4); altrimenti mostra "L'email non risulta ancora confermata."
 - Pulsante "Invia di nuovo l'email": invia un nuovo link; poi resta disattivato per 60
-  secondi mostrando il conto alla rovescia; conferma "Email inviata di nuovo."
-- Pulsante "Esci" (per usare un'altra email): logout → Benvenuto.
+  secondi mostrando il conto alla rovescia; conferma "Email inviata di nuovo." Il conto
+  alla rovescia parte già all'arrivo nella schermata (la prima email è già stata inviata
+  all'iscrizione), quindi il pulsante è disattivato fin dalla prima apertura.
+- Pulsante "Esci" (per usare un'altra email): chiede conferma con un dialogo con i
+  pulsanti "Annulla" e "Esci" (chiavi `verifica_esci_annulla`, `verifica_esci_conferma`).
+  "Esci" nel dialogo fa logout → Benvenuto; "Annulla" chiude il dialogo senza effetti.
 
 ### 3.5 Accedi (S1)
 - Campi Email (stesse regole di pulizia) e Password (con mostra/nascondi); entrambi obbligatori.
@@ -202,8 +206,9 @@ o del repository. Le email di verifica e di recupero si leggono dall'endpoint de
 - CA8 (E+W) Dopo aver applicato il codice `VERIFY_EMAIL` sull'emulatore, "Ho confermato"
   porta l'utente a Home (consensi presenti) o a Consensi (consensi assenti).
 - CA9 (W) "Ho confermato" senza verifica mostra "L'email non risulta ancora confermata."
-- CA10 (W+E) "Invia di nuovo l'email" genera un nuovo codice e resta disattivato per 60
-  secondi con il conto alla rovescia visibile.
+- CA10 (W+E) Alla prima apertura di Verifica email "Invia di nuovo l'email" è disattivato
+  e mostra il conto alla rovescia da 60 secondi. Allo scadere è attivo; premendolo genera
+  un nuovo codice e il pulsante torna disattivato per 60 secondi con il conto alla rovescia visibile.
 
 **Accesso e uscita**
 - CA11 (E+W) Con credenziali corrette di un utente verificato e con consensi correnti,
