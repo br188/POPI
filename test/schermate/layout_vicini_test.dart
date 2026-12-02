@@ -160,9 +160,7 @@ void main() {
             (t) async {
           await s.$2(t, Vista(testo: scala, scuro: scuro));
           expect(t.takeException(), isNull);
-        },
-            // BUG-M2-01: overflow di 84 px in basso a 200% (StatoMessaggio non scorre).
-            skip: scala == 2.0 && s.$1 == 'Scheda del papà non disponibile');
+        });
       }
     }
   }

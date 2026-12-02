@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
+import '../../../core/testi/testi_auth.dart';
+import '../../../core/testi/testi_profilo.dart';
 import '../../../core/testi/testi_vicini.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../providers/profilo_provider.dart';
@@ -33,6 +35,7 @@ class IntestazioneVicini extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const _Saluto(),
                   Semantics(
                     header: true,
                     child: Text(
@@ -74,6 +77,26 @@ class IntestazioneVicini extends ConsumerWidget {
             testo: TestiVicini.offline,
           ),
       ],
+    );
+  }
+}
+
+/// "Ciao, Gian Luca!" sopra il titolo. Va a capo se il nome è lungo (360 dp,
+/// testo al 200%) e non mostra mai la posizione.
+class _Saluto extends ConsumerWidget {
+  const _Saluto();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nome = ref.watch(profiloUtenteProvider).value?.nomeVisualizzato;
+    if (nome == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SpaziatureApp.xs),
+      child: Text(
+        nome.trim().isEmpty ? TestiAuth.homeSaluto : TestiProfilo.saluto(nome),
+        key: const Key('vicini_saluto'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
     );
   }
 }

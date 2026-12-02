@@ -124,7 +124,7 @@ void main() {
       await t.pumpAndSettle();
       // CP5: profilo creato, Home con il nome
       expect(find.byType(HomeScreen), findsOneWidget);
-      // Il nome non è più mostrato in Home (P2.3): lo si verifica sul profilo creato.
+      expect(testo(TestiProfilo.saluto('Gian Luca')), findsOneWidget);
       final m = a.profili.ultimaCreazione!;
       expect(m['nomeVisualizzato'], 'Gian Luca');
       expect(m['completo'], true);

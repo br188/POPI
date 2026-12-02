@@ -44,7 +44,7 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso: nessun overflow (CV28). Ottenuto: `A RenderFlex overflowed by 84 pixels on the bottom.` (chiaro e scuro; a 100% e 130% va bene). `_NonDisponibile` mette `StatoMessaggio` in un `Center` non scorrevole.
 - Area/agente: `lib/features/vicini/screens/scheda_papa_screen.dart` (`_NonDisponibile`, e per coerenza anche il ramo `error`), **designer**: rendere il contenuto scorrevole (`SingleChildScrollView`).
 - Test: `test/schermate/layout_vicini_test.dart` (due casi a 200% con `skip`: togliere `skip` dopo la correzione).
-- Stato: Aperto
+- Stato: Risolto
 
 ## BUG-005 — Elenco: il chip "Nuovo/Attivo" non apre `/affidabilita`
 
@@ -62,4 +62,4 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso (test M1 CP5): dopo l'onboarding la Home mostra il nome ("Gian Luca"). Ottenuto: la Home "Papà vicino a te" mostra solo l'avatar nel pulsante "Il mio profilo"; il nome non compare.
 - Azione: il test CP5 non controlla più il nome in Home (verifica il profilo creato). Se il nome in Home serviva, il designer lo ripristina.
 - Area/agente: `intestazione_vicini.dart` (designer).
-- Stato: Aperto
+- Stato: Risolto

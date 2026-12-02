@@ -55,20 +55,17 @@ class SchedaPapaScreen extends ConsumerWidget {
           data: (papa) => papa == null
               ? _NonDisponibile(onTorna: () => _indietro(context))
               : _Corpo(papa: papa),
-          error: (_, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
-              child: StatoMessaggio(
-                icona: Icons.error_outline,
-                titolo: TestiVicini.erroreGenerico,
-                azioni: [
-                  FilledButton(
-                    key: const Key('scheda_riprova'),
-                    onPressed: () => ref.invalidate(schedaPapaProvider(uid)),
-                    child: const Text(TestiVicini.riprova),
-                  ),
-                ],
-              ),
+          error: (_, _) => _ContenutoCentratoScorrevole(
+            child: StatoMessaggio(
+              icona: Icons.error_outline,
+              titolo: TestiVicini.erroreGenerico,
+              azioni: [
+                FilledButton(
+                  key: const Key('scheda_riprova'),
+                  onPressed: () => ref.invalidate(schedaPapaProvider(uid)),
+                  child: const Text(TestiVicini.riprova),
+                ),
+              ],
             ),
           ),
           loading: () => inMemoria != null
@@ -85,6 +82,33 @@ class SchedaPapaScreen extends ConsumerWidget {
   }
 }
 
+/// Contenuto centrato in verticale che scorre quando non ci sta (testo al
+/// 200%, schermi piccoli): niente overflow.
+class _ContenutoCentratoScorrevole extends StatelessWidget {
+  const _ContenutoCentratoScorrevole({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, vincoli) {
+        final altezzaMinima = vincoli.hasBoundedHeight
+            ? (vincoli.maxHeight - 2 * SpaziatureApp.margineSchermata)
+                  .clamp(0.0, double.infinity)
+            : 0.0;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: altezzaMinima),
+            child: Center(child: child),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _NonDisponibile extends StatelessWidget {
   const _NonDisponibile({required this.onTorna});
 
@@ -92,20 +116,17 @@ class _NonDisponibile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
-        child: StatoMessaggio(
-          icona: Icons.person_off_outlined,
-          titolo: TestiVicini.nonDisponibile,
-          azioni: [
-            FilledButton(
-              key: const Key('scheda_torna'),
-              onPressed: onTorna,
-              child: const Text(TestiVicini.tornaElenco),
-            ),
-          ],
-        ),
+    return _ContenutoCentratoScorrevole(
+      child: StatoMessaggio(
+        icona: Icons.person_off_outlined,
+        titolo: TestiVicini.nonDisponibile,
+        azioni: [
+          FilledButton(
+            key: const Key('scheda_torna'),
+            onPressed: onTorna,
+            child: const Text(TestiVicini.tornaElenco),
+          ),
+        ],
       ),
     );
   }
