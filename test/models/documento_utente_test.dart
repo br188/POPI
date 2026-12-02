@@ -72,7 +72,7 @@ void main() {
   });
 
   test('versioni correnti come da specifica', () {
-    expect(VersioniConsensi.informativa, '2026-12-provvisoria');
+    expect(VersioniConsensi.informativa, '2026-12-profilo-provvisoria');
     expect(VersioniConsensi.termini, '2026-12-provvisori');
   });
 }

@@ -5,7 +5,9 @@
 /// alla schermata Consensi (stato S3) e devono accettare di nuovo.
 abstract final class VersioniConsensi {
   /// Versione corrente dell'informativa privacy (testo provvisorio).
-  static const String informativa = '2026-12-provvisoria';
+  /// M1 (profilo.md §7.4): nuova versione per profilo, zona e foto; gli
+  /// utenti di M0 tornano alla schermata Consensi.
+  static const String informativa = '2026-12-profilo-provvisoria';
 
   /// Versione corrente dei termini d'uso (testo provvisorio).
   static const String termini = '2026-12-provvisori';
