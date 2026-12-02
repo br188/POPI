@@ -1,19 +1,139 @@
-// SEGNAPOSTO: da riscrivere dal designer (P1.4).
-// Creato dallo sviluppatore (P1.2) solo perché il router possa riferirsi alla
-// classe concordata. Provider da usare: profiloUtenteProvider,
-// urlFotoProfiloProvider (vedi docs/consegne/M1-profilo.md).
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Il mio profilo (S5, profilo.md §3.7).
+import '../../../core/router/percorsi.dart';
+import '../../../core/testi/testi_auth.dart';
+import '../../../core/testi/testi_profilo.dart';
+import '../../../core/theme/spaziature_app.dart';
+import '../../../models/profilo.dart';
+import '../../../providers/profilo_provider.dart';
+import '../../auth/widgets/messaggio_errore.dart';
+import '../../auth/widgets/pulsante_con_indicatore.dart';
+import '../widgets/avatar_profilo.dart';
+import '../widgets/scheda_profilo.dart';
+
+/// Il mio profilo (S5, profilo.md §3.7): come mi vedono gli altri papà.
 class ProfiloScreen extends ConsumerWidget {
   const ProfiloScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const Scaffold(
-      body: SafeArea(child: Center(child: Text('Il mio profilo'))),
+    final profilo = ref.watch(profiloUtenteProvider);
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          key: const Key('profilo_indietro'),
+          tooltip: TestiProfilo.indietro,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(Percorsi.home),
+        ),
+        title: Text(TestiProfilo.profiloTitolo,
+            style: Theme.of(context).textTheme.titleLarge),
+      ),
+      body: SafeArea(
+        child: profilo.when(
+          loading: () => Center(
+            child: Semantics(
+              label: TestiAuth.avvioCaricamento,
+              child: const CircularProgressIndicator(),
+            ),
+          ),
+          error: (_, _) => _Errore(
+            onRiprova: () => ref.invalidate(profiloUtenteProvider),
+          ),
+          data: (p) => p == null
+              ? const Center(child: CircularProgressIndicator())
+              : _Corpo(profilo: p),
+        ),
+      ),
+    );
+  }
+}
+
+class _Errore extends StatelessWidget {
+  const _Errore({required this.onRiprova});
+
+  final VoidCallback onRiprova;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const MessaggioAuth(testo: TestiAuth.avvioNonConnesso),
+            const SizedBox(height: SpaziatureApp.m),
+            PulsanteConIndicatore(
+              chiave: const Key('profilo_riprova'),
+              etichetta: TestiProfilo.riprova,
+              onPressed: onRiprova,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Corpo extends StatelessWidget {
+  const _Corpo({required this.profilo});
+
+  final Profilo profilo;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
+      child: Center(
+        child: ConstrainedBox(
+          constraints:
+              const BoxConstraints(maxWidth: SpaziatureApp.larghezzaMassima),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (profilo.visibile)
+                Text(
+                  TestiProfilo.cosiTiVedono,
+                  key: const Key('profilo_nota_visibile'),
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.bodyMedium
+                      ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+                )
+              else
+                const MessaggioAuth(
+                  chiave: Key('profilo_nascosto'),
+                  testo: TestiProfilo.profiloNascosto,
+                ),
+              const SizedBox(height: SpaziatureApp.m),
+              SchedaProfilo(
+                avatar: AvatarProfiloUtente(
+                  nome: profilo.nomeVisualizzato,
+                  fotoAggiornataIl: profilo.fotoAggiornataIl,
+                ),
+                nome: profilo.nomeVisualizzato,
+                citta: profilo.citta,
+                quartiere: profilo.quartiere,
+                interessi: profilo.interessi,
+                figliNumero: profilo.figliNumero,
+                figliFasce: profilo.figliFasce,
+                presentazione: profilo.presentazione,
+              ),
+              const SizedBox(height: SpaziatureApp.l),
+              PulsanteConIndicatore(
+                chiave: const Key('profilo_modifica'),
+                etichetta: TestiProfilo.modificaProfilo,
+                onPressed: () => context.push(Percorsi.profiloModifica),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

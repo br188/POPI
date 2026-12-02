@@ -349,3 +349,38 @@ cambiando solo `lib/core/theme/`.
    `flutter build web --no-web-resources-cdn`. Per lo screenshot: un punto d'ingresso temporaneo che sostituisce
    `statoAccessoProvider` con "ospite" (così non serve Firebase), Playwright con viewport 360 px,
    `deviceScaleFactor` 2 e `colorScheme` chiaro/scuro, poi `montage` per comporre l'immagine.
+
+## P1.4 — Profilo: schermate
+
+Obiettivo: realizzare Onboarding, Il mio profilo e Modifica profilo collegandole ai provider
+dello sviluppatore (P1.2), senza chiamare Firebase dalle schermate e senza mostrare posizioni esatte.
+
+1. **Testi.** Crea `lib/core/testi/testi_profilo.dart`: tutte le frasi, le etichette di interessi e
+   fasce d'età (mappe codice -> etichetta), `perCampo(ErroreCampoProfilo)` e `perErrore(ErroreProfilo)`
+   con i messaggi vincolanti di profilo.md §6, e `riepilogoFigli` ("2 figli · 3–5 anni, 6–10 anni").
+2. **Widget piccoli in `lib/features/profilo/widgets/`.** `AvatarProfilo` (foto o iniziale; la variante
+   `AvatarProfiloUtente` legge l'URL da `urlFotoProfiloProvider`), `SchedaProfilo` (impaginazione unica
+   per anteprima e "Il mio profilo"), `SelettoreFoto` (foglio con fotocamera/galleria, "Rimuovi foto",
+   errori e "Apri impostazioni"), `CampoNome` e `CampoPresentazione` (contatori), `SelettoreInteressi`
+   (contatore "3 di 10", messaggio all'undicesimo), `SelettoreFigli`, `RicercaCitta` e `PassoZona`.
+3. **Un solo flusso per la zona.** `PassoZona` ha quattro fasi (spiegazione, lettura, conferma, città a
+   mano) e non scrive nulla: chiama `onConfermata(zona, mostraQuartiere)`. Lo usano l'onboarding (passo 2)
+   e Modifica (pagina "Cambia zona"). Con permesso negato, negato per sempre, localizzazione spenta o
+   posizione non trovata passa alla città a mano con il messaggio giusto; con rete assente resta in
+   spiegazione e permette di riprovare. Nessun vicolo cieco.
+4. **Condividere la bozza.** Onboarding e Modifica hanno la stessa bozza (`MetodiBozza`): i widget
+   ricevono `BozzaProfilo` e `MetodiBozza`, così si scrivono una volta sola.
+5. **Onboarding.** Stato locale `_passo` (0-4), barra con "Passo n di 5", menu "Esci" con conferma,
+   `PopScope` per tornare al passo precedente, piede con "Avanti" disattivato finché il passo non è
+   valido. Al passo 5 "Completa il profilo" chiama `completamentoProfiloProvider.completa()`; se la foto
+   fallisce compaiono "Riprova" e "Continua senza foto". Poi non si naviga: lo fa il router.
+6. **Il mio profilo.** `profiloUtenteProvider.when(...)`: caricamento, errore con "Riprova", dati.
+   Se `visibile == false` appare il riquadro "Il tuo profilo è nascosto". Solo città e quartiere.
+7. **Modifica.** Controller creati quando la bozza è caricata; "Salva" attivo solo con `puoSalvare`;
+   nome e zona disattivati con "Potrai cambiare nome e zona dopo il ..." se il limite di 24 ore non è
+   scaduto; `PopScope` con "Vuoi uscire senza salvare?"; dopo il salvataggio snackbar "Profilo aggiornato." e ritorno.
+8. **Home.** Saluto con `nomeVisualizzato` e pulsante "Il mio profilo" (`context.push(Percorsi.profilo)`).
+9. **Verifica.** `flutter analyze`, `flutter test`, `flutter build web --no-web-resources-cdn`; un test
+   temporaneo a 360x640 con testo al 130%, chiaro e scuro, per ogni schermata e per `PassoZona`.
+   Screenshot (`docs/design/screenshot-profilo.png`) con un entry point temporaneo che sostituisce i
+   provider con valori finti, Playwright a 360 px e scala 2, poi si cancella l'entry point.
