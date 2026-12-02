@@ -252,6 +252,9 @@ o del repository. Le email di verifica e di recupero si leggono dall'endpoint de
 - CA26 (C) `flutter build web` termina senza errori.
 - CA27 (W) Le schermate di accesso si visualizzano senza overflow a 360x640 dp, in tema
   chiaro e scuro e con testo ingrandito al 130%.
+- CA28 (W) In Verifica email "Esci per usare un'altra email" apre un dialogo con "Annulla" e
+  "Esci": "Annulla" lo chiude senza logout e l'utente resta in Verifica email; "Esci" fa
+  logout e porta a Benvenuto.
 
 Criteri rinviati a P0.14 (richiedono `popi-dev`): G1 il login con Google crea l'utente e
 porta a Consensi; G2 annullando la finestra di Google non compare alcun errore; G3 con email
@@ -263,5 +266,5 @@ già registrata compare il messaggio di §3.8.
 |---|---|---|
 | sviluppatore | P0.11 (con P0.5, P0.7) | Servizio di accesso dietro un'interfaccia astratta (così i test usano un finto); traduzione dei codici di errore Firebase negli errori di §4; repository di `utenti/{uid}` con versioni correnti dei consensi; provider: stato di accesso (S0–S4), azioni registra/accedi/esci/invia verifica/ricarica utente/recupero/salva consensi; router con le regole di §2; regole Firestore di modello-dati §5; test unitari di traduzione errori, calcolo dello stato e servizio con finti |
 | designer | P0.10 (provvisorio), P0.13 | Schermate di §3.1–3.7 e 3.9 con stati di caricamento, errore e rete assente; testi in `lib/core/testi/`; testi provvisori di informativa e termini; `Key` stabili sui campi e pulsanti principali per i test |
-| tester | P0.9, P0.12, P0.15 | Base di test; test delle regole con l'emulatore; verifica di CA1–CA27 con tabella superato/fallito; bug in `BUG.md` |
+| tester | P0.9, P0.12, P0.15 | Base di test; test delle regole con l'emulatore; verifica di CA1–CA28 con tabella superato/fallito; bug in `BUG.md` |
 | project-manager | P0.16 | Revisione delle consegne, backlog e chiusura |
