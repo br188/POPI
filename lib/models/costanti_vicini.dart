@@ -27,8 +27,15 @@ abstract final class CostantiVicini {
 
   // ---------- Query e caricamento (§4.3–4.5) ----------
 
-  /// Limite di Firestore per l'operatore `in`.
-  static const int celleMassimePerQuery = 30;
+  /// Celle al massimo in una query (`geohash in [...]`).
+  ///
+  /// La specifica (§4.3) indicava 30, il limite dell'operatore `in`. Ma
+  /// Firestore scompone la query in forma normale disgiuntiva: ogni cella
+  /// diventa un ramo con le 3 uguaglianze, cioè 4 filtri per cella, e il
+  /// totale di filtri + ordinamenti non può superare 100. Con `orderBy
+  /// __name__`: 4 × 24 + 1 = 97 va bene, 4 × 25 + 1 = 101 è rifiutato
+  /// (HTTP 400, provato sull'emulatore in P2.1). Quindi 24.
+  static const int celleMassimePerQuery = 24;
 
   /// Documenti per pagina (`limit` della query).
   static const int paginaElenco = 20;

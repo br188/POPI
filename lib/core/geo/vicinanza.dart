@@ -167,7 +167,7 @@ Map<FasciaDistanza, List<String>> celleEntroRaggio(
 }
 
 /// Un gruppo di celle interrogato con UNA query: al più
-/// [CostantiVicini.celleMassimePerQuery] celle, tutte della stessa fascia.
+/// [CostantiVicini.celleMassimePerQuery] celle (24), tutte della stessa fascia.
 class GruppoCelle {
   const GruppoCelle(this.fascia, this.celle);
 
@@ -179,8 +179,9 @@ class GruppoCelle {
 }
 
 /// Piano delle query di una ricerca (§4.3): le fasce in ordine e, dentro
-/// ogni fascia, gruppi di al massimo 30 celle.
-/// Esempio a 25 km da Milano: 1 + 1 + 4 gruppi (5, 12, 30, 30, 30, 10 celle).
+/// ogni fascia, gruppi di al massimo [CostantiVicini.celleMassimePerQuery]
+/// celle (24).
+/// Esempio a 25 km da Milano: 1 + 1 + 5 gruppi (5, 12, 24, 24, 24, 24, 4 celle).
 List<GruppoCelle> pianoQuery(String miaCella, int raggioKm) {
   final piano = <GruppoCelle>[];
   const passo = CostantiVicini.celleMassimePerQuery;

@@ -85,23 +85,44 @@ class RepositoryViciniFinto implements RepositoryVicini {
   /// cella `u0nd9`) con uid uguali ai nomi: P0–P7, PN, PS, F1–F4.
   void aggiungiDatiDiProva() {
     const celle = {
-      'P0': 'u0nd9', 'P1': 'u0ndd', 'P2': 'u0ndc', 'P3': 'u0ndf',
-      'P4': 'u0ne1', 'P5': 'u0nds', 'P6': 'u0nf8', 'P7': 'u0nf9',
+      'P0': 'u0nd9',
+      'P1': 'u0ndd',
+      'P2': 'u0ndc',
+      'P3': 'u0ndf',
+      'P4': 'u0ne1',
+      'P5': 'u0nds',
+      'P6': 'u0nf8',
+      'P7': 'u0nf9',
     };
-    celle.forEach((uid, cella) =>
-        profili[uid] = profiloVicino(nome: uid, geohash: cella));
+    celle.forEach(
+      (uid, cella) => profili[uid] = profiloVicino(nome: uid, geohash: cella),
+    );
     profili['PN'] = profiloVicino(nome: 'PN', visibile: false);
     profili['PS'] = profiloVicino(nome: 'PS', sospeso: true);
     profili['F1'] = profiloVicino(
-        nome: 'F1', geohash: 'u0ndd', figliFasce: ['0-2'], interessi: ['calcio']);
+      nome: 'F1',
+      geohash: 'u0ndd',
+      figliFasce: ['0-2'],
+      interessi: ['calcio'],
+    );
     profili['F2'] = profiloVicino(
-        nome: 'F2', geohash: 'u0ndd', figliFasce: ['3-5', '6-10'],
-        interessi: ['cucina', 'parchi']);
+      nome: 'F2',
+      geohash: 'u0ndd',
+      figliFasce: ['3-5', '6-10'],
+      interessi: ['cucina', 'parchi'],
+    );
     profili['F3'] = profiloVicino(
-        nome: 'F3', geohash: 'u0ndc', figliFasce: [], interessi: ['calcio', 'parchi']);
+      nome: 'F3',
+      geohash: 'u0ndc',
+      figliFasce: [],
+      interessi: ['calcio', 'parchi'],
+    );
     profili['F4'] = profiloVicino(
-        nome: 'F4', geohash: 'u0ndc', figliFasce: ['0-2', '3-5'],
-        interessi: ['lettura']);
+      nome: 'F4',
+      geohash: 'u0ndc',
+      figliFasce: ['0-2', '3-5'],
+      interessi: ['lettura'],
+    );
   }
 
   ErroreProfilo? _consumaErrore() {

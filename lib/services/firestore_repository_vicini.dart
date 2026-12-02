@@ -93,14 +93,15 @@ class FirestoreRepositoryVicini implements RepositoryVicini {
   }
 }
 
-/// Controlla i limiti di una pagina: 1–30 celle (operatore `in`) e
+/// Controlla i limiti di una pagina: 1–24 celle (vedi
+/// [CostantiVicini.celleMassimePerQuery]) e
 /// `limit` 1–50 (regole). Lancia [ArgumentError] se non sono rispettati.
 void controllaRichiestaPagina({
   required List<String> celle,
   required int limite,
 }) {
   if (celle.isEmpty || celle.length > CostantiVicini.celleMassimePerQuery) {
-    throw ArgumentError.value(celle.length, 'celle', 'servono 1–30 celle');
+    throw ArgumentError.value(celle.length, 'celle', 'servono 1–24 celle');
   }
   if (limite < 1 || limite > CostantiVicini.limiteQueryRegole) {
     throw ArgumentError.value(limite, 'limite', 'deve essere 1–50');

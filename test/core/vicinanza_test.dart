@@ -26,8 +26,10 @@ void main() {
     }
 
     test('la distanza è simmetrica', () {
-      expect(distanzaTraCelleKm('u0nf8', mia),
-          closeTo(distanzaTraCelleKm(mia, 'u0nf8'), 1e-9));
+      expect(
+        distanzaTraCelleKm('u0nf8', mia),
+        closeTo(distanzaTraCelleKm(mia, 'u0nf8'), 1e-9),
+      );
     });
 
     test('soglie delle fasce: 5 e 10 esclusi a sinistra, 25 incluso', () {
@@ -53,14 +55,16 @@ void main() {
         celleEntroRaggio(mia, raggio).values.expand((c) => c).toList();
 
     for (final (raggio, attese) in [(5, 5), (10, 17), (25, 117)]) {
-      test('$raggio km da u0nd9 → $attese celle, 5 caratteri, nessuna ripetizione',
-          () {
-        final celle = tutte(raggio);
-        expect(celle, hasLength(attese));
-        expect(celle.toSet(), hasLength(attese));
-        expect(celle.every(formatoGeohash(5).hasMatch), isTrue);
-        expect(celle, contains(mia));
-      });
+      test(
+        '$raggio km da u0nd9 → $attese celle, 5 caratteri, nessuna ripetizione',
+        () {
+          final celle = tutte(raggio);
+          expect(celle, hasLength(attese));
+          expect(celle.toSet(), hasLength(attese));
+          expect(celle.every(formatoGeohash(5).hasMatch), isTrue);
+          expect(celle, contains(mia));
+        },
+      );
     }
 
     test('25 km contiene u0nf8 ma non u0nf9', () {
@@ -71,7 +75,10 @@ void main() {
     test('ogni cella è nella fascia giusta e nelle fasce del raggio', () {
       for (final raggio in [5, 10, 25]) {
         final perFascia = celleEntroRaggio(mia, raggio);
-        expect(perFascia.keys.toList(), fascePerRaggio(raggio).where(perFascia.containsKey));
+        expect(
+          perFascia.keys.toList(),
+          fascePerRaggio(raggio).where(perFascia.containsKey),
+        );
         perFascia.forEach((fascia, celle) {
           for (final c in celle) {
             expect(fasciaTraCelle(mia, c), fascia, reason: c);
@@ -108,31 +115,44 @@ void main() {
 
     test('vicino all\'antimeridiano le celle passano dall\'altra parte', () {
       final cella = codificaGeohash(const Punto(10, 179.99), 5);
-      final celle = celleEntroRaggio(cella, 25).values.expand((c) => c).toList();
+      final celle = celleEntroRaggio(
+        cella,
+        25,
+      ).values.expand((c) => c).toList();
       expect(celle.toSet(), hasLength(celle.length));
       expect(celle.any((c) => centroGeohash(c).longitudine < 0), isTrue);
     });
   });
 
   group('Piano delle query (§4.3, CV5)', () {
-    test('25 km: gruppi da 5, 12, 30, 30, 30, 10 celle, una fascia ciascuno', () {
-      final piano = pianoQuery(mia, 25);
-      expect([for (final g in piano) g.celle.length], [5, 12, 30, 30, 30, 10]);
-      expect([for (final g in piano) g.fascia], [
-        FasciaDistanza.entro5,
-        FasciaDistanza.da5a10,
-        FasciaDistanza.da10a25,
-        FasciaDistanza.da10a25,
-        FasciaDistanza.da10a25,
-        FasciaDistanza.da10a25,
-      ]);
-      for (final g in piano) {
-        expect(g.celle.length, lessThanOrEqualTo(30));
-        for (final c in g.celle) {
-          expect(fasciaTraCelle(mia, c), g.fascia);
+    test(
+      '25 km: gruppi da 5, 12, 24, 24, 24, 24, 4 celle, una fascia ciascuno',
+      () {
+        final piano = pianoQuery(mia, 25);
+        expect(
+          [for (final g in piano) g.celle.length],
+          [5, 12, 24, 24, 24, 24, 4],
+        );
+        expect(
+          [for (final g in piano) g.fascia],
+          [
+            FasciaDistanza.entro5,
+            FasciaDistanza.da5a10,
+            FasciaDistanza.da10a25,
+            FasciaDistanza.da10a25,
+            FasciaDistanza.da10a25,
+            FasciaDistanza.da10a25,
+            FasciaDistanza.da10a25,
+          ],
+        );
+        for (final g in piano) {
+          expect(g.celle.length, lessThanOrEqualTo(24));
+          for (final c in g.celle) {
+            expect(fasciaTraCelle(mia, c), g.fascia);
+          }
         }
-      }
-    });
+      },
+    );
 
     test('5 km: un gruppo; 10 km: due gruppi', () {
       expect(pianoQuery(mia, 5), hasLength(1));

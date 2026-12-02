@@ -39,7 +39,8 @@ abstract interface class RepositoryVicini {
   /// a partire dal documento successivo a [dopoUid] (`startAfter`).
   ///
   /// Lettura una tantum (`get`), mai un ascoltatore in tempo reale.
-  /// Precondizioni (altrimenti `ArgumentError`): 1–30 celle, limite 1–50.
+  /// Precondizioni (altrimenti `ArgumentError`): 1–24 celle
+  /// (`CostantiVicini.celleMassimePerQuery`), limite 1–50.
   Future<PaginaVicini> cercaPagina({
     required List<String> celle,
     required int limite,

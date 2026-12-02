@@ -27,14 +27,17 @@ void main() {
   late ProviderContainer c;
 
   ProviderContainer crea({Set<String>? esclusi}) {
-    final container = ProviderContainer.test(overrides: [
-      statoAccessoProvider.overrideWithValue(
-          const StatoAccesso(fase: FaseAccesso.attivo, uid: _io)),
-      profiloUtenteProvider.overrideWith((ref) => mioProfilo.stream),
-      documentoUtenteProvider.overrideWith((ref) => Stream.value(documento)),
-      repositoryViciniProvider.overrideWithValue(repo),
-      if (esclusi != null) uidEsclusiProvider.overrideWithValue(esclusi),
-    ]);
+    final container = ProviderContainer.test(
+      overrides: [
+        statoAccessoProvider.overrideWithValue(
+          const StatoAccesso(fase: FaseAccesso.attivo, uid: _io),
+        ),
+        profiloUtenteProvider.overrideWith((ref) => mioProfilo.stream),
+        documentoUtenteProvider.overrideWith((ref) => Stream.value(documento)),
+        repositoryViciniProvider.overrideWithValue(repo),
+        if (esclusi != null) uidEsclusiProvider.overrideWithValue(esclusi),
+      ],
+    );
     container.listen(elencoViciniProvider, (_, _) {});
     return container;
   }
@@ -55,7 +58,10 @@ void main() {
     repo = RepositoryViciniFinto()..aggiungiDatiDiProva();
     repo.profili.removeWhere((k, _) => k.startsWith('F'));
     // Il proprio profilo è nella stessa cella dei dati di prova (CV18).
-    repo.profili[_io] = profiloVicino(nome: 'Io', interessi: ['calcio', 'lettura']);
+    repo.profili[_io] = profiloVicino(
+      nome: 'Io',
+      interessi: ['calcio', 'lettura'],
+    );
     mioProfilo = StreamController<Profilo?>();
     mioProfilo.add(repo.profili[_io]);
     documento = documentoCorrente();
@@ -70,8 +76,10 @@ void main() {
       (25, ['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6']),
     ]) {
       test('$raggio km → $attesi (mai P7, PN, PS né sé stesso)', () async {
-        documento = DocumentoUtente.fromMap(
-            {...documentoCorrente().toMap(), 'raggioKm': raggio});
+        documento = DocumentoUtente.fromMap({
+          ...documentoCorrente().toMap(),
+          'raggioKm': raggio,
+        });
         c = crea();
         final s = await fine();
         expect(s.raggioKm, raggio);
@@ -81,19 +89,24 @@ void main() {
       });
     }
 
-    test('CV4: sezioni in ordine, senza sezioni vuote, fasce di §12.1', () async {
-      documento = DocumentoUtente.fromMap(
-          {...documentoCorrente().toMap(), 'raggioKm': 25});
-      c = crea();
-      final s = await fine();
-      expect(s.sezioni.keys, FasciaDistanza.values);
-      final fasce = {for (final p in s.papa) p.uid: p.fascia};
-      expect(fasce['P0'], FasciaDistanza.entro5);
-      expect(fasce['P1'], FasciaDistanza.entro5);
-      expect(fasce['P3'], FasciaDistanza.da5a10);
-      expect(fasce['P5'], FasciaDistanza.da10a25);
-      expect(s.papa.every((p) => p.profilo.geohash.isEmpty), isTrue);
-    });
+    test(
+      'CV4: sezioni in ordine, senza sezioni vuote, fasce di §12.1',
+      () async {
+        documento = DocumentoUtente.fromMap({
+          ...documentoCorrente().toMap(),
+          'raggioKm': 25,
+        });
+        c = crea();
+        final s = await fine();
+        expect(s.sezioni.keys, FasciaDistanza.values);
+        final fasce = {for (final p in s.papa) p.uid: p.fascia};
+        expect(fasce['P0'], FasciaDistanza.entro5);
+        expect(fasce['P1'], FasciaDistanza.entro5);
+        expect(fasce['P3'], FasciaDistanza.da5a10);
+        expect(fasce['P5'], FasciaDistanza.da10a25);
+        expect(s.papa.every((p) => p.profilo.geohash.isEmpty), isTrue);
+      },
+    );
 
     test('CV20: un uid in uidEsclusi non compare', () async {
       c = crea(esclusi: {_io, 'P1'});
@@ -111,23 +124,29 @@ void main() {
   });
 
   group('CV5: forma delle query', () {
-    test('a 25 km: ≤ 30 celle, una fascia per query, limit 20, fasce in ordine',
-        () async {
-      documento = DocumentoUtente.fromMap(
-          {...documentoCorrente().toMap(), 'raggioKm': 25});
-      c = crea();
-      await fine();
-      expect(repo.query, hasLength(6));
-      final fasceQuery = <FasciaDistanza>[];
-      for (final q in repo.query) {
-        expect(q.celle.length, lessThanOrEqualTo(30));
-        expect(q.limite, 20);
-        final fasce = {for (final cella in q.celle) fasciaTraCelle('u0nd9', cella)};
-        expect(fasce, hasLength(1));
-        fasceQuery.add(fasce.single!);
-      }
-      expect(fasceQuery, [...fasceQuery]..sort((a, b) => a.index - b.index));
-    });
+    test(
+      'a 25 km: ≤ 24 celle, una fascia per query, limit 20, fasce in ordine',
+      () async {
+        documento = DocumentoUtente.fromMap({
+          ...documentoCorrente().toMap(),
+          'raggioKm': 25,
+        });
+        c = crea();
+        await fine();
+        expect(repo.query, hasLength(7));
+        final fasceQuery = <FasciaDistanza>[];
+        for (final q in repo.query) {
+          expect(q.celle.length, lessThanOrEqualTo(24));
+          expect(q.limite, 20);
+          final fasce = {
+            for (final cella in q.celle) fasciaTraCelle('u0nd9', cella),
+          };
+          expect(fasce, hasLength(1));
+          fasceQuery.add(fasce.single!);
+        }
+        expect(fasceQuery, [...fasceQuery]..sort((a, b) => a.index - b.index));
+      },
+    );
   });
 
   group('CV6: paginazione', () {
@@ -137,8 +156,10 @@ void main() {
         final u = 'A${i.toString().padLeft(2, '0')}';
         repo.profili[u] = profiloVicino(nome: u);
       }
-      documento = DocumentoUtente.fromMap(
-          {...documentoCorrente().toMap(), 'raggioKm': 5});
+      documento = DocumentoUtente.fromMap({
+        ...documentoCorrente().toMap(),
+        'raggioKm': 5,
+      });
       c = crea();
       var s = await fine();
       expect(s.papa, hasLength(20));
@@ -164,29 +185,37 @@ void main() {
       s = await fine();
       expect(repo.raggiSalvati, [(_io, 25)]);
       expect(s.raggioKm, 25);
-      expect(repo.query.length, primeQuery + 6);
+      expect(repo.query.length, primeQuery + 7);
       expect(uid(s), contains('P6'));
     });
 
-    test('stesso valore: nessuna scrittura; valore non ammesso: errore', () async {
-      c = crea();
-      await fine();
-      await c.read(raggioViciniProvider.notifier).imposta(10);
-      expect(repo.raggiSalvati, isEmpty);
-      expect(() => c.read(raggioViciniProvider.notifier).imposta(7),
-          throwsArgumentError);
-    });
+    test(
+      'stesso valore: nessuna scrittura; valore non ammesso: errore',
+      () async {
+        c = crea();
+        await fine();
+        await c.read(raggioViciniProvider.notifier).imposta(10);
+        expect(repo.raggiSalvati, isEmpty);
+        expect(
+          () => c.read(raggioViciniProvider.notifier).imposta(7),
+          throwsArgumentError,
+        );
+      },
+    );
 
-    test('salvataggio fallito: la ricerca usa comunque il nuovo raggio', () async {
-      repo.erroreSalvaRaggio = ErroreProfilo.nessunaRete;
-      c = crea();
-      await fine();
-      await c.read(raggioViciniProvider.notifier).imposta(5);
-      final s = await fine();
-      expect(s.raggioKm, 5);
-      expect(s.errore, isNull);
-      expect(uid(s), ['P0', 'P1', 'P2']);
-    });
+    test(
+      'salvataggio fallito: la ricerca usa comunque il nuovo raggio',
+      () async {
+        repo.erroreSalvaRaggio = ErroreProfilo.nessunaRete;
+        c = crea();
+        await fine();
+        await c.read(raggioViciniProvider.notifier).imposta(5);
+        final s = await fine();
+        expect(s.raggioKm, 5);
+        expect(s.errore, isNull);
+        expect(uid(s), ['P0', 'P1', 'P2']);
+      },
+    );
   });
 
   group('Filtri (CV15, CV16)', () {
@@ -205,12 +234,15 @@ void main() {
       expect(repo.query.length, n);
     });
 
-    test('"I miei interessi" seleziona gli interessi del proprio profilo', () async {
-      c = crea();
-      await fine();
-      c.read(filtriViciniProvider.notifier).selezionaMieiInteressi();
-      expect(c.read(filtriViciniProvider).interessi, {'calcio', 'lettura'});
-    });
+    test(
+      '"I miei interessi" seleziona gli interessi del proprio profilo',
+      () async {
+        c = crea();
+        await fine();
+        c.read(filtriViciniProvider.notifier).selezionaMieiInteressi();
+        expect(c.read(filtriViciniProvider).interessi, {'calcio', 'lettura'});
+      },
+    );
 
     test('CV16: con filtri restrittivi ci si ferma a 100 letture', () async {
       repo.profili.removeWhere((k, _) => k != _io);
@@ -244,43 +276,53 @@ void main() {
       expect(uid(s), ['P0', 'P1', 'P2', 'P3', 'P4']);
     });
 
-    test('errore su una pagina successiva: in coda, le schede restano', () async {
-      repo.profili.removeWhere((k, _) => k != _io);
-      for (var i = 0; i < 30; i++) {
-        repo.profili['C${i.toString().padLeft(2, '0')}'] = profiloVicino(nome: 'C$i');
-      }
-      documento = DocumentoUtente.fromMap(
-          {...documentoCorrente().toMap(), 'raggioKm': 5});
-      c = crea();
-      await fine();
-      repo.prossimoErrore = ErroreProfilo.sconosciuto;
-      await c.read(elencoViciniProvider.notifier).caricaAltri();
-      var s = c.read(elencoViciniProvider);
-      expect(s.erroreInCoda, isTrue);
-      expect(s.papa, hasLength(20));
-      await c.read(elencoViciniProvider.notifier).riprova();
-      s = c.read(elencoViciniProvider);
-      expect(s.errore, isNull);
-      expect(s.papa, hasLength(30));
-    });
+    test(
+      'errore su una pagina successiva: in coda, le schede restano',
+      () async {
+        repo.profili.removeWhere((k, _) => k != _io);
+        for (var i = 0; i < 30; i++) {
+          repo.profili['C${i.toString().padLeft(2, '0')}'] = profiloVicino(
+            nome: 'C$i',
+          );
+        }
+        documento = DocumentoUtente.fromMap({
+          ...documentoCorrente().toMap(),
+          'raggioKm': 5,
+        });
+        c = crea();
+        await fine();
+        repo.prossimoErrore = ErroreProfilo.sconosciuto;
+        await c.read(elencoViciniProvider.notifier).caricaAltri();
+        var s = c.read(elencoViciniProvider);
+        expect(s.erroreInCoda, isTrue);
+        expect(s.papa, hasLength(20));
+        await c.read(elencoViciniProvider.notifier).riprova();
+        s = c.read(elencoViciniProvider);
+        expect(s.errore, isNull);
+        expect(s.papa, hasLength(30));
+      },
+    );
 
-    test('offline senza nulla in cache → nessunaRete; con dati → banner', () async {
-      repo.daCache = true;
-      repo.profili.removeWhere((k, _) => k != _io);
-      c = crea();
-      var s = await fine();
-      expect(s.errore, ErroreProfilo.nessunaRete);
-      expect(s.erroreSchermoIntero, isTrue);
-      c.dispose();
+    test(
+      'offline senza nulla in cache → nessunaRete; con dati → banner',
+      () async {
+        repo.daCache = true;
+        repo.profili.removeWhere((k, _) => k != _io);
+        c = crea();
+        var s = await fine();
+        expect(s.errore, ErroreProfilo.nessunaRete);
+        expect(s.erroreSchermoIntero, isTrue);
+        c.dispose();
 
-      mioProfilo = StreamController<Profilo?>()..add(repo.profili[_io]);
-      repo.profili['P0'] = profiloVicino(nome: 'P0');
-      c = crea();
-      s = await fine();
-      expect(s.errore, isNull);
-      expect(s.daCache, isTrue);
-      expect(uid(s), ['P0']);
-    });
+        mioProfilo = StreamController<Profilo?>()..add(repo.profili[_io]);
+        repo.profili['P0'] = profiloVicino(nome: 'P0');
+        c = crea();
+        s = await fine();
+        expect(s.errore, isNull);
+        expect(s.daCache, isTrue);
+        expect(uid(s), ['P0']);
+      },
+    );
 
     test('le risposte di una ricerca superata si scartano', () async {
       repo.attesa = Completer<void>();
@@ -297,16 +339,19 @@ void main() {
       expect(uid(s), ['P0', 'P1', 'P2']);
     });
 
-    test('il cambio di zona fa ripartire la ricerca dalla nuova cella', () async {
-      c = crea();
-      await fine();
-      mioProfilo.add(profiloVicino(nome: 'Io', geohash: 'u0nf8'));
-      await Future<void>.delayed(Duration.zero);
-      final s = await fine();
-      expect(repo.query.any((q) => q.celle.contains('u0nf8')), isTrue);
-      expect(uid(s), contains('P6'));
-      expect(uid(s), contains('P7'));
-    });
+    test(
+      'il cambio di zona fa ripartire la ricerca dalla nuova cella',
+      () async {
+        c = crea();
+        await fine();
+        mioProfilo.add(profiloVicino(nome: 'Io', geohash: 'u0nf8'));
+        await Future<void>.delayed(Duration.zero);
+        final s = await fine();
+        expect(repo.query.any((q) => q.celle.contains('u0nf8')), isTrue);
+        expect(uid(s), contains('P6'));
+        expect(uid(s), contains('P7'));
+      },
+    );
 
     test('ricomincia rilegge da capo', () async {
       c = crea();
@@ -331,20 +376,29 @@ void main() {
     test('profilo diventato nascosto: null e tolto dall\'elenco', () async {
       c = crea();
       await fine();
-      repo.profili['P1'] = profiloVicino(nome: 'P1', geohash: 'u0ndd', visibile: false);
+      repo.profili['P1'] = profiloVicino(
+        nome: 'P1',
+        geohash: 'u0ndd',
+        visibile: false,
+      );
       expect(await c.read(schedaPapaProvider('P1').future), isNull);
       expect(uid(c.read(elencoViciniProvider)), isNot(contains('P1')));
     });
 
-    test('uid inesistente o escluso: null; errore di rete: AsyncError', () async {
-      c = crea();
-      await fine();
-      expect(await c.read(schedaPapaProvider('nessuno').future), isNull);
-      expect(await c.read(schedaPapaProvider(_io).future), isNull);
-      repo.prossimoErrore = ErroreProfilo.nessunaRete;
-      c.listen(schedaPapaProvider('P0'), (_, _) {});
-      await expectLater(c.read(schedaPapaProvider('P0').future),
-          throwsA(isA<EccezioneProfilo>()));
-    });
+    test(
+      'uid inesistente o escluso: null; errore di rete: AsyncError',
+      () async {
+        c = crea();
+        await fine();
+        expect(await c.read(schedaPapaProvider('nessuno').future), isNull);
+        expect(await c.read(schedaPapaProvider(_io).future), isNull);
+        repo.prossimoErrore = ErroreProfilo.nessunaRete;
+        c.listen(schedaPapaProvider('P0'), (_, _) {});
+        await expectLater(
+          c.read(schedaPapaProvider('P0').future),
+          throwsA(isA<EccezioneProfilo>()),
+        );
+      },
+    );
   });
 }

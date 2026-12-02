@@ -20,43 +20,55 @@ void main() {
 
     test('14 giorni e 2 su 3 (foto + presentazione) → Attivo', () {
       final p = profiloVicino(
-          creatoIl: creato14,
-          fotoAggiornataIl: creato14,
-          presentazione: 'Ciao');
+        creatoIl: creato14,
+        fotoAggiornataIl: creato14,
+        presentazione: 'Ciao',
+      );
       expect(livelloAffidabilita(p, ora), LivelloAffidabilita.attivo);
     });
 
     test('14 giorni e 2 su 3 (presentazione + figli per fasce) → Attivo', () {
       final p = profiloVicino(
-          creatoIl: creato14, presentazione: 'Ciao', figliFasce: ['0-2']);
+        creatoIl: creato14,
+        presentazione: 'Ciao',
+        figliFasce: ['0-2'],
+      );
       expect(livelloAffidabilita(p, ora), LivelloAffidabilita.attivo);
     });
 
     test('14 giorni e 2 su 3 (foto + numero di figli) → Attivo', () {
       final p = profiloVicino(
-          creatoIl: creato14, fotoAggiornataIl: creato14, figliNumero: 0);
+        creatoIl: creato14,
+        fotoAggiornataIl: creato14,
+        figliNumero: 0,
+      );
       expect(livelloAffidabilita(p, ora), LivelloAffidabilita.attivo);
     });
 
     test('13 giorni con 3 su 3 → Nuovo', () {
       final p = profiloVicino(
-          creatoIl: creato13,
-          fotoAggiornataIl: creato13,
-          presentazione: 'Ciao',
-          figliNumero: 1);
+        creatoIl: creato13,
+        fotoAggiornataIl: creato13,
+        presentazione: 'Ciao',
+        figliNumero: 1,
+      );
       expect(livelloAffidabilita(p, ora), LivelloAffidabilita.nuovo);
     });
 
     test('100 giorni con 1 su 3 → Nuovo', () {
       final p = profiloVicino(
-          creatoIl: ora.subtract(const Duration(days: 100)),
-          presentazione: 'Ciao');
+        creatoIl: ora.subtract(const Duration(days: 100)),
+        presentazione: 'Ciao',
+      );
       expect(livelloAffidabilita(p, ora), LivelloAffidabilita.nuovo);
     });
 
     test('presentazione di soli spazi non conta; senza creatoIl → Nuovo', () {
       final spazi = profiloVicino(
-          creatoIl: creato14, presentazione: '   ', figliNumero: 1);
+        creatoIl: creato14,
+        presentazione: '   ',
+        figliNumero: 1,
+      );
       expect(elementiCompletezza(spazi), 1);
       expect(livelloAffidabilita(spazi, ora), LivelloAffidabilita.nuovo);
     });
@@ -71,34 +83,44 @@ void main() {
     final repo = RepositoryViciniFinto()..aggiungiDatiDiProva();
     final f = [
       for (final uid in ['F1', 'F2', 'F3', 'F4'])
-        PapaVicino(uid: uid, profilo: repo.profili[uid]!, fascia: FasciaDistanza.entro5),
+        PapaVicino(
+          uid: uid,
+          profilo: repo.profili[uid]!,
+          fascia: FasciaDistanza.entro5,
+        ),
     ];
     List<String> risultato(Set<String> fasce, Set<String> interessi) => [
-          for (final p in filtraPapaVicini(f,
-              filtri: FiltriVicini(fasceFigli: fasce, interessi: interessi),
-              uidEsclusi: const {}))
-            p.uid,
-        ];
+      for (final p in filtraPapaVicini(
+        f,
+        filtri: FiltriVicini(fasceFigli: fasce, interessi: interessi),
+        uidEsclusi: const {},
+      ))
+        p.uid,
+    ];
 
-    for (final (fasce, interessi, attesi) in <(Set<String>, Set<String>, List<String>)>[
-      ({}, {}, ['F1', 'F2', 'F3', 'F4']),
-      ({'0-2'}, {}, ['F1', 'F4']),
-      ({'3-5', '6-10'}, {}, ['F2', 'F4']),
-      ({'15-17'}, {}, []),
-      ({}, {'calcio'}, ['F1', 'F3']),
-      ({}, {'parchi', 'lettura'}, ['F2', 'F3', 'F4']),
-      ({'0-2'}, {'calcio'}, ['F1']),
-      ({'3-5'}, {'parchi'}, ['F2']),
-      ({'0-2'}, {'parchi'}, []),
-    ]) {
+    for (final (fasce, interessi, attesi)
+        in <(Set<String>, Set<String>, List<String>)>[
+          ({}, {}, ['F1', 'F2', 'F3', 'F4']),
+          ({'0-2'}, {}, ['F1', 'F4']),
+          ({'3-5', '6-10'}, {}, ['F2', 'F4']),
+          ({'15-17'}, {}, []),
+          ({}, {'calcio'}, ['F1', 'F3']),
+          ({}, {'parchi', 'lettura'}, ['F2', 'F3', 'F4']),
+          ({'0-2'}, {'calcio'}, ['F1']),
+          ({'3-5'}, {'parchi'}, ['F2']),
+          ({'0-2'}, {'parchi'}, []),
+        ]) {
       test('fasce $fasce, interessi $interessi → $attesi', () {
         expect(risultato(fasce, interessi), attesi);
       });
     }
 
     test('CV20: un uid in uidEsclusi sparisce', () {
-      final r = filtraPapaVicini(f,
-          filtri: FiltriVicini.nessuno, uidEsclusi: {'F2', 'F4'});
+      final r = filtraPapaVicini(
+        f,
+        filtri: FiltriVicini.nessuno,
+        uidEsclusi: {'F2', 'F4'},
+      );
       expect([for (final p in r) p.uid], ['F1', 'F3']);
     });
 
@@ -117,9 +139,10 @@ void main() {
   group('PapaVicino', () {
     test('il profilo esposto non contiene il geohash', () {
       final p = PapaVicino(
-          uid: 'x',
-          profilo: profiloVicino(geohash: 'u0ndd'),
-          fascia: FasciaDistanza.entro5);
+        uid: 'x',
+        profilo: profiloVicino(geohash: 'u0ndd'),
+        fascia: FasciaDistanza.entro5,
+      );
       expect(p.profilo.geohash, isEmpty);
       expect(p.toString(), isNot(contains('x')));
       expect(p.toString(), isNot(contains('u0ndd')));
@@ -127,34 +150,46 @@ void main() {
 
     test('interessi in comune nell\'ordine delle costanti', () {
       final p = PapaVicino(
-          uid: 'x',
-          profilo: profiloVicino(interessi: ['lettura', 'calcio', 'bici']),
-          fascia: FasciaDistanza.entro5);
-      expect(p.interessiInComune(['lettura', 'calcio', 'nuoto']),
-          ['calcio', 'lettura']);
+        uid: 'x',
+        profilo: profiloVicino(interessi: ['lettura', 'calcio', 'bici']),
+        fascia: FasciaDistanza.entro5,
+      );
+      expect(p.interessiInComune(['lettura', 'calcio', 'nuoto']), [
+        'calcio',
+        'lettura',
+      ]);
     });
   });
 
   group('DocumentoUtente.raggioKm', () {
     Map<String, dynamic> base() => {
-          'maggiorenne': true,
-          'informativaVersione': 'v',
-          'terminiVersione': 't',
-        };
+      'maggiorenne': true,
+      'informativaVersione': 'v',
+      'terminiVersione': 't',
+    };
 
     test('assente → 10; ammesso → letto; non ammesso → 10', () {
       expect(DocumentoUtente.fromMap(base()).raggioKmEffettivo, 10);
-      expect(DocumentoUtente.fromMap(base()..['raggioKm'] = 25).raggioKmEffettivo, 25);
+      expect(
+        DocumentoUtente.fromMap(base()..['raggioKm'] = 25).raggioKmEffettivo,
+        25,
+      );
       for (final v in [2, 7, 50, '10', 10.5]) {
-        expect(DocumentoUtente.fromMap(base()..['raggioKm'] = v).raggioKmEffettivo,
-            10, reason: '$v');
+        expect(
+          DocumentoUtente.fromMap(base()..['raggioKm'] = v).raggioKmEffettivo,
+          10,
+          reason: '$v',
+        );
       }
     });
 
     test('toMap scrive raggioKm solo se presente', () {
       final senza = DocumentoUtente.fromMap(base());
       expect(senza.toMap().containsKey('raggioKm'), isFalse);
-      expect(DocumentoUtente.fromMap(base()..['raggioKm'] = 5).toMap()['raggioKm'], 5);
+      expect(
+        DocumentoUtente.fromMap(base()..['raggioKm'] = 5).toMap()['raggioKm'],
+        5,
+      );
     });
   });
 }
