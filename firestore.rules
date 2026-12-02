@@ -584,6 +584,187 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ---------- chat (M4, chat.md §4–§5, RM1–RM17) ----------
+    //
+    // Motore riusabile (chat.md §6): le regole dei messaggi chiamano solo
+    // puoLeggereChat/puoScrivereChat, che scelgono il ramo in base al
+    // `tipo` della chat. M5 aggiungerà il ramo `evento`.
+
+    function percorsoChat(chatId) {
+      return /databases/$(database)/documents/chat/$(chatId);
+    }
+
+    function percorsoRiepilogo(uid, chatId) {
+      return /databases/$(database)/documents/utenti/$(uid)/conversazioni/$(chatId);
+    }
+
+    function percorsoMessaggio(chatId, messaggioId) {
+      return /databases/$(database)/documents/chat/$(chatId)/messaggi/$(messaggioId);
+    }
+
+    // Chat diretta: sono un membro e non c'è un blocco tra i due (RM3, RM6).
+    // Il contatto può essere chiuso: la cronologia resta leggibile (RM5).
+    function puoLeggereDiretta(chat) {
+      return request.auth.uid in chat.membri
+        && !bloccoTra(chat.membri[0], chat.membri[1]);
+    }
+
+    // Chat diretta: in più contatto accettato e mio profilo non sospeso
+    // (RM5, RM7). Per la chat diretta chatId == idCoppia.
+    function puoScrivereDiretta(chatId, chat) {
+      let percorsoContatto = /databases/$(database)/documents/contatti/$(chatId);
+      return puoLeggereDiretta(chat)
+        && exists(percorsoContatto)
+        && get(percorsoContatto).data.stato == 'accettata'
+        && profiloNonSospeso(request.auth.uid);
+    }
+
+    function puoLeggereChat(chatId) {
+      let chat = get(percorsoChat(chatId)).data;
+      return verificato()
+        && chat.tipo == 'diretta' && puoLeggereDiretta(chat);
+    }
+
+    function puoScrivereChat(chatId) {
+      let chat = get(percorsoChat(chatId)).data;
+      return verificato()
+        && chat.tipo == 'diretta' && puoScrivereDiretta(chatId, chat);
+    }
+
+    // Il messaggio appena scritto: campi esatti, autore = chi scrive, testo
+    // di 1–1000 caratteri senza spazi iniziali o finali, ora del server (RM4).
+    function messaggioValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['autore', 'testo', 'inviatoIl'])
+        && d.keys().hasAll(['autore', 'testo', 'inviatoIl'])
+        && d.autore == request.auth.uid
+        && testo(d.testo, 1, 1000)
+        && d.testo == d.testo.trim()
+        && d.inviatoIl == request.time;
+    }
+
+    // Strategia di riepilogo della chat diretta (RiepilogoDiretta): a fine
+    // scrittura ENTRAMBI i riepiloghi puntano a questo messaggio (RM2).
+    function riepiloghiAggiornati(chatId, messaggioId) {
+      let chat = get(percorsoChat(chatId)).data;
+      return chat.tipo == 'diretta'
+        && getAfter(percorsoRiepilogo(chat.membri[0], chatId)).data.ultimoMessaggio.id == messaggioId
+        && getAfter(percorsoRiepilogo(chat.membri[1], chatId)).data.ultimoMessaggio.id == messaggioId;
+    }
+
+    match /chat/{chatId} {
+      // RM16: i due uid dell'id leggono la chat, anche prima che esista; C
+      // negato; nessuna query sull'intera collezione.
+      allow get: if verificato()
+        && (resource == null
+          ? request.auth.uid in chatId.split('_')
+          : (resource.data.tipo == 'diretta' && request.auth.uid in resource.data.membri));
+      allow list: if false;
+
+      // RM13: chat diretta creata da un membro con il contatto accettato
+      // (anche nella stessa scrittura dell'accettazione, per questo
+      // getAfter), senza blocchi, con i due riepiloghi nello stesso batch.
+      allow create: if verificato()
+        && request.resource.data.keys().hasOnly(['tipo', 'membri', 'creataIl'])
+        && request.resource.data.keys().hasAll(['tipo', 'membri', 'creataIl'])
+        && request.resource.data.tipo == 'diretta'
+        && request.resource.data.membri is list
+        && request.resource.data.membri.size() == 2
+        && request.resource.data.membri[0] is string
+        && request.resource.data.membri[1] is string
+        && request.resource.data.membri[0] < request.resource.data.membri[1]
+        && chatId == request.resource.data.membri[0] + '_' + request.resource.data.membri[1]
+        && request.auth.uid in request.resource.data.membri
+        && request.resource.data.creataIl == request.time
+        && getAfter(/databases/$(database)/documents/contatti/$(chatId)).data.stato == 'accettata'
+        && !bloccoTra(request.resource.data.membri[0], request.resource.data.membri[1])
+        && existsAfter(percorsoRiepilogo(request.resource.data.membri[0], chatId))
+        && existsAfter(percorsoRiepilogo(request.resource.data.membri[1], chatId));
+
+      // RM15: la chat è immutabile.
+      allow update, delete: if false;
+
+      match /messaggi/{messaggioId} {
+        // RM3, RM5, RM6: lettura ai membri senza blocchi. RM9: query con
+        // `limit` al massimo 50 (CostantiChat.limiteQueryRegole).
+        allow get: if puoLeggereChat(chatId);
+        allow list: if puoLeggereChat(chatId) && request.query.limit <= 50;
+
+        // RM1 consentito; RM2–RM7 negati.
+        allow create: if puoScrivereChat(chatId)
+          && messaggioValido()
+          && riepiloghiAggiornati(chatId, messaggioId);
+
+        // RM8: messaggi immutabili (prova per le segnalazioni).
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- utenti/{uid}/conversazioni/{chatId}: riepilogo privato ----------
+
+    function campiRiepilogo() {
+      return ['tipo', 'altro', 'ultimoMessaggio', 'nonLetti', 'creataIl', 'aggiornataIl'];
+    }
+
+    // Aggiornamento nel batch di invio (chat.md §4.2, RM1, RM2, RM12, RM17):
+    // il messaggio indicato in ultimoMessaggio.id nasce in questa scrittura,
+    // è di chi scrive e la copia è esatta. Il riepilogo di chi scrive non
+    // cambia i propri non letti; quello dell'altro li aumenta di 1 esatto
+    // (con FieldValue.increment due messaggi ravvicinati contano 2).
+    function aggiornamentoDiInvio(uid, chatId) {
+      let d = request.resource.data;
+      let p = resource.data;
+      let id = d.ultimoMessaggio.id;
+      let messaggio = getAfter(percorsoMessaggio(chatId, id)).data;
+      return d.diff(p).affectedKeys().hasOnly(['ultimoMessaggio', 'aggiornataIl', 'nonLetti'])
+        && d.ultimoMessaggio.keys().hasOnly(['id', 'autore', 'testo', 'inviatoIl'])
+        && !exists(percorsoMessaggio(chatId, id))
+        && messaggio.autore == request.auth.uid
+        && d.ultimoMessaggio.autore == messaggio.autore
+        && d.ultimoMessaggio.testo == messaggio.testo
+        && d.ultimoMessaggio.inviatoIl == messaggio.inviatoIl
+        && messaggio.inviatoIl == request.time
+        && d.aggiornataIl == request.time
+        && (uid == request.auth.uid
+          ? d.nonLetti == p.nonLetti
+          : d.nonLetti == p.nonLetti + 1);
+    }
+
+    match /utenti/{uid}/conversazioni/{chatId} {
+      // RM10: solo il proprietario legge i propri riepiloghi (get e query):
+      // nessuno può sapere se l'altro ha letto.
+      allow get, list: if proprietario(uid) && verificato();
+
+      // RM13, RM14: un riepilogo nasce solo insieme alla chat (chat assente
+      // prima, presente dopo), da un membro, per un membro, vuoto.
+      allow create: if verificato()
+        && !exists(percorsoChat(chatId))
+        && existsAfter(percorsoChat(chatId))
+        && request.auth.uid in getAfter(percorsoChat(chatId)).data.membri
+        && uid in getAfter(percorsoChat(chatId)).data.membri
+        && request.resource.data.keys().hasOnly(campiRiepilogo())
+        && request.resource.data.keys().hasAll(campiRiepilogo())
+        && request.resource.data.tipo == 'diretta'
+        && request.resource.data.altro in getAfter(percorsoChat(chatId)).data.membri
+        && request.resource.data.altro != uid
+        && request.resource.data.ultimoMessaggio == null
+        && request.resource.data.nonLetti == 0
+        && request.resource.data.creataIl == request.time
+        && request.resource.data.aggiornataIl == request.time;
+
+      // RM11: il proprietario azzera i propri non letti (unico campo).
+      // RM1/RM12: aggiornamento nel batch di invio da un membro della chat.
+      allow update: if verificato()
+        && ((proprietario(uid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nonLetti'])
+            && request.resource.data.nonLetti == 0)
+          || (request.auth.uid in get(percorsoChat(chatId)).data.membri
+            && aggiornamentoDiInvio(uid, chatId)));
+
+      // RM15: nessuna cancellazione dal client (pulizia in M6).
+      allow delete: if false;
+    }
+
     // R15: qualsiasi altro percorso non ha regole, quindi è negato.
   }
 }
