@@ -39,4 +39,15 @@ abstract final class Percorsi {
   /// "Come funziona l'affidabilità" (da ogni chip e da "Come crescere").
   static const String affidabilita = '/affidabilita';
   static const String termini = '/termini';
+
+  // M3 (contatti.md §2, sicurezza.md §2). Le GoRoute, la barra di
+  // navigazione e il reindirizzamento (profilo completo) sono del designer.
+  /// Messaggi (voce della barra): richieste ricevute e conversazioni.
+  static const String messaggi = '/messaggi';
+
+  /// I miei contatti: richieste ricevute, inviate e contatti.
+  static const String contatti = '/contatti';
+
+  /// Papà bloccati (da Il mio profilo, "Privacy e sicurezza").
+  static const String bloccati = '/bloccati';
 }

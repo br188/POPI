@@ -9,18 +9,30 @@ import 'package:popi/providers/servizi_provider.dart';
 
 import '../providers/finti_accesso.dart';
 import '../providers/finti_profilo.dart';
+import '../providers/finti_m3_m4.dart';
 import '../providers/finti_vicini.dart';
 
 export '../providers/finti_accesso.dart';
 
-const UtenteAuth utenteVerificato =
-    UtenteAuth(uid: 'uid-a@b.it', email: 'a@b.it', emailVerificata: true);
-const UtenteAuth utenteNonVerificato =
-    UtenteAuth(uid: 'uid-a@b.it', email: 'a@b.it', emailVerificata: false);
+const UtenteAuth utenteVerificato = UtenteAuth(
+  uid: 'uid-a@b.it',
+  email: 'a@b.it',
+  emailVerificata: true,
+);
+const UtenteAuth utenteNonVerificato = UtenteAuth(
+  uid: 'uid-a@b.it',
+  email: 'a@b.it',
+  emailVerificata: false,
+);
 
 /// Opzioni di visualizzazione di una prova.
 class Vista {
-  const Vista({this.larghezza = 360, this.altezza = 640, this.testo = 1.0, this.scuro = false});
+  const Vista({
+    this.larghezza = 360,
+    this.altezza = 640,
+    this.testo = 1.0,
+    this.scuro = false,
+  });
   final double larghezza;
   final double altezza;
   final double testo;
@@ -38,8 +50,9 @@ Future<void> avviaApp(
   tester.view.physicalSize = Size(vista.larghezza, vista.altezza);
   tester.view.devicePixelRatio = 1.0;
   tester.platformDispatcher.textScaleFactorTestValue = vista.testo;
-  tester.platformDispatcher.platformBrightnessTestValue =
-      vista.scuro ? Brightness.dark : Brightness.light;
+  tester.platformDispatcher.platformBrightnessTestValue = vista.scuro
+      ? Brightness.dark
+      : Brightness.light;
   addTearDown(() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -54,8 +67,12 @@ Future<void> avviaApp(
         // M1 (adattamento dello sviluppatore, P1.2): profilo completo per
         // tutti, così i flussi di M0 che arrivano a Home restano validi.
         repositoryViciniProvider.overrideWithValue(RepositoryViciniFinto()),
-        repositoryProfiliProvider
-            .overrideWithValue(RepositoryProfiliFinto(profiloPerChiunque: true)),
+        repositoryProfiliProvider.overrideWithValue(
+          RepositoryProfiliFinto(profiloPerChiunque: true),
+        ),
+        // M3-M4 (adattamento dello sviluppatore, P3.2): finti di contatti,
+        // sicurezza e chat (vuoti).
+        ...overrideFintiM3M4(),
       ],
       child: const PopiApp(),
     ),

@@ -8,6 +8,7 @@
 //                                   │ rifiltrano in memoria le pagine lette
 //   schedaPapaProvider(uid)  rilettura `get` di un profilo per la scheda
 
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +19,15 @@ import '../models/costanti_vicini.dart';
 import '../models/errore_profilo.dart';
 import '../models/filtri_vicini.dart';
 import '../models/papa_vicino.dart';
+import '../models/relazione_contatto.dart';
+import 'contatti_provider.dart' show documentoContattoProvider;
 import 'profilo_provider.dart';
 import 'servizi_provider.dart';
+import 'sicurezza_provider.dart';
 import 'stato_accesso_provider.dart';
+
+export 'sicurezza_provider.dart'
+    show esclusioniPronteProvider, uidEsclusiProvider;
 
 /// Nel log solo il tipo di errore: mai geohash, uid o filtri (§10.3).
 void _registra(String operazione, Object errore) {
@@ -135,15 +142,9 @@ final filtriViciniProvider =
       FiltriViciniNotifier.new,
     );
 
-/// Uid da non mostrare MAI nell'elenco né nella scheda (§6.4).
-///
-/// In M2 contiene solo il proprio uid. È il punto di aggancio per M3: i
-/// bloccati (in entrambe le direzioni) si aggiungeranno qui senza toccare
-/// l'interfaccia. Nei test: `uidEsclusiProvider.overrideWithValue({...})`.
-final uidEsclusiProvider = Provider<Set<String>>((ref) {
-  final uid = ref.watch(statoAccessoProvider.select((s) => s.uid));
-  return uid == null ? const {} : {uid};
-});
+// `uidEsclusiProvider` (§6.4) da M3 è reale e vive in `sicurezza_provider.dart`
+// (il mio uid + i bloccati in entrambe le direzioni): è riesportato qui per
+// chi lo importava da questo file.
 
 // ---------------------------------------------------------------------------
 // Elenco
@@ -322,6 +323,9 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
       documentoUtenteProvider.select((a) => a.hasValue || a.hasError),
     );
     final raggio = ref.watch(raggioViciniProvider);
+    // M3: prima di mostrare la prima pagina servono i blocchi (CS4: nessun
+    // papà bloccato deve comparire nemmeno per un istante).
+    final esclusioniPronte = ref.watch(esclusioniPronteProvider);
     ref.listen(filtriViciniProvider, (_, _) => _filtriCambiati());
     ref.listen(uidEsclusiProvider, (_, _) => _aggiornaVisibili());
     ref.listen(
@@ -346,7 +350,12 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
       profiloNascosto: ref.read(profiloUtenteProvider).value?.visibile == false,
     );
     // Senza utente o senza profilo (ancora in lettura) non si interroga.
-    if (uid == null || geohash == null || !documentoPronto) return iniziale;
+    if (uid == null ||
+        geohash == null ||
+        !documentoPronto ||
+        !esclusioniPronte) {
+      return iniziale;
+    }
     if (!formatoGeohash(CostantiVicini.precisioneCelle).hasMatch(geohash)) {
       _registra('pianoQuery', const FormatException());
       return iniziale.copia(
@@ -533,15 +542,28 @@ final schedaPapaProvider = FutureProvider.autoDispose
         final miaCella = ref.watch(
           profiloUtenteProvider.select((a) => a.value?.geohash),
         );
-        final esclusi = ref.watch(uidEsclusiProvider);
-        if (esclusi.contains(uid)) return null;
+        // M3: si aspetta di conoscere i blocchi; un papà escluso (bloccato
+        // in una delle due direzioni) è "non disponibile" senza leggere nulla.
+        if (!ref.watch(esclusioniPronteProvider)) {
+          return Completer<PapaVicino?>().future; // resta in caricamento
+        }
+        final escluso = ref.watch(
+          uidEsclusiProvider.select((e) => e.contains(uid)),
+        );
+        if (escluso) return null;
         try {
           final profilo = await ref
               .read(repositoryViciniProvider)
               .leggiProfilo(uid);
+          // M3 (contatti.md §4.5, RC21): un profilo NASCOSTO resta visibile
+          // a chi ha con lui una richiesta in attesa o un contatto accettato.
+          final nascostoMaInRelazione =
+              profilo != null &&
+              !profilo.visibile &&
+              await _relazioneAperta(ref, uid);
           if (profilo == null ||
               !profilo.completo ||
-              !profilo.visibile ||
+              (!profilo.visibile && !nascostoMaInRelazione) ||
               profilo.sospeso) {
             ref.read(elencoViciniProvider.notifier).rimuovi(uid);
             return null;
@@ -559,3 +581,16 @@ final schedaPapaProvider = FutureProvider.autoDispose
         }
       },
     );
+
+/// C'è una richiesta in attesa o un contatto accettato con [uid]? Se il
+/// documento non si riesce a leggere si risponde `false` (prudenza: il
+/// profilo nascosto non si mostra).
+Future<bool> _relazioneAperta(Ref ref, String uid) async {
+  try {
+    final documento = await ref.read(documentoContattoProvider(uid).future);
+    return documento != null && documento.stato != StatoContatto.chiusa;
+  } catch (e) {
+    _registra('relazioneScheda', e);
+    return false;
+  }
+}

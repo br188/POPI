@@ -65,6 +65,10 @@ class RepositoryViciniFinto implements RepositoryVicini {
   /// Letture `get` della scheda ricevute (uid).
   final List<String> letture = [];
 
+  /// M3: uid di profili NASCOSTI che `leggiProfilo` restituisce comunque
+  /// (come le regole per un contatto o una richiesta in attesa, RC21).
+  final Set<String> nascostiLeggibili = {};
+
   /// Raggi salvati, in ordine: (uid, km).
   final List<(String, int)> raggiSalvati = [];
 
@@ -167,7 +171,11 @@ class RepositoryViciniFinto implements RepositoryVicini {
     final errore = _consumaErrore();
     if (errore != null) throw EccezioneProfilo(errore);
     final p = profili[uid];
-    if (p == null || !p.completo || !p.visibile || p.sospeso) return null;
+    // M3 (RC21): un profilo nascosto è leggibile solo da chi ha con lui una
+    // relazione aperta: il test lo indica con [nascostiLeggibili].
+    final visibile =
+        p != null && (p.visibile || nascostiLeggibili.contains(uid));
+    if (p == null || !p.completo || !visibile || p.sospeso) return null;
     return p;
   }
 

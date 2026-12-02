@@ -2,11 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/firebase_repository_profili.dart';
 import '../services/firebase_servizio_accesso.dart';
+import '../services/firestore_repository_contatti.dart';
+import '../services/firestore_repository_sicurezza.dart';
 import '../services/firestore_repository_utenti.dart';
 import '../services/firestore_repository_vicini.dart';
 import '../services/geolocator_servizio_posizione.dart';
 import '../services/piattaforma_servizio_geocodifica.dart';
+import '../services/repository_contatti.dart';
 import '../services/repository_profili.dart';
+import '../services/repository_sicurezza.dart';
 import '../services/repository_utenti.dart';
 import '../services/repository_vicini.dart';
 import '../services/servizio_accesso.dart';
@@ -77,3 +81,18 @@ final repositoryViciniProvider = Provider<RepositoryVicini>(
 /// Ora corrente. Nei test si sostituisce per provare i limiti di 10 s e 24 ore:
 /// `orologioProvider.overrideWithValue(() => DateTime(2026, 12, 2, 10))`.
 final orologioProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+// ---------- M3: contatti e sicurezza ----------
+
+/// Richieste e contatti (`contatti/{idCoppia}`), con la preparazione della
+/// chat all'accettazione. Nei test:
+/// `repositoryContattiProvider.overrideWithValue(RepositoryContattiFinto())`.
+final repositoryContattiProvider = Provider<RepositoryContatti>(
+  (ref) => creaRepositoryContattiFirestore(),
+);
+
+/// Blocchi e segnalazioni. Nei test:
+/// `repositorySicurezzaProvider.overrideWithValue(RepositorySicurezzaFinto())`.
+final repositorySicurezzaProvider = Provider<RepositorySicurezza>(
+  (ref) => creaRepositorySicurezzaFirestore(),
+);
