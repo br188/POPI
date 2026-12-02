@@ -14,8 +14,8 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 
 | Milestone | Nome | Dipende da | Stato |
 |---|---|---|---|
-| M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso, non chiusa) |
-| M1 | Profilo e posizione | M0 | Da fare |
+| M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso in `integrazione/M1`, non chiusa: mancano P0.4, P0.8, P0.14 e la prova su dispositivo) |
+| M1 | Profilo e posizione | M0 | Completata in `integrazione/M1`, in attesa di merge; resta la prova su dispositivo |
 | M2 | Papà vicini | M1 | Da fare |
 | M3 | Contatti e sicurezza tra utenti | M2 | Da fare |
 | M4 | Chat 1:1 | M3 | Da fare |
@@ -67,10 +67,14 @@ Firebase collegato, design system scelto e applicato, accesso funzionante.
 scelta della direzione visiva.
 
 **Stato (2026-12-02, giro integrato su `feature/m0-scheletro-accesso`, in attesa di merge):**
-M0 non è chiusa. Criteri: 3 e 6 soddisfatti (CA/R superati sull'emulatore); 1 parziale
-(build web e test ok, manca la prova su emulatore Android); 2 parziale (email e recupero
-verificati sull'emulatore Auth, manca Google: serve P0.4/P0.14); 4 parziale (tema applicato
-ma provvisorio, manca la scelta di Bruno, P0.3/P0.6); 5 mancante (CI, serve P0.4 e P0.8).
+M0 non è chiusa (aggiornamento 2026-12-02, `integrazione/M1`). Criteri: 3 e 6 soddisfatti
+(CA/R superati sull'emulatore); 1 parziale (build web e test ok, manca la prova su emulatore
+Android); 2 parziale (email e recupero verificati sull'emulatore Auth, manca Google: serve
+P0.4/P0.14); 4 soddisfatto in integrazione (Bruno ha scelto la direzione A Focolare, P0.6; tema
+applicato in chiaro e scuro, P0.10; da confermare dopo il merge); 5 mancante (CI, serve P0.4 e P0.8).
+Mancano quindi: **P0.4** (progetto `popi-dev`, di Bruno), **P0.8** (CI, serve P0.4), **P0.14**
+(login Google su dispositivo, serve P0.4) e la **prova su dispositivo** (criterio 1 e riga
+P0.15-R1). P0.16 (chiusura di M0) resta da fare.
 
 ---
 
@@ -98,6 +102,13 @@ posizione esatta.
 5. Nessun campo consente nomi o foto dei figli.
 
 **Dipendenze:** M0.
+
+**Stato (2026-12-02, `integrazione/M1`, in attesa di merge):** M1 è completata in integrazione,
+in attesa di merge; resta la prova su dispositivo (permessi di posizione, geocoder, foto,
+manifest Android finale CP18). Esito: CP1–CP43 con 42 superati e 1 non verificabile qui (CP18);
+BUG-001, BUG-002 e BUG-003 verificati; criteri 1–5 verificati (sull'emulatore e sul codice; vedi
+`docs/consegne/M1-profilo.md`, sezione "Chiusura M1"). La scheda "Come crescere" mostra solo
+anzianità e completezza, senza livello: il livello Nuovo/Attivo arriva in M2.
 
 ---
 

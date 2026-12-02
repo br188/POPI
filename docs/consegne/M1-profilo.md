@@ -1,3 +1,22 @@
+> **Nota per Bruno (project-manager, 2026-12-02)**
+>
+> M1 è completata in `integrazione/M1`, in attesa del tuo merge. `integrazione/M1` contiene già
+> tutti i branch del giro, nell'ordine consigliato per il merge:
+>
+> 1. `feature/m0-scheletro-accesso`
+> 2. `design/P0.3-direzioni-visive`
+> 3. `feature/P0.15-O3-ricontrollo-verifica`
+> 4. `docs/P1.1-specifica-profilo`
+> 5. `docs/affidabilita`
+> 6. `feature/P1.2-profilo-backend`
+> 7. `test/P1.3-profilo-regole`
+> 8. `design/P1.4-profilo-schermate`
+>
+> Basta unire la PR di `integrazione/M1` dopo o al posto della prima PR; le PR dei singoli
+> branch, se aperte, non vanno unite. Restano per te: il progetto `popi-dev` (P0.4), la prova su
+> dispositivo, le tre conferme minori di `profilo.md` §10. Le decisioni prese in tua vece sono in
+> `docs/DECISIONI.md`, marcate "In vece di Bruno".
+
 # Consegne — M1 Profilo e posizione
 
 Specifica: [profilo.md](../specifiche/profilo.md) · Modello dati: [modello-dati.md](../specifiche/modello-dati.md)
@@ -282,3 +301,35 @@ BUG-002 (Media, designer): overflow nella scheda "Come crescere". BUG-003 (Bassa
 
 ### Non verificabile qui
 Permessi reali, geocoder e foto su dispositivo; manifest Android finale (CP18); font reale (i test usano il font di prova, più largo).
+
+## Chiusura M1 — project-manager
+
+**Passo:** P1.6 (2026-12-02), su `integrazione/M1`, nessun push né PR.
+
+### Esito
+- **Stato:** M1 completata in integrazione, in attesa di merge da parte di Bruno. Passi P1.1–P1.5 fatti.
+- **Criteri di `profilo.md` e della roadmap M1:** il tester riporta CP1–CP43 con 42 superati e 1
+  non verificabile qui (CP18, manifest Android finale); 0 falliti. BUG-001, BUG-002 e BUG-003
+  sono Verificati; non risultano bug aperti. Nessun bug Bloccante o Alto aperto.
+- **Verifica del project-manager:** il branch è pulito; tutti gli otto branch del giro sono
+  contenuti in `integrazione/M1`; non ci sono segreti (solo il progetto demo dell'emulatore).
+  Nel mio ambiente l'SDK Flutter non è installato: non ho rieseguito `flutter test`, quindi
+  l'esito dei test è quello riportato dal tester (sezione "Consegna — tester (P1.5)").
+- **Non verificato:** CP18 (manifest finale); permessi di posizione, geocoder e foto su
+  dispositivo; font reale (i test usano il font di prova, più largo). Sono dichiarati in
+  `docs/ROADMAP.md`, M1 "Stato", e restano aperti.
+- **Eccezione al prerequisito:** P1.6 è fatta in integrazione con P0.16 ancora aperto (il piano
+  lo richiederebbe). La scelta è registrata in `docs/DECISIONI.md` (in vece di Bruno).
+
+### Prossimi passi
+- **project-manager:** P1.7, specifica `docs/specifiche/papa-vicini.md` (M2), con i criteri M2
+  della roadmap. Prerequisito P1.1 soddisfatto.
+- **sviluppatore:** P1.3-R1 (rimuovere `tool/prova_regole_profilo.py`, ridondante dopo
+  `test/regole/regole_profilo.dart`; aggiornare i riferimenti in `docs/MANUALE.md`). In M2:
+  P1.4-R1 (funzione pura del livello di affidabilità, richiesta dal designer) e AFF.2.
+- **designer:** nessuna richiesta aperta per M1. In M2, AFF.3 dopo AFF.2.
+- **tester:** P0.15-R1 e la prova su dispositivo di M1 appena è disponibile un dispositivo;
+  CP18 sul manifest finale.
+- **Bruno:** unire la PR di `integrazione/M1`; P0.4 (`popi-dev`); conferma del tema A dopo il
+  merge; le tre conferme minori di `profilo.md` §10 (foto facoltativa, limite 24 ore, profilo
+  nascosto e contatti).
