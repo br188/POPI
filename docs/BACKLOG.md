@@ -79,7 +79,27 @@ codificati qui alla chiusura della milestone precedente.
 | P2.3 | Papà vicini: schermate (Home elenco, raggio, filtri, sezioni per fascia, scheda `/papa/:uid`, chip e pagina affidabilità, stati, testi e informativa) | designer | Alta | Fatto (integrazione/M2, in attesa di merge) | P2.1 (‖ P2.2) |
 | P2.4 | Verifica completa CV1–CV32 e regressione di M1 | tester | Alta | Fatto (integrazione/M2, in attesa di merge; 31 CV su 32 superati, CV31 non verificabile qui; BUG-004 e BUG-006 Verificati; BUG-005 corretto nella specifica, chiusura in BUG.md con P2.4-R1) | P2.2, P2.3 |
 | P2.5 | Chiusura di M2 | project-manager | Alta | Fatto (integrazione/M2, in attesa di merge; esito in consegne/M2-papa-vicini.md) | P2.4, correzioni Alte |
-| P2.6 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3), con esclusione dei bloccati dall'elenco (papa-vicini.md §6.4). Era P2.1. Modello: opus (sicurezza e privacy) | project-manager | Media | Da fare | P1.7 |
+| P2.6 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3), con esclusione dei bloccati dall'elenco (papa-vicini.md §6.4). Era P2.1. Modello: opus (sicurezza e privacy) | project-manager | Media | Fatto (assorbito da P3.1, `integrazione/M3-M4`) | P1.7 |
+
+### M3 + M4 — Contatti, sicurezza e chat 1:1 (ciclo unico in `integrazione/M3-M4`)
+
+Specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md),
+[chat.md](specifiche/chat.md); passi, branch, prompt e modelli in
+[consegne/M3-M4-contatti-chat.md](consegne/M3-M4-contatti-chat.md). Branch impilato su
+`integrazione/M2` autorizzato dal project-manager (piano §1.3). Nessuna Cloud Function (Spark).
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
+| P3.1 | Specifiche `contatti.md` e `sicurezza.md` (con l'esclusione dei bloccati, ex P2.6). Modello: opus | project-manager | Alta | Fatto (`integrazione/M3-M4`, da approvare) | P1.7 |
+| P4.1 | Specifica `chat.md` (motore riusabile per M5, senza Cloud Functions). Modello: opus | project-manager | Alta | Fatto (`integrazione/M3-M4`, da approvare) | P3.1 |
+| P3.2 | Backend contatti e sicurezza: modelli, `RepositoryContatti`, `RepositorySicurezza`, `uidEsclusi` reale, regole RC/RB/RG e `get` di `profili`, Storage RB9, indici, informativa `2026-12-chat-provvisoria`, dati di prova, finti, manuale. Modello: opus | sviluppatore | Alta | Da fare | P3.1 |
+| P4.2 | Backend chat: `RepositoryChat` con `RiepilogoDiretta`, batch di invio e di creazione, provider, regole RM, dati di prova, manuale (stessa sessione di P3.2). Modello: opus | sviluppatore | Alta | Da fare | P3.2, P4.1 |
+| P3.3 + P4.3 | Test delle regole RC1–RC22, RB1–RB9, RG1–RG10, RM1–RM17 sugli emulatori. Modello: sonnet (opus se un caso fallisce due volte) | tester | Alta | Da fare | P3.2, P4.2 |
+| P3.4 + P4.4 | Schermate: barra di navigazione, area azioni e menu della scheda, chiedi il contatto, Messaggi, `/contatti`, conversazione, blocca/sblocca/segnala, `/bloccati`, banner sospeso, testi e informativa. Modello: sonnet | designer | Alta | Da fare | P3.2, P4.2 (‖ P3.3 + P4.3) |
+| P3.5 + P4.5 | Verifica completa CC1–CC17, CS1–CS15, CM1–CM18 e regressione M0–M2. Modello: sonnet | tester | Alta | Da fare | P3.3 + P4.3, P3.4 + P4.4 |
+| P3.6 + P4.6 | Chiusura di M3 e M4. Modello: haiku | project-manager | Alta | Da fare | P3.5 + P4.5, correzioni Alte |
+| P3.1-R1 | Indirizzo email di supporto per il banner del profilo sospeso (sicurezza.md §3.6) | Bruno | Bassa | Da fare | — |
+| P3.1-R2 | Verificare sul progetto reale `popi-dev` gli indici composti di `contatti` (contatti.md §5.1), insieme a P2.4-R2 | tester | Media | Da fare (bloccata da P0.4 e P0.14) | P3.2, P0.4, P0.14 |
 
 ### Affidabilità (trasversale)
 
@@ -88,9 +108,9 @@ codificati qui alla chiusura della milestone precedente.
 | AFF.1 | Specifica `affidabilita.md` (livelli Nuovo/Attivo/Affidabile, valutazioni dopo gli eventi) | project-manager | Alta | Fatto (da approvare: branch `docs/affidabilita`, impilato su `docs/P1.1-specifica-profilo`) | P1.1 |
 | AFF.2 | Livello Nuovo/Attivo derivato dal profilo e scheda "Come crescere": funzione pura e provider (M2) | sviluppatore | Media | Da fare (svolto dentro P2.1) | AFF.1, P1.2 |
 | AFF.3 | Chip del livello, pagina "Come funziona l'affidabilità", scheda "Come crescere" (M2) | designer | Media | Da fare (svolto dentro P2.3) | AFF.2 |
-| AFF.4 | Cloud Functions di ricalcolo, collezioni `affidabilita`, esito delle segnalazioni; serve Blaze (M3) | sviluppatore (+ Bruno per Blaze) | Media | Da fare | AFF.2, `sicurezza.md` |
-| AFF.5 | "Chiedi un controllo" e riepilogo privato, parte M3 | designer | Media | Da fare | AFF.4 |
+| AFF.4 | Cloud Functions di ricalcolo, collezioni `affidabilita`, esito delle segnalazioni; serve Blaze (M3) | sviluppatore (+ Bruno per Blaze) | Media | Rinviato (serve Blaze; sicurezza.md §12) | AFF.2, `sicurezza.md`, Blaze |
+| AFF.5 | "Chiedi un controllo" e riepilogo privato, parte M3 | designer | Media | Rinviato (dopo AFF.4) | AFF.4 |
 | AFF.6 | Presenze, valutazioni dopo l'evento, pesi, anonimizzazione: regole e funzioni (M5) | sviluppatore | Media | Da fare | AFF.4, `eventi.md` |
 | AFF.7 | Schermate di presenze, valutazione e riepilogo privato (M5) | designer | Media | Da fare | AFF.6 |
 | AFF.8 | Test CAF1–CAF20, per milestone | tester | Media | Da fare | AFF.2, AFF.4, AFF.6 |
-| AFF.9 | Riportare i punti di `affidabilita.md` §11 in `contatti.md`, `sicurezza.md`, `eventi.md` e nell'informativa | project-manager | Media | Da fare | AFF.1 |
+| AFF.9 | Riportare i punti di `affidabilita.md` §11 in `contatti.md`, `sicurezza.md`, `eventi.md` e nell'informativa | project-manager | Media | In corso (fatto per `sicurezza.md`: `esito`/`valutataIl` solo da console, tipo `affidabilita` riservato, RG4, RG9; resta `eventi.md`) | AFF.1 |
