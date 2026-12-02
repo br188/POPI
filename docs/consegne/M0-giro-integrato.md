@@ -460,3 +460,55 @@ documento esistente) con `update` di tutti i campi tranne `creatoIl`. Nessuna em
   risultano modificati (riga `model:` da `inherit` a `sonnet`) già dall'ambiente, non da me.
   Non li ho toccati né committati: decidi tu se tenerli o ripristinarli.
 - CI (P0.8), `popi-dev` e login Google (P0.14) restano da fare.
+
+## Consegna — designer
+
+**Passi:** P0.10 (provvisorio) + P0.13 · **Branch:** `feature/m0-scheletro-accesso` · nessun push né PR.
+
+### Schermate e componenti
+- **Tema** (`lib/core/theme/`): `tema_app.dart` (`temaChiaro()`, `temaScuro()`), `colori_app.dart`,
+  `spaziature_app.dart`, `tipografia_app.dart`. Material 3, carattere di sistema, nessuna nuova dipendenza.
+- **Testi** (`lib/core/testi/`): `testi_auth.dart`, `testi_errori.dart` (`TestiErrori.perCampo(ErroreCampo)`,
+  `perAccesso(ErroreAccesso)`; `passwordDebole` usa il testo "password non conforme"), `testi_legali.dart` (provvisori).
+- **Schermate riscritte** (stessi nomi e file del contratto 2.1): Avvio, Benvenuto, Registrati, Accedi, Recupero
+  password, Verifica email (conto alla rovescia 60 s), Consensi, Testo legale, Home segnaposto con "Esci" e conferma.
+- **Widget** (`lib/features/auth/widgets/`): `SchermataAuth`, `LogoPopi`, `CampoEmail`, `CampoPassword`,
+  `CaselleConsensi`, `PulsanteConIndicatore`, `MessaggioAuth`. Rimosso `.gitkeep`.
+- `docs/design/DESIGN-SYSTEM.md` (PROVVISORIO) e capitolo in `docs/MANUALE.md`.
+
+### Scelte di design
+- Palette neutra blu-grigio, contrasti alti; errori con icona e testo (mai solo colore).
+- Moduli scorrevoli con larghezza massima 480 dp; pulsanti alti 52 dp; link come `TextButton` da 48 dp.
+- I link a informativa e termini sono due pulsanti sotto le caselle (non testo cliccabile in linea), per l'area toccabile.
+- Errori di campo (validatori, email già registrata, password debole) sotto il campo; gli altri in un riquadro sopra il pulsante.
+- Avvio mostra il testo "Caricamento…" e non uno spinner animato: il test `router_test.dart` ("S0 mostra Avvio")
+  usa `pumpAndSettle`, che non termina con un'animazione infinita.
+- "Registrati" e "Accedi" si aprono con `push` da Benvenuto; tra loro si scambiano con `pushReplacement`.
+  "Password dimenticata?" passa l'email pulita come `extra`.
+
+### Chiavi effettive
+Tutte quelle del contratto 2.5, applicate al widget interattivo (TextField, CheckboxListTile, FilledButton/OutlinedButton/TextButton).
+In più: `avvio_riprova`, `registrati_errore`, `accedi_errore`, `recupero_errore`, `recupero_esito`, `recupero_torna`,
+`verifica_errore`, `verifica_non_confermata`, `verifica_reinviata`, `consensi_errore`, `home_esci_conferma`, `home_esci_annulla`.
+Il pulsante di reinvio ha sempre la chiave `verifica_reinvia`; durante l'attesa l'etichetta è "Puoi inviarla di nuovo tra N s".
+Il pulsante "Esci" di Verifica ha etichetta "Esci per usare un'altra email" (chiave `verifica_esci`).
+
+### Ripieghi rimasti
+Nessun dato finto e nessun `TODO: collegare al provider`: tutto è collegato ai provider reali.
+Logo e testi legali sono provvisori.
+
+### Richieste
+- **Sviluppatore:** nessuna.
+- **Tester:** le schermate sono più alte dello schermo a 360x640: nei widget test usare `tester.ensureVisible(...)`
+  prima di `tap` sui pulsanti in fondo. Per Avvio con errore: `pump(Duration(seconds: 11))` poi cercare `avvio_riprova`.
+  Verifiche già fatte a mano con test usa-e-getta (non nel repository): nessun overflow a 360x640 con testo 130% in chiaro e scuro
+  su Benvenuto, Accedi, Registrati, Recupero, Informativa, Termini, Verifica email, Consensi.
+  Non provate visivamente: Avvio con errore, Home e il dialogo di conferma (nessun test usa-e-getta; compilano e analizzano).
+
+### Esito reale dei comandi
+- `flutter analyze` → "No issues found!"
+- `flutter test` → "+110: All tests passed!"
+- `flutter build web` → "✓ Built build/web"
+- `grep -rn "SEGNAPOSTO" lib/features lib/core/theme` → nessun risultato.
+- `grep -rn "package:firebase_\|package:cloud_firestore" lib/features` → nessun risultato.
+- Tutte le 22 chiavi del contratto 2.5 trovate con grep in `lib/features`.
