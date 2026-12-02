@@ -316,3 +316,24 @@ firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutt
 ```
 Lo script usa token JWT non firmati (l'emulatore li accetta) e l'amministratore (`Bearer owner`)
 per preparare documenti con date nel passato, così si provano i limiti di 10 s e 24 ore.
+## P0.10 — Design system
+
+Obiettivo: trasformare la direzione visiva scelta (A "Focolare") in un tema Flutter riutilizzabile,
+cambiando solo `lib/core/theme/`.
+
+1. **Colori.** In `colori_app.dart` ogni ruolo (primario, sfondo, superficie, testo, bordo, errore)
+   ha una costante per il tema chiaro e una per lo scuro. Prima di scriverli, calcola i contrasti
+   (testo 4,5:1, bordi 3:1) e annotali nel commento della classe.
+2. **Font come asset.** Scarica `Fraunces` e `Inter` (file .ttf variabili) da github.com/google/fonts
+   (cartella `ofl/`), mettili in `assets/fonts/` con i file di licenza OFL, poi dichiarali nella sezione
+   `fonts:` di `pubspec.yaml`. Non usare `google_fonts`: scaricherebbe i font a runtime, contro privacy e uso offline.
+3. **Tipografia.** In `tipografia_app.dart` applica Inter a tutto il `TextTheme` e Fraunces ai titoli
+   (`copyWith(fontFamily: ...)`), con pesi e altezze di riga.
+4. **Forme e spaziature.** `spaziature_app.dart` tiene la scala a multipli di 4 e il raggio (14 dp);
+   `tema_app.dart` li applica a pulsanti, campi e dialoghi, e mantiene `temaChiaro()`/`temaScuro()`.
+5. **Logo.** `LogoPopi` disegna la P-tetto con `CustomPaint`: un `Path` con asta, tetto e base
+   dell'occhiello, tratto arrotondato, più un puntino ocra. Nessuna immagine esterna.
+6. **Verifica.** `flutter analyze`, `flutter test` (incluso layout a 360x640 e testo 130%/200%),
+   `flutter build web --no-web-resources-cdn`. Per lo screenshot: un punto d'ingresso temporaneo che sostituisce
+   `statoAccessoProvider` con "ospite" (così non serve Firebase), Playwright con viewport 360 px,
+   `deviceScaleFactor` 2 e `colorScheme` chiaro/scuro, poi `montage` per comporre l'immagine.

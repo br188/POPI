@@ -84,24 +84,24 @@ void main() {
     expect(find.byType(ConsensiScreen), findsOneWidget);
   });
 
-  testWidgets('CA10: reinvio -> chiamata, pulsante disattivato con conto alla rovescia 60 s',
+  testWidgets('CA10: il conto alla rovescia di 60 s parte all\'arrivo e "Invia di nuovo" resta disattivato',
       (tester) async {
     final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
     await avviaApp(tester, servizio, RepositoryUtentiFinto());
-    await tocca(tester, 'verifica_reinvia');
-    await tester.pump();
-    expect(servizio.chiamateVerifica, 1);
     expect(find.textContaining('60'), findsWidgets);
-    // secondo tocco durante l'attesa: ignorato
+    // tocco durante l'attesa: ignorato
     await tester.tap(chiave('verifica_reinvia'), warnIfMissed: false);
     await tester.pump(const Duration(seconds: 1));
-    expect(servizio.chiamateVerifica, 1);
+    expect(servizio.chiamateVerifica, 0);
     expect(find.textContaining('59'), findsWidgets);
     await tester.pump(const Duration(seconds: 59));
     await tester.pump();
     expect(find.text(TestiAuth.inviaDiNuovo), findsOneWidget);
     await tocca(tester, 'verifica_reinvia');
-    expect(servizio.chiamateVerifica, 2);
+    await tester.pump();
+    expect(servizio.chiamateVerifica, 1);
+    // dopo il reinvio l'attesa riparte
+    expect(find.textContaining('60'), findsWidgets);
     await tester.pump(const Duration(seconds: 61));
   });
 
@@ -270,10 +270,11 @@ void main() {
       expect(find.byType(VerificaEmailScreen), findsOneWidget);
     });
 
-    testWidgets('reinvio verifica senza rete: errore visibile e nessun conto alla rovescia',
+    testWidgets('reinvio verifica senza rete: errore visibile e nessun nuovo conto alla rovescia',
         (tester) async {
       final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
       await avviaApp(tester, servizio, RepositoryUtentiFinto());
+      await tester.pump(const Duration(seconds: 61));
       servizio.prossimoErrore = ErroreAccesso.nessunaRete;
       await tocca(tester, 'verifica_reinvia');
       await tester.pumpAndSettle();
@@ -281,13 +282,29 @@ void main() {
       expect(find.text(TestiAuth.inviaDiNuovo), findsOneWidget);
     });
 
-    testWidgets('"Esci per usare un\'altra email" da Verifica riporta a Benvenuto',
+    testWidgets('"Esci per usare un\'altra email": Conferma riporta a Benvenuto',
         (tester) async {
       final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
       await avviaApp(tester, servizio, RepositoryUtentiFinto());
       await tocca(tester, 'verifica_esci');
       await tester.pumpAndSettle();
+      expect(find.text(TestiAuth.esciVerificaTitolo), findsOneWidget);
+      await tocca(tester, 'verifica_esci_conferma');
+      await tester.pumpAndSettle();
       expect(find.byType(BenvenutoScreen), findsOneWidget);
+    });
+
+    testWidgets('"Esci per usare un\'altra email": Annulla resta in Verifica',
+        (tester) async {
+      final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
+      await avviaApp(tester, servizio, RepositoryUtentiFinto());
+      await tocca(tester, 'verifica_esci');
+      await tester.pumpAndSettle();
+      await tocca(tester, 'verifica_esci_annulla');
+      await tester.pumpAndSettle();
+      expect(find.text(TestiAuth.esciVerificaTitolo), findsNothing);
+      expect(find.byType(VerificaEmailScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 61));
     });
 
     testWidgets('account eliminato mentre l\'utente è in Verifica: lo stato torna a Benvenuto',

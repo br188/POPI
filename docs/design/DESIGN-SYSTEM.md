@@ -1,60 +1,64 @@
 # POPI — Design system
 
-> **PROVVISORIO — in attesa della direzione visiva (P0.3, P0.6).**
-> Tema sobrio e neutro per far partire le schermate di accesso. Cambiare direzione significa
-> cambiare solo i file di `lib/core/theme/` (colori, tipografia, spaziature, tema) e
-> `lib/core/testi/` (testi): le schermate non contengono colori o misure fisse.
+Direzione visiva **A "Focolare"** (scelta di Bruno, P0.6): terracotta e crema, calore di casa
+e di panchina. Definitivo (P0.10). Cambiare l'aspetto significa cambiare solo i file di
+`lib/core/theme/` e `lib/core/testi/`: le schermate non contengono colori o misure fisse.
+Anteprima: `docs/design/screenshot-tema-a.png` (Benvenuto, Accedi, Registrati, chiaro e scuro).
 
 ## Principi
 - Tono per papà adulti: diretto, amichevole, mai infantile; frasi brevi.
-- Accessibilità prima dell'estetica: contrasto, aree toccabili grandi, testi scalabili.
-- Material 3, chiaro e scuro (segue il sistema), carattere di sistema (nessun font scaricato).
+- Accessibilità prima dell'estetica: contrasto AA, aree toccabili grandi, testi scalabili.
+- Material 3, chiaro e scuro (segue il sistema). Nessuna figura di bambini.
 
-## Colori (`lib/core/theme/colori_app.dart`)
+## Colori (`colori_app.dart`)
 | Ruolo | Chiaro | Scuro |
 |---|---|---|
-| Primario (pulsanti, link, focus) | #1F4E79 | #9CC4EB |
-| Testo sul primario | #FFFFFF | #0B2740 |
-| Secondario | #4A5A6A | #B4C0CC |
-| Sfondo | #F7F8FA | #12161B |
-| Superficie (campi, dialoghi) | #FFFFFF | #1B2128 |
-| Testo principale | #1B1F24 | #E6EAEE |
-| Testo secondario | #515C68 | #A9B3BD |
-| Bordo campi | #7A8794 | #8995A1 |
+| Primario (pulsanti, link, focus) | #A8421F | #F0A07C |
+| Testo sul primario | #FFFFFF | #3A1405 |
+| Secondario / testo secondario | #6B5A4F | #C9B8A8 |
+| Sfondo | #FBF5EC | #1C1613 |
+| Superficie (campi, dialoghi) | #FFFFFF | #2A211C |
+| Testo principale | #2A1F1A | #F5EBDD |
+| Bordo campi | #8C7B6E | #A3917F |
 | Errore | #B3261E | #FFB4AB |
 | Successo | #1E6B3A | #8FD3A5 |
+| Accento ocra (solo decorazioni) | #E0A458 | #E0A458 |
 
-Contrasti (indicativi): testo principale su sfondo oltre 14:1 in entrambi i temi; testo sui
-pulsanti primari oltre 7:1; testo secondario oltre 6:1; errore sullo sfondo oltre 5:1.
-Il colore non è mai l'unico segnale: gli errori hanno anche icona e testo.
+Contrasti sullo sfondo (AA: testo 4,5:1, bordi 3:1):
+| Tema | Testo | Testo 2 | Testo su primario | Primario | Bordo | Errore |
+|---|---|---|---|---|---|---|
+| chiaro | 14,8 | 6,1 | 6,1 | 5,6 | 3,7 | 6,0 |
+| scuro | 15,2 | 9,3 | 7,8 | 8,5 | 5,9 | 10,5 |
+
+L'ocra non è mai usato per il testo. Il colore non è mai l'unico segnale: gli errori hanno icona e testo.
 
 ## Tipografia (`tipografia_app.dart`)
-Carattere di sistema. Titolo di schermata `headlineMedium` (grassetto), sezioni `titleLarge`/
-`titleMedium`, testo `bodyLarge`/`bodyMedium` con altezza di riga 1,45, pulsanti 16 sp semi-grassetto.
-Tutti i testi scalano con le impostazioni del sistema (provato al 130%).
+- **Fraunces** (titoli: headlineMedium, titleLarge, titleMedium; pesi 600-700) e **Inter** (testi e pulsanti).
+- Font inclusi come asset in `assets/fonts/` (`Fraunces.ttf`, `Inter.ttf`, variabili) con licenza OFL
+  (`OFL-Fraunces.txt`, `OFL-Inter.txt`), dichiarati in `pubspec.yaml`. Nessun download a runtime
+  (privacy e uso offline): non usare il pacchetto `google_fonts`.
+- Corpo con altezza di riga 1,45; pulsanti 16 sp semi-grassetto. Tutto scala con il sistema (provato a 130% e 200%).
 
 ## Spaziature e forme (`spaziature_app.dart`)
 Scala a multipli di 4 dp: xs 4, s 8, m 16, l 24, xl 32, xxl 48. Margine laterale 24 dp,
-larghezza massima del contenuto 480 dp. Angoli 12 dp. Pulsanti alti 52 dp; area toccabile
-minima 48x48 dp (anche link e caselle).
+larghezza massima 480 dp. Raggio **14 dp** per campi, pulsanti, dialoghi. Pulsanti alti 52 dp;
+area toccabile minima 48x48 dp. Schede (future): ombra leggera.
+
+## Logo (`LogoPopi`)
+Una P il cui occhiello è un tetto: disegnata con `CustomPaint` (nessuna immagine), bianca su
+terracotta (chiaro) o marrone su salmone (scuro), con un puntino ocra come finestra. Sotto, "POPI" in Fraunces.
 
 ## Componenti (`lib/features/auth/widgets/`)
 - `SchermataAuth`: area sicura, scorrimento, larghezza massima, barra con "indietro" opzionale.
-- `LogoPopi`: icona e nome provvisori.
-- `CampoEmail`, `CampoPassword` (mostra/nascondi), con errore sotto il campo.
-- `CaselleConsensi`: casella 18+, casella consensi, link ai testi legali.
-- `PulsanteConIndicatore`: pieno o contornato; disattivato con indicatore quando "in corso".
-- `MessaggioAuth`: riquadro con icona per errori e conferme, annunciato dai lettori di schermo.
+- `LogoPopi`, `CampoEmail`, `CampoPassword` (mostra/nascondi), `CaselleConsensi`,
+  `PulsanteConIndicatore` (pieno o contornato), `MessaggioAuth` (icona + testo, annunciato dai lettori di schermo).
 
 ## Stati
-- **Caricamento:** indicatore nei pulsanti (operazioni) e nell'Avvio (con etichetta per i lettori di schermo).
-- **Errore:** sotto il campo per gli errori di validazione e di campo (email già registrata,
-  password debole); riquadro sopra il pulsante per gli altri (credenziali, rete, troppi tentativi).
-- **Assenza di rete:** "Nessuna connessione. Controlla la rete e riprova." in tutti i moduli;
-  in Avvio "Non riusciamo a collegarci. Controlla la rete." con "Riprova".
-- **Vuoto:** non presente in queste schermate.
-- **Permesso posizione:** non applicabile in M0.
+- **Caricamento:** indicatore nei pulsanti e nell'Avvio (con etichetta per i lettori di schermo).
+- **Errore:** sotto il campo per la validazione; riquadro sopra il pulsante per gli altri casi.
+- **Assenza di rete:** "Nessuna connessione. Controlla la rete e riprova."; in Avvio con "Riprova".
+- **Vuoto / permesso posizione:** non presenti nelle schermate di accesso.
 
 ## Accessibilità
-Titoli con `Semantics(header)`, messaggi con `liveRegion`, pulsante mostra/nascondi password
-con tooltip, tutte le schermate scorrevoli (nessun overflow a 360x640 dp e testo al 130%).
+Titoli con `Semantics(header)`, messaggi con `liveRegion`, tooltip su mostra/nascondi password,
+schermate scorrevoli (nessun overflow a 360x640 dp, testo al 130% e 200%).
