@@ -1,25 +1,61 @@
 # Backlog
 
-Mantenuto dal `project-manager`. Le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
-Un compito "Bloccato da" può iniziare solo quando i compiti indicati sono Fatti.
+Mantenuto **solo** dal `project-manager` (gli altri agenti segnalano richieste e problemi
+nel resoconto e nella PR). Ogni riga corrisponde a un passo di
+[PIANO-SVILUPPO.md](PIANO-SVILUPPO.md), dove si trovano input, output e criterio di fatto;
+le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 
-| # | Compito | Milestone | Agente | Priorità | Stato | Bloccato da |
-|---|---|---|---|---|---|---|
-| 1 | Definire roadmap e MVP | — | project-manager | Alta | Fatto | — |
-| 2 | Proporre 2-3 direzioni visive in `docs/design/DIREZIONI.md` | M0 | designer | Alta | Da fare | — |
-| 3 | Creare progetto Flutter e configurare Firebase (`popi-dev`, Emulator Suite, struttura cartelle, dipendenze, istruzioni per rigenerare la configurazione senza segreti nel repo) | M0 | sviluppatore | Alta | Da fare | — |
-| 4 | Scrivere la specifica `docs/specifiche/autenticazione.md` | M0 | project-manager | Alta | Da fare | — |
-| 5 | Scrivere `docs/specifiche/modello-dati.md` (collezioni, campi pubblici/privati, permessi) | M0 | project-manager | Alta | Da fare | — |
-| 6 | Router go_router con schermate segnaposto e reindirizzamento in base allo stato di accesso | M0 | sviluppatore | Alta | Da fare | 3 |
-| 7 | Pipeline GitHub Actions con `flutter analyze` e `flutter test` sulle pull request | M0 | sviluppatore | Media | Da fare | 3 |
-| 8 | Predisporre la base di test: test di regole Firestore con l'emulatore e primo test di avvio dell'app | M0 | tester | Media | Da fare | 3 |
-| 9 | Scrivere `docs/design/DESIGN-SYSTEM.md` e il tema chiaro/scuro in `lib/core/theme/`, testi centralizzati | M0 | designer | Alta | Da fare | 2 (scelta di Bruno), 3 |
-| 10 | Accesso: servizio Auth (email con verifica, recupero password, Google), provider, salvataggio consensi e 18+, regole di base | M0 | sviluppatore | Alta | Da fare | 3, 4, 5 |
-| 11 | Accesso: schermate benvenuto, registrazione, login, verifica email, recupero password, consensi | M0 | designer | Alta | Da fare | 4, 9, 10 |
-| 12 | Verificare i criteri di accettazione di `autenticazione.md` e chiusura M0 | M0 | tester | Alta | Da fare | 10, 11 |
-| 13 | Scrivere la specifica `docs/specifiche/profilo.md` (onboarding, profilo, posizione) | M1 | project-manager | Alta | Da fare | 5 |
-| 14 | Profilo: modello Utente, servizio profilo, foto su Storage, posizione arrotondata a geohash, regole Firestore e Storage | M1 | sviluppatore | Alta | Da fare | 10, 13 |
-| 15 | Profilo: schermate onboarding, consenso posizione, profilo e modifica | M1 | designer | Alta | Da fare | 9, 13, 14 |
-| 16 | Verificare i criteri di `profilo.md`, incluso che non esistano coordinate precise in Firestore | M1 | tester | Alta | Da fare | 14, 15 |
-| 17 | Scrivere la specifica `docs/specifiche/papa-vicini.md` | M2 | project-manager | Media | Da fare | 13 |
-| 18 | Scrivere le specifiche `docs/specifiche/contatti.md` e `docs/specifiche/sicurezza.md` | M3 | project-manager | Media | Da fare | 17 |
+- Un passo può iniziare solo quando i passi in "Prereq." sono Fatti (merge su `main`),
+  salvo branch impilato autorizzato dal PM (piano, 1.3).
+- Stato: Da fare / In corso / Fatto. Un passo è Fatto quando la sua PR è unita da Bruno.
+- Codici aggiuntivi: `Px.y-Bn` correzione del bug n emerso nel passo Px.y;
+  `Px.y-Rn` richiesta di un agente a un altro emersa nel passo Px.y.
+
+## M0 — Fondamenta
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
+| P0.0 | Definire visione, roadmap, MVP e piano di sviluppo | project-manager | Alta | Fatto | — |
+| P0.1 | Specifica `autenticazione.md` | project-manager | Alta | Da fare | — |
+| P0.2 | Specifica `modello-dati.md` | project-manager | Alta | Da fare | — (dopo P0.1, stessa sessione) |
+| P0.3 | Direzioni visive in `docs/design/DIREZIONI.md` | designer | Alta | Da fare | — |
+| P0.4 | Repository GitHub e progetto Firebase `popi-dev` | Bruno | Alta | Da fare | — |
+| P0.5 | Progetto Flutter, struttura, dipendenze, Emulator Suite | sviluppatore | Alta | Da fare | — |
+| P0.6 | Scelta della direzione visiva | Bruno | Alta | Da fare | P0.3 |
+| P0.7 | Router go_router con segnaposto e reindirizzamento | sviluppatore | Alta | Da fare | P0.5 |
+| P0.8 | CI GitHub Actions (analyze e test sulle PR) | sviluppatore | Media | Da fare | P0.4, P0.5 |
+| P0.9 | Base di test (regole sull'emulatore, test di avvio) | tester | Media | Da fare | P0.5 |
+| P0.10 | Design system, tema chiaro/scuro, testi centralizzati | designer | Alta | Da fare | P0.5, P0.6 |
+| P0.11 | Accesso: backend | sviluppatore | Alta | Da fare | P0.1, P0.2, P0.7 |
+| P0.12 | Accesso: test di regole e servizi | tester | Alta | Da fare | P0.9, P0.11 |
+| P0.13 | Accesso: schermate | designer | Alta | Da fare | P0.1, P0.10, P0.11 |
+| P0.14 | Collegamento a `popi-dev` e login Google su dispositivo | sviluppatore + Bruno | Media | Da fare | P0.4, P0.11 |
+| P0.15 | Verifica completa dell'accesso e dei criteri M0 | tester | Alta | Da fare | P0.8, P0.12, P0.13 |
+| P0.16 | Chiusura di M0 | project-manager | Alta | Da fare | P0.14, P0.15, correzioni Alte |
+
+## M1 — Profilo e posizione
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
+| P1.1 | Specifica `profilo.md` (con conferma di Bruno su interessi e fasce d'età) | project-manager | Alta | Da fare | P0.2 |
+| P1.2 | Profilo: backend (profilo, foto, posizione arrotondata, regole) | sviluppatore | Alta | Da fare | P0.11, P1.1 |
+| P1.3 | Profilo: test di regole e servizi | tester | Alta | Da fare | P0.9, P1.2 |
+| P1.4 | Profilo: schermate (onboarding, consenso posizione, profilo) | designer | Alta | Da fare | P0.13, P1.1, P1.2 |
+| P1.5 | Verifica completa del profilo e dei criteri M1 | tester | Alta | Da fare | P0.15, P1.3, P1.4 |
+| P1.6 | Chiusura di M1 | project-manager | Alta | Da fare | P0.16, P1.5, correzioni Alte |
+| P1.7 | Specifica `papa-vicini.md` (preparazione M2) | project-manager | Media | Da fare | P1.1 |
+
+## Correzioni di bug e richieste tra agenti
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
+| — | Nessuna | — | — | — | — |
+
+## Milestone successive
+
+I passi di M2–M7 sono descritti a grana grossa nella sezione 5 del piano e vengono
+codificati qui alla chiusura della milestone precedente. Già noto:
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
+| P2.1 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3) | project-manager | Media | Da fare | P1.7 |
