@@ -512,3 +512,86 @@ Logo e testi legali sono provvisori.
 - `grep -rn "SEGNAPOSTO" lib/features lib/core/theme` → nessun risultato.
 - `grep -rn "package:firebase_\|package:cloud_firestore" lib/features` → nessun risultato.
 - Tutte le 22 chiavi del contratto 2.5 trovate con grep in `lib/features`.
+
+## Consegna — tester
+
+**Passi:** P0.9 + P0.12 + P0.15 · **Branch:** `feature/m0-scheletro-accesso` · nessun push né PR.
+
+### Scelta per la base di test (P0.9)
+Test Dart in `test/regole/` con solo `dart:io` (nessuna dipendenza nuova): parlano con le API
+REST di Auth e Firestore dell'emulatore, come un client esterno. Se gli emulatori sono spenti i
+test si saltano con un messaggio, quindi `flutter test` da solo resta verde. Regole e prove Auth
+stanno in un solo file d'ingresso (`emulatori_test.dart`) perché due file di test girano in
+parallelo e la pulizia dell'emulatore tra un test e l'altro li farebbe interferire.
+
+### Test aggiunti
+- `test/regole/emulatore.dart` (aiuti REST), `regole_firestore.dart` (R1–R16 + R11b),
+  `auth_emulatore.dart` (CA1, CA2, CA5, CA7/8, CA10, CA11, CA17–CA19), `emulatori_test.dart` (ingresso). 26 test.
+- `test/schermate/`: `aiuti_schermate.dart`, `registrazione_test.dart` (CA3 ×10 casi, CA4, CA6, rete, esito),
+  `accesso_recupero_test.dart` (CA11–CA13, CA17/18 W, doppio tocco, account disattivato/troppi tentativi),
+  `layout_test.dart` (CA27: 9 schermate × chiaro/scuro × testo 130% e 200%).
+- `test/flussi/flussi_accesso_test.dart`: CA7–CA10, CA14–CA16, CA20, CA21, avvio senza rete, sessione beta.
+
+### Esito dei criteri
+| Criterio | Esito | Note |
+|---|---|---|
+| CA1 | Superato | REST su emulatore: utente Auth + documento con 8 campi e date del server |
+| CA2 | Superato | codice `VERIFY_EMAIL` presente |
+| CA3 | Superato | 10 casi (W), 0 chiamate al servizio |
+| CA4 | Superato | |
+| CA5 | Superato (parziale) | emulatore: l'email già pulita è registrata e duplicata rifiutata; la pulizia `  Papa@Esempio.IT ` -> minuscolo è nel servizio, coperta da `test/services/firebase_servizio_accesso_test.dart` e dal test di Registrati con servizio finto. Mancano prove end-to-end SDK Flutter ↔ emulatore (nessun device) |
+| CA6 | Superato | |
+| CA7 | Superato | W su 6 percorsi; lato E: `emailVerified` false finché non si applica il codice |
+| CA8 | Superato | Home e Consensi (W); verifica con codice applicato (E) |
+| CA9 | Superato | |
+| CA10 | Superato | W: conto alla rovescia 60→0 e secondo tocco ignorato; E: nuovo codice a ogni invio |
+| CA11 | Superato | |
+| CA12 | Superato | stesso messaggio e password svuotata |
+| CA13 | Superato | campi compilati |
+| CA14 | Superato | uscita, indietro e `/home` diretto |
+| CA15 | Superato | |
+| CA16 | Superato | |
+| CA17 | Superato | |
+| CA18 | Superato | W: stesso messaggio, nessun errore; E: nessun codice per email ignota |
+| CA19 | Superato | nuova password ok, vecchia rifiutata |
+| CA20 | Superato | |
+| CA21 | Superato | |
+| CA22 | Superato | 17 test sulle regole, tutti verdi |
+| CA23 | Superato | nessun file sensibile tracciato; solo `demo-api-key`; nessun campo email nel documento |
+| CA24 | Superato | nessun import `firebase_*`/`cloud_firestore` in `lib/features` e `lib/core` |
+| CA25 | Superato | analyze pulito, test verdi |
+| CA26 | Superato | |
+| CA27 | Superato | 36 combinazioni (anche testo al 200%) senza eccezioni di overflow. Non provato: Avvio con errore a 360 dp |
+
+| Regola | Esito | | Regola | Esito |
+|---|---|---|---|---|
+| R1 | Superato | | R9 | Superato (tutti gli 8 campi omessi uno a uno) |
+| R2 | Superato | | R10 | Superato (tutte e 5 le date) |
+| R3 | Superato | | R11 | Superato (+ R11b: versione cambiata senza data nuova negata) |
+| R4 | Superato | | R12 | Superato |
+| R5 | Superato (email non verificata) | | R13 | Superato |
+| R6 | Superato | | R14 | Superato |
+| R7 | Superato | | R15 | Superato (anche sotto-percorso di utenti/{uid}) |
+| R8 | Superato | | R16 | Superato |
+
+Nessun buco nelle regole di sicurezza trovato.
+
+### Esito reale dei comandi
+- `flutter analyze` → "No issues found!"
+- `flutter test` → "+192 ~26: All tests passed!" (26 saltati = test emulatore, emulatori spenti)
+- `firebase emulators:exec --project demo-popi --only auth,firestore "flutter test test/regole"` → "+26: All tests passed!", codice 0
+- `flutter build web` → "✓ Built build/web"
+
+### Bug
+Nessuno aperto (`docs/BUG.md`). Durante la scrittura dei test due fallimenti erano errori miei
+(testo di Avvio e finto che non simula l'uscita automatica), corretti nei test.
+
+### Osservazioni da beta test (non difetti)
+1. Dopo la registrazione la prima email è già partita ma il pulsante "Invia di nuovo" è subito attivo:
+   il conto alla rovescia di 60 s parte solo dopo un reinvio manuale. Un papà impaziente può
+   inviarne più di una; valutare di far partire il conto alla rovescia all'arrivo in Verifica (designer).
+2. "Esci per usare un'altra email" esce senza conferma (a differenza di Home): coerente con la spec, ma un tocco sbagliato fa perdere la registrazione già fatta (si può riaccedere).
+3. Il controllo "Ho confermato" è solo manuale: non c'è ricontrollo alla ripresa dell'app (già noto dallo sviluppatore).
+4. Layout tenuto anche con testo al 200%; Avvio con errore e dialogo di uscita non verificati visivamente a 360 dp.
+5. Non verificabile qui: collegamento reale SDK Flutter ↔ emulatore Auth, device Android/iOS, accessibilità con lettore di schermo.
+6. `git status` iniziale mostrava modifiche ai file `.claude/agents/*` non mie (segnalate dallo sviluppatore).
