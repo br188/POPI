@@ -1,0 +1,695 @@
+<title>Prototipo POPI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primario:#A8421F;--su-primario:#FFFFFF;--secondario:#6B5A4F;--sfondo:#FBF5EC;--superficie:#FFFFFF;
+  --testo:#2A1F1A;--testo2:#6B5A4F;--bordo:#8C7B6E;--errore:#B3261E;--successo:#1E6B3A;--accento:#E0A458;
+  --linea:#E6DACB;--primario-bg:#F4DFD5;--nuovo-bg:#F6E6C8;--attivo-bg:#DCEFE2;--ombra:0 1px 2px rgba(42,31,26,.08),0 4px 14px rgba(42,31,26,.07);
+  --cornice:#2A1F1A;--stage:#EFE4D3;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --primario:#F0A07C;--su-primario:#3A1405;--secondario:#C9B8A8;--sfondo:#1C1613;--superficie:#2A211C;
+    --testo:#F5EBDD;--testo2:#C9B8A8;--bordo:#A3917F;--errore:#FFB4AB;--successo:#8FD3A5;--accento:#E0A458;
+    --linea:#3D3029;--primario-bg:#44281D;--nuovo-bg:#4A3820;--attivo-bg:#213A2A;--ombra:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+    --cornice:#0d0a09;--stage:#120E0C;
+  }
+}
+:root[data-theme="dark"]{
+  --primario:#F0A07C;--su-primario:#3A1405;--secondario:#C9B8A8;--sfondo:#1C1613;--superficie:#2A211C;
+  --testo:#F5EBDD;--testo2:#C9B8A8;--bordo:#A3917F;--errore:#FFB4AB;--successo:#8FD3A5;--accento:#E0A458;
+  --linea:#3D3029;--primario-bg:#44281D;--nuovo-bg:#4A3820;--attivo-bg:#213A2A;--ombra:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+  --cornice:#0d0a09;--stage:#120E0C;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--stage);background-color:#EFE4D3;color:var(--testo);font:400 16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+:root[data-theme="dark"] body{background-color:#120E0C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{background-color:#120E0C}}
+h1,h2,h3{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.2}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:18px;font-weight:600}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--primario);outline-offset:2px}
+
+/* Palcoscenico */
+.stage{height:100dvh;display:flex;justify-content:center;align-items:center;gap:48px}
+.lato{display:none}
+.device{position:relative;width:100%;height:100dvh;background:var(--sfondo);display:flex;flex-direction:column;overflow:hidden}
+.protobar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 4px) max(16px,env(safe-area-inset-right)) 4px max(16px,env(safe-area-inset-left));background:var(--superficie);border-bottom:1px solid var(--linea);min-height:44px}
+.protobar b{font:600 13px Inter,sans-serif;color:var(--testo2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{border:1.5px solid var(--bordo);background:transparent;border-radius:999px;padding:6px 14px;min-height:36px;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.statusbar{display:none}
+.viewport{position:relative;flex:1;min-height:0}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;padding:16px max(20px,env(safe-area-inset-right)) 32px max(20px,env(safe-area-inset-left));animation:entra .22s ease-out}
+.screen.attiva{display:block}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen{animation:none}}
+.tabbar{display:none;border-top:1px solid var(--linea);background:var(--superficie);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar.on{display:flex}
+.tab{flex:1;border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--testo2)}
+.tab[aria-current="page"]{color:var(--primario)}
+.tab[aria-current="page"] .pillbg{background:var(--primario-bg)}
+.pillbg{padding:3px 18px;border-radius:999px;display:flex}
+
+@media (min-width:760px) and (min-height:700px){
+  body{overflow:auto}
+  .stage{padding:24px}
+  .device{width:390px;flex:none;height:min(820px,calc(100dvh - 48px));border-radius:44px;border:10px solid var(--cornice);box-shadow:0 30px 70px rgba(0,0,0,.28)}
+  .protobar{display:none}
+  .statusbar{display:flex;justify-content:space-between;padding:12px 28px 4px;font:600 13px Inter,sans-serif;color:var(--testo)}
+  .lato{display:block;width:300px;max-height:calc(100dvh - 48px);overflow:auto;color:var(--testo)}
+}
+.menu-gruppo{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--testo2);margin:16px 0 4px}
+.menu-voce{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;min-height:44px;border-radius:10px;font-size:15px;color:var(--testo)}
+.menu-voce:hover,.menu-voce.on{background:var(--primario-bg)}
+.menu-voce small{margin-left:auto;font-size:11px;font-weight:600;color:var(--testo2);border:1px solid var(--linea);border-radius:999px;padding:1px 8px}
+.nota-esempio{font-size:12px;color:var(--testo2);margin-top:16px}
+.tema{display:flex;gap:6px;margin-top:12px}
+.tema .pill{flex:1}.tema .pill[aria-pressed="true"]{background:var(--primario);color:var(--su-primario);border-color:var(--primario)}
+
+/* Componenti */
+.barra{display:flex;align-items:center;gap:4px;margin:-8px -12px 8px;min-height:48px}
+.barra .titolo{flex:1;font:600 17px Fraunces,Georgia,serif;text-align:center}
+.icona-btn{width:48px;height:48px;border:0;background:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--testo);padding:0}
+.icona-btn:hover{background:var(--primario-bg)}
+.sp{width:48px;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:14px;border:2px solid var(--primario);background:var(--primario);color:var(--su-primario);font-weight:600;font-size:16px;padding:0 20px}
+.btn:active{transform:scale(.99)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.vuoto{background:transparent;color:var(--primario)}
+.btn.testo{border-color:transparent;background:none;color:var(--primario)}
+.btn.piccolo{width:auto;min-height:44px;padding:0 18px}
+.pila>*+*{margin-top:12px}
+.campo{display:block}
+.campo>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.inp{position:relative;display:flex;align-items:center}
+.inp input,.inp textarea{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--bordo);background:var(--superficie);color:var(--testo);font:inherit;padding:12px 14px}
+.inp textarea{min-height:110px;resize:none}
+.inp input:focus,.inp textarea:focus{outline:none;border-color:var(--primario);box-shadow:0 0 0 3px var(--primario-bg)}
+.inp .occhio{position:absolute;right:2px;top:2px}
+.campo.err input,.campo.err textarea{border-color:var(--errore)}
+.errore{display:none;align-items:flex-start;gap:6px;color:var(--errore);font-size:14px;margin-top:6px}
+.errore.on{display:flex}.errore svg{width:18px;height:18px;margin-top:2px}
+.aiuto{font-size:14px;color:var(--testo2);margin-top:6px}
+.cont{font-size:13px;color:var(--testo2);text-align:right;margin-top:4px}
+.scheda{background:var(--superficie);border:1px solid var(--linea);border-radius:18px;box-shadow:var(--ombra);padding:16px}
+.riquadro{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;font-size:14px;background:var(--primario-bg)}
+.riquadro.err{background:transparent;border:1.5px solid var(--errore);color:var(--errore)}
+.riquadro.err .link{color:var(--errore)}
+.riquadro svg{margin-top:1px}
+.check{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:6px 0;font-size:15px;cursor:pointer}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--bordo);border-radius:7px;background:var(--superficie);display:grid;place-items:center}
+.check input:checked{background:var(--primario);border-color:var(--primario)}
+.check input:checked::after{content:"";width:6px;height:11px;border:solid var(--su-primario);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.link{color:var(--primario);font-weight:600;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--bordo);background:transparent;font-size:14px;font-weight:500;color:var(--testo)}
+.chip[aria-pressed="true"]{background:var(--primario);border-color:var(--primario);color:var(--su-primario)}
+.chip.fisso{min-height:28px;padding:0 10px;font-size:12px;border-color:var(--linea);background:var(--sfondo);color:var(--testo2)}
+.chip.comune{border-color:var(--primario);color:var(--primario);background:var(--primario-bg)}
+.chip.rimovibile{background:var(--primario-bg);border-color:var(--primario);color:var(--testo);min-height:36px}
+.livello{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;border:0;color:var(--testo)}
+.livello svg{width:14px;height:14px}
+.livello.nuovo{background:var(--nuovo-bg)}
+.livello.attivo{background:var(--attivo-bg);color:var(--successo)}
+.logo{display:flex;flex-direction:column;align-items:center;gap:8px}
+.logo b{font:700 26px Fraunces,Georgia,serif;letter-spacing:.08em}
+.hero{min-height:calc(100% - 8px);display:flex;flex-direction:column;justify-content:center;gap:28px;text-align:center}
+.hero p{color:var(--testo2);font-size:17px}
+.sep{height:1px;background:var(--linea);margin:20px 0}
+.interruttore{display:flex;align-items:center;gap:14px;min-height:56px}
+.interruttore>div{flex:1}
+.sw{position:relative;width:52px;height:32px;flex:none;border-radius:999px;border:2px solid var(--bordo);background:transparent;padding:0}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--bordo);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--primario);border-color:var(--primario)}
+.sw[aria-checked="true"]::after{background:var(--su-primario);transform:translateX(20px)}
+.progresso{display:flex;gap:6px;margin:4px 0 20px}
+.progresso i{flex:1;height:6px;border-radius:3px;background:var(--linea)}
+.progresso i.on{background:var(--primario)}
+.passo{font-size:13px;font-weight:600;color:var(--testo2)}
+.barra-v{height:8px;border-radius:4px;background:var(--linea);overflow:hidden;margin:8px 0}
+.barra-v i{display:block;height:100%;background:var(--accento);border-radius:4px}
+.lista-c{list-style:none;margin:8px 0 0;padding:0}
+.lista-c li{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:15px}
+.lista-c .ok{color:var(--successo)}.lista-c .no{color:var(--testo2)}
+.stepper{display:flex;align-items:center;gap:16px}
+.stepper output{font:700 28px Fraunces,Georgia,serif;min-width:36px;text-align:center}
+.round{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--bordo);background:transparent;display:flex;align-items:center;justify-content:center;color:var(--testo);padding:0}
+.badge-anteprima{display:inline-flex;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--testo2);border:1px dashed var(--bordo);border-radius:6px;padding:0 6px;margin-bottom:6px}
+.sfumato{opacity:.55}
+/* Home */
+.seg{display:flex;border:1.5px solid var(--bordo);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:transparent;font-weight:600;color:var(--testo)}
+.seg button[aria-checked="true"]{background:var(--primario);color:var(--su-primario)}
+.zona{display:inline-flex;align-items:center;gap:6px;color:var(--testo2);font-size:15px;background:none;border:0;padding:0;min-height:32px}
+.zona b{color:var(--testo)}
+.riga-fissa{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--testo2);margin:12px 0}
+.riga-fissa svg{width:18px;height:18px;margin-top:1px}
+.sezione{font:600 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--testo2);margin:20px 0 8px}
+.papa{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px;align-items:flex-start;font:inherit;color:var(--testo)}
+.papa .nome{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.papa .nome b{font:600 18px Fraunces,Georgia,serif}
+.papa .zona-t{font-size:14px;color:var(--testo2);margin:2px 0 8px}
+.papa .cc{font-size:13px;color:var(--primario);font-weight:600;margin-top:8px}
+.papa .corpo{flex:1;min-width:0}
+.avatar{border-radius:50%;flex:none;display:block}
+.sk{background:linear-gradient(90deg,var(--linea),var(--superficie),var(--linea));background-size:200% 100%;animation:sk 1.2s linear infinite;border-radius:10px}
+@keyframes sk{to{background-position:-200% 0}}
+.vuoto-s{text-align:center;padding:36px 8px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.vuoto-s p{color:var(--testo2)}
+.fine{text-align:center;color:var(--testo2);font-size:14px;margin:20px 0}
+.dett-top{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-bottom:8px}
+.ev{display:flex;gap:14px;margin-bottom:12px}
+.ev .data{width:56px;flex:none;border-radius:14px;background:var(--primario-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;align-self:flex-start;height:64px}
+.ev .data b{font:700 22px Fraunces,Georgia,serif;line-height:1}.ev .data span{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--primario)}
+/* Overlay */
+.vel{position:absolute;inset:0;background:rgba(20,12,8,.55);display:none;z-index:20}
+.vel.on{display:flex}
+.vel.sheet{align-items:flex-end}
+.vel.dlg{align-items:center;justify-content:center;padding:20px}
+.foglio{background:var(--superficie);width:100%;max-height:88%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:su .2s ease-out}
+@keyframes su{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.dialogo{background:var(--superficie);width:100%;max-width:340px;border-radius:14px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.dialogo h3{margin-bottom:8px}.dialogo p{color:var(--testo2)}
+.azioni{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.toast{position:absolute;left:16px;right:16px;bottom:16px;z-index:30;background:var(--testo);color:var(--sfondo);border-radius:14px;padding:14px 16px;font-size:15px;display:none;align-items:center;gap:10px}
+.toast.on{display:flex}
+.toast.alto{bottom:76px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 004.2 4.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.600 3-5.500 6.500-5.500s5.900 1.900 6.500 5.500"/><path d="M16 4.700a3.500 3.500 0 010 6.600M18 14.800c2 .7 3.200 2.400 3.500 5.200"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.600-6 7.500-6s6.700 2 7.500 6"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.500-5.800-6.500-11a6.500 6.500 0 0113 0c0 5.200-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.800v.2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 018 0v2.500"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.500 7.500L12 13l8.500-5.500"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.500-2.500h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.200v.2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.500 3v5.500c0 4.500-3.200 8-7.500 9.500-4.300-1.500-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.500 10"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500a2 2 0 013 3L8 19z"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 2.500-6.500 7-6.500 0 4-2.500 6.500-7 6.500zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></symbol>
+</defs>
+</svg>
+
+<div class="stage">
+  <aside class="lato" aria-label="Elenco delle schermate">
+    <div style="display:flex;gap:12px;align-items:center"><span data-logo="44"></span><div><h2>Prototipo POPI</h2><p style="font-size:14px;color:var(--testo2)">Scegli una schermata o usa il telefono accanto.</p></div></div>
+    <div id="menu-lato"></div>
+    <div class="tema" role="group" aria-label="Tema">
+      <button class="pill" data-tema="auto">Auto</button>
+      <button class="pill" data-tema="light">Chiaro</button>
+      <button class="pill" data-tema="dark">Scuro</button>
+    </div>
+    <p class="nota-esempio">Nomi, zone e dati sono d'esempio. Le schermate marcate "anteprima" non sono ancora realizzate.</p>
+  </aside>
+
+  <main class="device" id="device">
+    <div class="statusbar" aria-hidden="true"><span>9:41</span><span>5G</span></div>
+    <div class="protobar"><b id="titolo-barra">Prototipo POPI</b><button class="pill" id="apri-menu"><svg class="i" style="width:16px;height:16px"><use href="#i-dots"/></svg>Schermate</button></div>
+    <div class="viewport" id="viewport">
+
+<!-- ============ ACCESSO ============ -->
+<section class="screen" id="s-benvenuto" data-titolo="Benvenuto" data-gruppo="Accesso">
+  <div class="hero">
+    <div class="logo"><span data-logo="96"></span><b>POPI</b></div>
+    <p>Il posto dove i papà della tua città si trovano, si scrivono e si incontrano.</p>
+    <div class="pila">
+      <button class="btn" data-vai="registrati">Crea un account</button>
+      <button class="btn vuoto" data-vai="accedi">Accedi</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s-registrati" data-titolo="Registrati" data-gruppo="Accesso" data-indietro="benvenuto">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <form class="pila" novalidate id="f-reg">
+    <h1>Crea il tuo account</h1>
+    <label class="campo" id="c-reg-email"><span>Email</span><div class="inp"><input type="email" placeholder="nome@esempio.it" autocomplete="off"></div><div class="errore"><svg class="i"><use href="#i-alert"/></svg><em></em></div></label>
+    <label class="campo" id="c-reg-pw"><span>Password</span><div class="inp"><input type="password" autocomplete="off"><button type="button" class="icona-btn occhio" data-occhio aria-label="Mostra password"><svg class="i"><use href="#i-eye"/></svg></button></div><p class="aiuto">Almeno 8 caratteri, con una lettera e un numero.</p><div class="errore"><svg class="i"><use href="#i-alert"/></svg><em></em></div></label>
+    <label class="campo" id="c-reg-pw2"><span>Conferma password</span><div class="inp"><input type="password" autocomplete="off"></div><div class="errore"><svg class="i"><use href="#i-alert"/></svg><em></em></div></label>
+    <div>
+      <label class="check"><input type="checkbox" id="k-18"><span>Dichiaro di avere almeno 18 anni</span></label>
+      <div class="check"><input type="checkbox" id="k-cons" aria-label="Accetto informativa e termini"><span>Ho letto e accetto <button type="button" class="link" data-legale="informativa">l'informativa privacy</button> e <button type="button" class="link" data-legale="termini">i termini d'uso</button></span></div>
+      <div class="errore" id="e-reg-ck"><svg class="i"><use href="#i-alert"/></svg><em></em></div>
+    </div>
+    <button class="btn" type="submit">Crea account</button>
+    <button class="btn testo" type="button" data-vai="accedi">Hai già un account? Accedi</button>
+  </form>
+</section>
+
+<section class="screen" id="s-verifica" data-titolo="Verifica email" data-gruppo="Accesso">
+  <div class="hero" style="text-align:left">
+    <div style="text-align:center"><svg class="i" style="width:64px;height:64px;color:var(--primario);stroke-width:1.5"><use href="#i-mail"/></svg></div>
+    <div class="pila"><h1>Conferma la tua email</h1><p>Ti abbiamo inviato un link a <b style="color:var(--testo)">marco.rossi@esempio.it</b>. Aprilo per confermare il tuo indirizzo.</p></div>
+    <div class="pila">
+      <div class="riquadro err" id="v-err" style="display:none"><svg class="i"><use href="#i-alert"/></svg><span>L'email non risulta ancora confermata.</span></div>
+      <button class="btn" id="v-ok">Ho confermato</button>
+      <button class="btn vuoto" id="v-reinvia" disabled>Puoi inviarla di nuovo tra 30 s</button>
+      <button class="btn testo" id="v-esci">Esci per usare un'altra email</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s-accedi" data-titolo="Accedi" data-gruppo="Accesso" data-indietro="benvenuto">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <form class="pila" novalidate id="f-acc">
+    <span data-logo="56" style="display:block"></span>
+    <h1>Bentornato</h1>
+    <div class="riquadro err" id="a-err" style="display:none"><svg class="i"><use href="#i-alert"/></svg><span>Email o password non corretti.</span></div>
+    <label class="campo"><span>Email</span><div class="inp"><input type="email" autocomplete="off"></div></label>
+    <label class="campo"><span>Password</span><div class="inp"><input type="password" autocomplete="off"><button type="button" class="icona-btn occhio" data-occhio aria-label="Mostra password"><svg class="i"><use href="#i-eye"/></svg></button></div></label>
+    <div style="text-align:right"><button type="button" class="link" data-vai="recupero" style="min-height:48px;padding:0 4px">Password dimenticata?</button></div>
+    <button class="btn" type="submit">Accedi</button>
+    <button class="btn testo" type="button" data-vai="registrati">Non hai un account? Registrati</button>
+  </form>
+</section>
+
+<section class="screen" id="s-recupero" data-titolo="Recupero password" data-gruppo="Accesso" data-indietro="accedi">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <form class="pila" novalidate id="f-rec">
+    <h1>Recupera la password</h1>
+    <p style="color:var(--testo2)">Scrivi la tua email: ti mandiamo un link per scegliere una nuova password.</p>
+    <label class="campo" id="c-rec"><span>Email</span><div class="inp"><input type="email" autocomplete="off"></div><div class="errore"><svg class="i"><use href="#i-alert"/></svg><em></em></div></label>
+    <div class="riquadro" id="r-ok" style="display:none"><svg class="i" style="color:var(--successo)"><use href="#i-check"/></svg><span>Se c'è un account con questa email, ti abbiamo inviato un link per scegliere una nuova password.</span></div>
+    <button class="btn" type="submit">Invia link</button>
+    <button class="btn testo" type="button" data-vai="accedi">Torna all'accesso</button>
+  </form>
+</section>
+
+<!-- ============ ONBOARDING E PROFILO ============ -->
+<section class="screen" id="s-onb-1" data-titolo="Onboarding 1: nome" data-gruppo="Profilo (realizzato)" data-indietro="verifica">
+  <div class="passo">Passo 1 di 5</div><div class="progresso"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="pila">
+    <h1>Come ti chiami?</h1>
+    <p style="color:var(--testo2)">Come vuoi che ti chiamino gli altri papà? Basta il nome o un soprannome.</p>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0">
+      <button class="icona-btn" style="width:104px;height:104px;border:2px dashed var(--bordo);color:var(--primario)" aria-label="Aggiungi foto" data-toast="Qui si sceglie la foto dalla galleria o dalla fotocamera: nel prototipo è solo un'anteprima."><svg class="i" style="width:36px;height:36px"><use href="#i-camera"/></svg></button>
+      <button class="link" style="min-height:44px" data-toast="Qui si sceglie la foto dalla galleria o dalla fotocamera: nel prototipo è solo un'anteprima.">Aggiungi foto</button>
+      <p class="aiuto" style="text-align:center;margin-top:0">Metti una foto di te. Non pubblicare foto dei tuoi figli.</p>
+    </div>
+    <label class="campo" id="c-nome"><span>Il tuo nome</span><div class="inp"><input id="in-nome" value="Marco" maxlength="30"></div><div class="cont" id="cn">5/30</div><div class="errore"><svg class="i"><use href="#i-alert"/></svg><em></em></div></label>
+    <button class="btn" id="onb1-avanti">Avanti</button>
+  </div>
+</section>
+
+<section class="screen" id="s-onb-2" data-titolo="Onboarding 2: zona" data-gruppo="Profilo (realizzato)" data-indietro="onb-1">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <div class="passo">Passo 2 di 5</div><div class="progresso"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="pila">
+    <h1>Trova i papà vicino a te</h1>
+    <p style="color:var(--testo2)">Usiamo la posizione del telefono una sola volta, adesso, per capire in che città e quartiere vivi. Non salviamo mai la tua posizione esatta: teniamo solo una zona di circa 5 km. Gli altri papà vedranno solo città, quartiere e una distanza approssimata.</p>
+    <div id="zona-0" class="pila"><button class="btn" id="usa-pos"><svg class="i"><use href="#i-pin"/></svg><span>Usa la mia posizione</span></button>
+      <button class="btn testo" data-vai="onb-3">Inserisco la città a mano</button>
+      <button class="link" data-legale="informativa" style="min-height:48px">Informativa privacy</button></div>
+    <div id="zona-1" class="pila" style="display:none">
+      <div class="scheda"><span style="color:var(--testo2)">Sei a </span><b style="font:700 20px Fraunces,Georgia,serif">Milano</b><span style="color:var(--testo2)">, zona </span><b style="font:700 20px Fraunces,Georgia,serif">Brera</b></div>
+      <div class="interruttore"><div><b>Mostra il mio quartiere</b></div><button class="sw" role="switch" aria-checked="true" aria-label="Mostra il mio quartiere"></button></div>
+      <button class="btn" data-vai="onb-3">Conferma</button>
+      <button class="btn testo" data-vai="onb-3">Non è giusto, la inserisco a mano</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s-onb-3" data-titolo="Onboarding 3: interessi" data-gruppo="Profilo (realizzato)" data-indietro="onb-2">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <div class="passo">Passo 3 di 5</div><div class="progresso"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  <div class="pila">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h1>Cosa ti piace fare?</h1><span class="passo" id="int-cont" style="white-space:nowrap"></span></div>
+    <div class="chips" id="onb-interessi"></div>
+    <div class="errore" id="int-err"><svg class="i"><use href="#i-alert"/></svg><em></em></div>
+    <button class="btn" id="onb3-avanti">Avanti</button>
+  </div>
+</section>
+
+<section class="screen" id="s-onb-4" data-titolo="Onboarding 4: figli" data-gruppo="Profilo (realizzato)" data-indietro="onb-3">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button><span style="flex:1"></span><button class="link" data-vai="onb-5" style="padding:0 16px;min-height:48px">Salta</button></div>
+  <div class="passo">Passo 4 di 5</div><div class="progresso"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+  <div class="pila">
+    <h1>I tuoi figli</h1>
+    <p style="color:var(--testo2)">Se vuoi, dicci quanti figli hai e di che età. Non chiediamo mai nomi né foto.</p>
+    <div id="figli-corpo" class="pila">
+      <div><b>Quanti figli hai?</b>
+        <div class="stepper" style="margin-top:8px"><button class="round" id="fg-meno" aria-label="Meno"><svg class="i"><use href="#i-minus"/></svg></button><output id="fg-n">2</output><button class="round" id="fg-piu" aria-label="Più"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+      <div><b>Fasce d'età</b><div class="chips" id="onb-fasce" style="margin-top:8px"></div></div>
+    </div>
+    <label class="check"><input type="checkbox" id="fg-no"><span>Preferisco non dirlo</span></label>
+    <button class="btn" data-vai="onb-5">Avanti</button>
+  </div>
+</section>
+
+<section class="screen" id="s-onb-5" data-titolo="Onboarding 5: presentazione" data-gruppo="Profilo (realizzato)" data-indietro="onb-4">
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <div class="passo">Passo 5 di 5</div><div class="progresso"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="pila">
+    <h1>Raccontati</h1>
+    <label class="campo" id="c-pres"><span>Raccontati in poche righe</span><div class="inp"><textarea id="in-pres" maxlength="300">Papà di due, milanese da sempre. Il sabato mattina sono al parco con la palla: se ti va, unisciti.</textarea></div><div class="cont" id="cp">0/300</div></label>
+    <h3>Così ti vedranno gli altri papà</h3>
+    <div class="scheda papa" style="margin:0" id="anteprima-card"></div>
+    <p class="aiuto">Potrai nascondere il tuo profilo quando vuoi da Modifica profilo.</p>
+    <button class="btn" data-vai="profilo">Completa il profilo</button>
+  </div>
+</section>
+
+<section class="screen" id="s-profilo" data-titolo="Il mio profilo" data-gruppo="Profilo (realizzato)" data-tab="profilo">
+  <div class="barra"><span class="sp"></span><span class="titolo">Il mio profilo</span><button class="icona-btn" id="menu-profilo" aria-label="Menu"><svg class="i"><use href="#i-dots"/></svg></button></div>
+  <div class="pila">
+    <div class="riquadro err" id="p-nascosto" style="display:none"><svg class="i"><use href="#i-lock"/></svg><span>Il tuo profilo è nascosto: non compare a nessun altro papà.</span></div>
+    <p class="passo">Così ti vedono gli altri papà</p>
+    <div class="scheda">
+      <div class="dett-top"><span data-av="0" data-d="104"></span><h1>Marco</h1><span class="livello nuovo">Nuovo</span><p style="color:var(--testo2)">Milano · Brera</p></div>
+      <p style="margin:12px 0">Papà di due, milanese da sempre. Il sabato mattina sono al parco con la palla: se ti va, unisciti.</p>
+      <div class="chips" id="p-int"></div>
+      <p style="margin-top:12px;color:var(--testo2);font-size:15px">2 figli · 3–5 anni, 6–10 anni</p>
+    </div>
+    <div class="scheda">
+      <div style="display:flex;gap:10px;align-items:center"><svg class="i" style="color:var(--primario)"><use href="#i-seed"/></svg><h3>Come crescere</h3></div>
+      <p class="aiuto">Solo per te: gli altri papà non vedono nulla di questa scheda.</p>
+      <div style="margin-top:14px"><b>Anzianità del profilo</b><p style="font-size:15px">Profilo creato 3 giorni fa.</p><div class="barra-v" aria-hidden="true"><i style="width:21%"></i></div><p class="aiuto" style="margin-top:0">Dopo 14 giorni il profilo conta come "Attivo", dopo 60 come consolidato.</p></div>
+      <div style="margin-top:14px"><b>Completezza del profilo</b><p style="font-size:15px">2 su 3 elementi: foto, presentazione e figli (ne bastano 2).</p>
+        <ul class="lista-c"><li class="no"><svg class="i"><use href="#i-close"/></svg>Foto</li><li class="ok"><svg class="i"><use href="#i-check"/></svg>Presentazione</li><li class="ok"><svg class="i"><use href="#i-check"/></svg>Figli (facoltativo)</li></ul>
+        <p class="aiuto">Profilo completo a sufficienza.</p></div>
+      <p style="margin-top:12px;font-weight:600">Per ora il tuo livello è "Nuovo".</p>
+    </div>
+    <button class="btn" data-vai="modifica"><svg class="i"><use href="#i-pen"/></svg>Modifica profilo</button>
+  </div>
+</section>
+
+<section class="screen" id="s-modifica" data-titolo="Modifica profilo" data-gruppo="Profilo (realizzato)" data-indietro="profilo">
+  <div class="barra"><button class="icona-btn" id="mod-indietro" aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button><span class="titolo">Modifica profilo</span><span class="sp"></span></div>
+  <div class="pila" id="f-mod">
+    <div style="text-align:center"><span data-av="0" data-d="88"></span><br><button class="link" data-toast="Qui si sceglie la foto dalla galleria o dalla fotocamera: nel prototipo è solo un'anteprima." style="min-height:48px">Cambia foto</button></div>
+    <label class="campo"><span>Il tuo nome</span><div class="inp"><input value="Marco" maxlength="30" data-sporco></div></label>
+    <div class="scheda" style="display:flex;align-items:center;gap:12px"><svg class="i" style="color:var(--primario)"><use href="#i-pin"/></svg><div style="flex:1"><b>La tua zona</b><p style="color:var(--testo2);font-size:15px">Milano · Brera, dalla posizione</p></div><button class="btn vuoto piccolo" data-vai="onb-2">Cambia</button></div>
+    <div><b>Interessi</b><div class="chips" id="m-int" style="margin-top:8px"></div></div>
+    <label class="campo"><span>Raccontati in poche righe</span><div class="inp"><textarea maxlength="300" data-sporco>Papà di due, milanese da sempre. Il sabato mattina sono al parco con la palla: se ti va, unisciti.</textarea></div></label>
+    <div class="sep" style="margin:4px 0"></div>
+    <h3>Visibilità</h3>
+    <div class="interruttore"><div><b>Mostra il mio profilo agli altri papà</b><p class="aiuto" style="margin-top:2px">Se lo spegni, nessuno potrà vedere il tuo profilo. Tu continui a vedere quello degli altri.</p></div><button class="sw" id="sw-vis" role="switch" aria-checked="true" aria-label="Mostra il mio profilo agli altri papà"></button></div>
+    <button class="btn" id="mod-salva">Salva</button>
+  </div>
+</section>
+
+<!-- ============ ANTEPRIMA M2 ============ -->
+<section class="screen" id="s-home" data-titolo="Papà vicini" data-gruppo="Home e Papà vicini (anteprima)" data-tab="home" data-anteprima><div class="homebox"></div></section>
+<section class="screen" id="s-home-vuoto" data-titolo="Papà vicini: elenco vuoto" data-gruppo="Home e Papà vicini (anteprima)" data-tab="home" data-anteprima><div class="homebox"></div></section>
+<section class="screen" id="s-papa" data-titolo="Scheda di un papà" data-gruppo="Home e Papà vicini (anteprima)" data-indietro="home" data-anteprima>
+  <div class="barra"><button class="icona-btn" data-indietro aria-label="Indietro"><svg class="i"><use href="#i-back"/></svg></button></div>
+  <div id="papa-box"></div>
+</section>
+
+<!-- ============ ANTEPRIMA M5 ============ -->
+<section class="screen" id="s-eventi" data-titolo="Eventi" data-gruppo="Anteprima futura (M5)" data-tab="eventi" data-anteprima>
+  <span class="badge-anteprima">Anteprima futura</span>
+  <h1>Eventi vicino a te</h1>
+  <p style="color:var(--testo2);margin:4px 0 16px">Cose da fare con i bambini, organizzate da papà come te.</p>
+  <div class="chips" style="margin-bottom:16px"><button class="chip" aria-pressed="true">Questa settimana</button><button class="chip" aria-pressed="false">Weekend</button><button class="chip" aria-pressed="false">Gratis</button></div>
+  <div class="scheda ev"><div class="data"><span>Sab</span><b>14</b></div><div style="flex:1;min-width:0"><h3>Calcetto al parco Sempione</h3><p style="color:var(--testo2);font-size:14px">Ore 10:00 · Milano · Sempione</p><p style="font-size:14px;margin-top:6px">Partitella tra papà e figli 6–10 anni. Portate una palla.</p><div class="chips" style="margin-top:10px"><span class="chip fisso">8 papà</span><span class="chip fisso">6–10 anni</span></div></div></div>
+  <div class="scheda ev"><div class="data"><span>Dom</span><b>15</b></div><div style="flex:1;min-width:0"><h3>Giro in bici sul Naviglio</h3><p style="color:var(--testo2);font-size:14px">Ore 9:30 · Milano · Navigli</p><p style="font-size:14px;margin-top:6px">Percorso facile di 8 km, con seggiolini benvenuti.</p><div class="chips" style="margin-top:10px"><span class="chip fisso">5 papà</span><span class="chip fisso">0–5 anni</span></div></div></div>
+  <div class="scheda ev"><div class="data"><span>Mer</span><b>18</b></div><div style="flex:1;min-width:0"><h3>Aperitivo dei papà</h3><p style="color:var(--testo2);font-size:14px">Ore 19:00 · Milano · Isola</p><p style="font-size:14px;margin-top:6px">Due chiacchiere, senza bambini.</p><div class="chips" style="margin-top:10px"><span class="chip fisso">12 papà</span></div></div></div>
+</section>
+
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="Sezioni">
+      <button class="tab" data-tab="home" data-vai="home"><span class="pillbg"><svg class="i"><use href="#i-users"/></svg></span>Papà vicini</button>
+      <button class="tab" data-tab="eventi" data-vai="eventi"><span class="pillbg"><svg class="i"><use href="#i-cal"/></svg></span>Eventi</button>
+      <button class="tab" data-tab="profilo" data-vai="profilo"><span class="pillbg"><svg class="i"><use href="#i-user"/></svg></span>Profilo</button>
+    </nav>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="vel sheet" id="vel-foglio"><div class="foglio" id="foglio" role="dialog" aria-modal="true"></div></div>
+    <div class="vel dlg" id="vel-dlg"><div class="dialogo" id="dlg" role="alertdialog" aria-modal="true"></div></div>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var ICON=function(n,st){return '<svg class="i" aria-hidden="true"'+(st?' style="'+st+'"':'')+'><use href="#i-'+n+'"/></svg>'};
+
+/* ---- Dati d'esempio (etichette da lib/core/testi/testi_profilo.dart) ---- */
+var INT={calcio:'Calcio e calcetto',corsa:'Corsa',bici:'Bici',escursioni:'Escursioni e montagna',nuoto:'Nuoto',palestra:'Palestra e fitness',parchi:"Parchi e giochi all'aperto",natura:'Natura e animali',cucina:'Cucina e grigliate',viaggi:'Viaggi e gite',lettura:'Lettura',musica:'Musica',cinemaSerie:'Cinema e serie TV',giochiDaTavolo:'Giochi da tavolo',videogiochi:'Videogiochi',faiDaTe:'Fai da te',tecnologia:'Tecnologia',fotografia:'Fotografia',museiCultura:'Musei e cultura',sportInTv:'Sport in TV'};
+var FASCE={'inArrivo':'In arrivo','0-2':'0–2 anni','3-5':'3–5 anni','6-10':'6–10 anni','11-14':'11–14 anni','15-17':'15–17 anni'};
+var FASCE_BREVI={'inArrivo':'in arrivo','0-2':'0–2','3-5':'3–5','6-10':'6–10','11-14':'11–14','15-17':'15–17'};
+var MIEI=['calcio','parchi','cucina','bici'];
+var PAPA=[
+ {id:'luca',nome:'Luca',zona:'Milano · Brera',f:'entro5',liv:'attivo',fasce:['3-5','6-10'],n:2,int:['calcio','parchi','cucina','musica'],c:1,v:0,pres:"Sabato al parco con i miei due e un pallone. Cucino un ragù che fa dimenticare il resto."},
+ {id:'davide',nome:'Davide',zona:'Milano · Isola',f:'entro5',liv:'nuovo',fasce:['0-2'],n:1,int:['bici','corsa','parchi'],c:2,v:1,pres:'Papà da pochi mesi, cerco compagnia per le passeggiate del weekend.'},
+ {id:'matteo',nome:'Matteo',zona:'Milano · Navigli',f:'entro5',liv:'attivo',fasce:['3-5','11-14'],n:2,int:['escursioni','fotografia','cucina','bici','giochiDaTavolo'],c:3,v:2,pres:"Montagna appena posso, bici tutto l'anno. Giochi da tavolo la sera."},
+ {id:'francesco',nome:'Francesco',zona:'Milano · Lambrate',f:'entro5',liv:'nuovo',fasce:['inArrivo'],n:null,int:['lettura','musica','cinemaSerie'],c:4,v:3,pres:'Il primo arriva a primavera. Accetto consigli, anche quelli non richiesti.'},
+ {id:'andrea',nome:'Andrea',zona:'Sesto San Giovanni',f:'da5a10',liv:'attivo',fasce:['6-10','11-14'],n:2,int:['calcio','videogiochi','sportInTv'],c:5,v:0,pres:'Allenatore di calcetto per i piccoli, tifoso incallito.'},
+ {id:'paolo',nome:'Paolo',zona:'Cinisello Balsamo',f:'da5a10',liv:'nuovo',fasce:[],n:null,int:['faiDaTe','tecnologia'],c:6,v:1,pres:''},
+ {id:'roberto',nome:'Roberto',zona:'Assago',f:'da5a10',liv:'attivo',fasce:['0-2','3-5'],n:2,int:['nuoto','palestra','parchi'],c:7,v:2,pres:'Nuoto la domenica con i bimbi, poi gelato. Sempre.'},
+ {id:'stefano',nome:'Stefano',zona:'Monza',f:'da10a25',liv:'attivo',fasce:['15-17'],n:1,int:['corsa','museiCultura','viaggi'],c:1,v:3,pres:'Corro la mattina presto. Con mia figlia visitiamo un museo al mese.'},
+ {id:'giorgio',nome:'Giorgio',zona:'Rho',f:'da10a25',liv:'nuovo',fasce:['3-5'],n:1,int:['natura','escursioni','parchi'],c:3,v:1,pres:'Orto, animali e passeggiate nei boschi con la piccola.'}
+];
+var FASCIA_SEZ={entro5:'Meno di 5 km',da5a10:'Tra 5 e 10 km',da10a25:'Tra 10 e 25 km'};
+var FASCIA_SCHEDA={entro5:'a meno di 5 km da te',da5a10:'tra 5 e 10 km da te',da10a25:'tra 10 e 25 km da te'};
+var MAXKM={entro5:5,da5a10:10,da10a25:25};
+var COL=[['#A8421F','#F4DFD5'],['#B7791F','#FBF0DA'],['#6B5A4F','#EFE4D3'],['#1E6B3A','#DCEFE2'],['#8A4B2B','#F6E6C8'],['#4F6B5A','#E4EFE8'],['#7A5A2B','#FBF5EC'],['#5B4A6B','#EDE6F2']];
+
+/* ---- SVG: logo e avatar geometrici ---- */
+function logo(d){
+  return '<svg width="'+d+'" height="'+d+'" viewBox="0 0 96 96" role="img" aria-label="POPI"><rect width="96" height="96" rx="24" fill="var(--primario)"/><rect x="30" y="24" width="10" height="50" rx="3" fill="var(--su-primario)"/><path d="M34 40L52 22l18 18v7a2 2 0 01-2 2H36a2 2 0 01-2-2z" fill="var(--su-primario)"/><rect x="47" y="37" width="10" height="10" rx="2" fill="var(--accento)"/></svg>';
+}
+function avatar(i,d,varia){
+  var c=COL[i%COL.length],v=varia||0,bg=c[0],fg=c[1];
+  var extra=['<path d="M34 38a14 11 0 0128 0z" fill="'+bg+'" opacity=".5"/>','','<rect x="35" y="39" width="26" height="3" rx="1.5" fill="'+bg+'"/>','<path d="M36 46a12 12 0 0024 0z" fill="'+bg+'" opacity=".4"/>'][v];
+  return '<svg class="avatar" width="'+d+'" height="'+d+'" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="48" fill="'+bg+'"/><circle cx="48" cy="90" r="30" fill="'+fg+'" opacity=".9"/><circle cx="48" cy="40" r="15" fill="'+fg+'"/>'+extra+'<circle cx="80" cy="16" r="6" fill="#E0A458" opacity=".9"/></svg>';
+}
+function chipLivello(l){return l==='attivo'?'<span class="livello attivo">'+ICON('check')+'Attivo</span>':'<span class="livello nuovo">Nuovo</span>'}
+
+/* ---- Navigazione ---- */
+var schermate=$$('.screen'),ids=schermate.map(function(s){return s.id.slice(2)});
+var corrente=null,statoHome={km:10,fasce:[],int:[],caricando:false},papaSel='luca',visibile=true;
+function el(id){return document.getElementById('s-'+id)}
+function vai(id){
+  if(ids.indexOf(id)<0)id='benvenuto';
+  if(location.hash!=='#'+id)location.hash=id;else mostra(id);
+}
+function mostra(id){
+  if(ids.indexOf(id)<0)id='benvenuto';
+  chiudiTutto();
+  corrente=id;
+  schermate.forEach(function(s){s.classList.toggle('attiva',s.id==='s-'+id)});
+  var s=el(id);s.scrollTop=0;
+  if(id==='home'||id==='home-vuoto')disegnaHome(id);
+  if(id==='papa')disegnaPapa();
+  if(id==='verifica')avviaConto();else clearInterval(conto);
+  if(id==='onb-5')aggiornaAnteprima();
+  if(id==='profilo')$('#p-nascosto').style.display=visibile?'none':'flex';
+  var tab=s.getAttribute('data-tab');
+  $('#tabbar').classList.toggle('on',!!tab);
+  $('#toast').classList.toggle('alto',!!tab);
+  $$('.tab').forEach(function(t){if(t.getAttribute('data-tab')===tab)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+  $('#titolo-barra').textContent=s.getAttribute('data-titolo');
+  $$('#menu-lato .menu-voce').forEach(function(m){m.classList.toggle('on',m.getAttribute('data-id')===id)});
+}
+window.addEventListener('hashchange',function(){mostra(location.hash.slice(1))});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-vai]');if(t){e.preventDefault();vai(t.getAttribute('data-vai'));return}
+  t=e.target.closest('[data-indietro]');if(t){vai(el(corrente).getAttribute('data-indietro')||'benvenuto');return}
+  t=e.target.closest('[data-toast]');if(t){toast(t.getAttribute('data-toast'));return}
+  t=e.target.closest('[data-legale]');if(t){legale(t.getAttribute('data-legale'));return}
+  t=e.target.closest('[data-occhio]');if(t){var inp=t.parentNode.querySelector('input'),nasc=inp.type==='password';inp.type=nasc?'text':'password';t.setAttribute('aria-label',nasc?'Nascondi password':'Mostra password');t.innerHTML=ICON(nasc?'eyeoff':'eye');return}
+  t=e.target.closest('.sw');if(t&&!t.id){t.setAttribute('aria-checked',t.getAttribute('aria-checked')==='true'?'false':'true');return}
+  t=e.target.closest('[data-tema]');if(t)applicaTema(t.getAttribute('data-tema'));
+});
+
+/* ---- Menu schermate e tema ---- */
+var htmlMenu=(function(){
+  var gruppi={},ordine=[],h='';
+  schermate.forEach(function(s){var g=s.getAttribute('data-gruppo');if(!gruppi[g]){gruppi[g]=[];ordine.push(g)}gruppi[g].push(s)});
+  ordine.forEach(function(g){
+    h+='<div class="menu-gruppo">'+g+'</div>';
+    gruppi[g].forEach(function(s){h+='<button class="menu-voce" data-id="'+s.id.slice(2)+'" data-vai="'+s.id.slice(2)+'">'+s.getAttribute('data-titolo')+(s.hasAttribute('data-anteprima')?'<small>anteprima</small>':'')+'</button>'});
+  });
+  return h;
+})();
+$('#menu-lato').innerHTML=htmlMenu;
+$('#apri-menu').addEventListener('click',function(){
+  apriFoglio('<h2>Schermate</h2>'+htmlMenu+'<div class="tema" role="group" aria-label="Tema"><button class="pill" data-tema="auto">Auto</button><button class="pill" data-tema="light">Chiaro</button><button class="pill" data-tema="dark">Scuro</button></div><p class="nota-esempio">Nomi, zone e dati sono d\'esempio. Le schermate marcate "anteprima" non sono ancora realizzate.</p>');
+});
+var temaCorr='auto';
+function applicaTema(t){temaCorr=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);segnaTema()}
+function segnaTema(){$$('[data-tema]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-tema')===temaCorr)})}
+
+/* ---- Overlay: fogli, dialoghi, toast (niente alert/confirm) ---- */
+function apriFoglio(h){$('#foglio').innerHTML=h;$('#vel-foglio').classList.add('on');segnaTema();$('#foglio').scrollTop=0}
+function chiudiFoglio(){$('#vel-foglio').classList.remove('on')}
+function dialogo(titolo,testo,azioni){
+  $('#dlg').innerHTML='<h3>'+titolo+'</h3><p>'+testo+'</p><div class="azioni">'+azioni.map(function(a,i){return '<button class="btn '+(a.t||'testo')+' piccolo" data-a="'+i+'">'+a.l+'</button>'}).join('')+'</div>';
+  $('#vel-dlg').classList.add('on');
+  $$('#dlg [data-a]').forEach(function(b){b.addEventListener('click',function(){$('#vel-dlg').classList.remove('on');var f=azioni[+b.getAttribute('data-a')].f;if(f)f()})});
+  $('#dlg [data-a]').focus();
+}
+function chiudiTutto(){chiudiFoglio();$('#vel-dlg').classList.remove('on')}
+$('#vel-foglio').addEventListener('click',function(e){if(e.target===this)chiudiFoglio()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')chiudiTutto()});
+var tt;function toast(m){var t=$('#toast');t.innerHTML=ICON('info')+'<span></span>';t.lastChild.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},3000)}
+function legale(k){
+  var T=k==='informativa'?'Informativa privacy':"Termini d'uso";
+  var X=k==='informativa'?"POPI raccoglie solo i dati necessari al servizio: la tua email, i consensi che dai e le informazioni del profilo che scegli di inserire.<br><br>Zona: usiamo la posizione del telefono una sola volta, su tua richiesta, per ricavare città e quartiere. Salviamo solo una zona di circa 5 km, mai la posizione esatta; gli altri vedono città, quartiere e una distanza approssimata.<br><br>Puoi chiedere in qualsiasi momento la cancellazione del tuo account e dei tuoi dati.":"Per usare POPI devi avere almeno 18 anni.<br><br>Ti chiediamo rispetto verso gli altri papà: contenuti offensivi o ingannevoli possono essere segnalati e rimossi, e gli account che non rispettano le regole possono essere sospesi.<br><br>Gli incontri dal vivo sono sotto la tua responsabilità: scegli sempre luoghi pubblici e usa il buon senso.";
+  apriFoglio('<h2>'+T+'</h2><p class="aiuto" style="color:var(--errore)">TESTO PROVVISORIO: da sostituire con il testo legale definitivo.</p><p style="margin:12px 0 20px">'+X+'</p><button class="btn" id="chiudi-f">Chiudi</button>');
+  $('#chiudi-f').onclick=chiudiFoglio;
+}
+
+/* ---- Moduli di accesso ---- */
+function errCampo(box,msg){box.classList.toggle('err',!!msg);var e=$('.errore',box);e.classList.toggle('on',!!msg);if(msg)$('em',e).textContent=msg}
+var reEmail=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+$('#f-reg').addEventListener('submit',function(e){
+  e.preventDefault();var ok=true;
+  var em=$('#c-reg-email input').value.trim(),pw=$('#c-reg-pw input').value,p2=$('#c-reg-pw2 input').value;
+  var me=!em?'Inserisci la tua email.':(!reEmail.test(em)?'Indirizzo email non valido.':'');errCampo($('#c-reg-email'),me);if(me)ok=false;
+  var mp=!pw?'Inserisci la password.':((pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw))?'La password deve avere almeno 8 caratteri, con almeno una lettera e un numero.':'');errCampo($('#c-reg-pw'),mp);if(mp)ok=false;
+  var m2=(!mp&&p2!==pw)?'Le due password non coincidono.':'';errCampo($('#c-reg-pw2'),m2);if(m2)ok=false;
+  var mc='';if(!$('#k-18').checked)mc='Per usare POPI devi essere maggiorenne.';else if(!$('#k-cons').checked)mc='Per continuare devi accettare informativa e termini.';
+  var ec=$('#e-reg-ck');ec.classList.toggle('on',!!mc);if(mc){$('em',ec).textContent=mc;ok=false}
+  if(ok)vai('verifica');
+});
+$('#f-acc').addEventListener('submit',function(e){e.preventDefault();var i=$$('#f-acc input'),bad=!reEmail.test(i[0].value.trim())||!i[1].value;$('#a-err').style.display=bad?'flex':'none';if(!bad)vai('onb-1')});
+$('#f-rec').addEventListener('submit',function(e){e.preventDefault();var v=$('#c-rec input').value.trim();var m=!v?'Inserisci la tua email.':(!reEmail.test(v)?'Indirizzo email non valido.':'');errCampo($('#c-rec'),m);$('#r-ok').style.display=m?'none':'flex'});
+var conto,secondi=0,tentativi=0;
+function avviaConto(){clearInterval(conto);secondi=30;tentativi=0;$('#v-err').style.display='none';agg();conto=setInterval(function(){if(secondi>0){secondi--;agg()}else clearInterval(conto)},1000)}
+function agg(){var b=$('#v-reinvia');b.disabled=secondi>0;b.textContent=secondi>0?'Puoi inviarla di nuovo tra '+secondi+' s':"Invia di nuovo l'email"}
+$('#v-reinvia').addEventListener('click',function(){toast('Email inviata di nuovo.');avviaConto()});
+$('#v-ok').addEventListener('click',function(){tentativi++;if(tentativi<2){$('#v-err').style.display='flex'}else{vai('onb-1')}});
+$('#v-esci').addEventListener('click',function(){dialogo("Vuoi usare un'altra email?",'Uscirai da questo account e tornerai alla schermata iniziale.',[{l:'Annulla'},{l:'Esci',t:'',f:function(){vai('benvenuto')}}])});
+
+/* ---- Onboarding e profilo ---- */
+var miei=MIEI.slice(),figliFasce=['3-5','6-10'],nFigli=2;
+$('#in-nome').addEventListener('input',function(){$('#cn').textContent=this.value.length+'/30'});
+$('#onb1-avanti').addEventListener('click',function(){var v=$('#in-nome').value.trim();errCampo($('#c-nome'),v.length<2?'Il nome deve avere almeno 2 caratteri.':'');if(v.length>=2)vai('onb-2')});
+$('#usa-pos').addEventListener('click',function(){var b=this;b.lastChild.textContent='Sto cercando la tua zona…';b.disabled=true;setTimeout(function(){b.disabled=false;b.lastChild.textContent='Usa la mia posizione';$('#zona-0').style.display='none';$('#zona-1').style.display='block'},900)});
+function chipsMulti(box,mappa,sel,max,cb){
+  box.innerHTML=Object.keys(mappa).map(function(k){return '<button class="chip" data-k="'+k+'" aria-pressed="'+(sel.indexOf(k)>=0)+'">'+mappa[k]+'</button>'}).join('');
+  $$('.chip',box).forEach(function(c){c.addEventListener('click',function(){var k=c.getAttribute('data-k'),i=sel.indexOf(k);if(i>=0)sel.splice(i,1);else{if(max&&sel.length>=max){cb&&cb(true);return}sel.push(k)}c.setAttribute('aria-pressed',i<0);cb&&cb(false)})});
+}
+function contInt(over){$('#int-cont').textContent=miei.length+' di 10';var e=$('#int-err');var m=over?'Puoi scegliere al massimo 10 interessi.':(miei.length===0?'Scegli almeno un interesse.':'');e.classList.toggle('on',!!m);if(m)$('em',e).textContent=m}
+chipsMulti($('#onb-interessi'),INT,miei,10,contInt);contInt();
+$('#onb3-avanti').addEventListener('click',function(){if(!miei.length){contInt(false);return}vai('onb-4')});
+chipsMulti($('#onb-fasce'),FASCE,figliFasce,0);
+$('#fg-meno').onclick=function(){nFigli=Math.max(0,nFigli-1);$('#fg-n').textContent=nFigli};
+$('#fg-piu').onclick=function(){nFigli=Math.min(10,nFigli+1);$('#fg-n').textContent=nFigli};
+$('#fg-no').addEventListener('change',function(){var c=this.checked;$('#figli-corpo').classList.toggle('sfumato',c);$$('#figli-corpo button').forEach(function(b){b.disabled=c})});
+$('#in-pres').addEventListener('input',aggiornaAnteprima);
+function aggiornaAnteprima(){$('#cp').textContent=$('#in-pres').value.length+'/300';
+  $('#anteprima-card').innerHTML=avatar(0,56,0)+'<div class="corpo"><div class="nome"><b>'+($('#in-nome').value.trim()||'Marco')+'</b>'+chipLivello('nuovo')+'</div><div class="zona-t">Milano · Brera</div><div class="chips">'+miei.slice(0,3).map(function(k){return '<span class="chip fisso">'+INT[k]+'</span>'}).join('')+(miei.length>3?'<span class="chip fisso">+'+(miei.length-3)+'</span>':'')+'</div></div>'}
+$('#p-int').innerHTML=MIEI.map(function(k){return '<span class="chip fisso" style="min-height:32px;font-size:13px">'+INT[k]+'</span>'}).join('');
+$$('[data-av]').forEach(function(n){n.innerHTML=avatar(0,+n.getAttribute('data-d'),0)});
+$$('[data-logo]').forEach(function(n){n.innerHTML=logo(+n.getAttribute('data-logo'))});
+$('#menu-profilo').addEventListener('click',function(){apriFoglio('<h3 style="margin-bottom:8px">Menu</h3><button class="menu-voce" id="m-esci" style="min-height:48px">'+ICON('back')+'Esci</button>');$('#m-esci').onclick=function(){chiudiFoglio();dialogo('Vuoi uscire da POPI?','Potrai rientrare quando vuoi con la tua email.',[{l:'Annulla'},{l:'Esci',t:'',f:function(){vai('benvenuto')}}])}});
+var sporco=false;
+chipsMulti($('#m-int'),INT,miei.slice(),10,function(){sporco=true});
+$$('#f-mod [data-sporco]').forEach(function(i){i.addEventListener('input',function(){sporco=true})});
+$('#sw-vis').addEventListener('click',function(){visibile=!visibile;this.setAttribute('aria-checked',visibile);sporco=true});
+$('#mod-indietro').addEventListener('click',function(){if(!sporco){vai('profilo');return}dialogo('Vuoi uscire senza salvare?','Le modifiche fatte andranno perse.',[{l:'Resta'},{l:'Esci',t:'',f:function(){sporco=false;vai('profilo')}}])});
+$('#mod-salva').addEventListener('click',function(){sporco=false;vai('profilo');toast('Profilo aggiornato.')});
+
+/* ---- Home: Papà vicini (anteprima) ---- */
+function applicaFiltri(st){
+  return PAPA.filter(function(p){
+    if(MAXKM[p.f]>st.km)return false;
+    if(st.fasce.length&&!p.fasce.some(function(f){return st.fasce.indexOf(f)>=0}))return false;
+    if(st.int.length&&!p.int.some(function(k){return st.int.indexOf(k)>=0}))return false;
+    return true;
+  });
+}
+function comuni(p){return p.int.filter(function(k){return MIEI.indexOf(k)>=0})}
+function testoComuni(n){return n+(n===1?' interesse in comune':' interessi in comune')}
+function cardPapa(p){
+  var co=comuni(p),ord=co.concat(p.int.filter(function(k){return co.indexOf(k)<0})),vis=ord.slice(0,3),altri=ord.length-3;
+  var et=p.fasce.map(function(f){return FASCE_BREVI[f]});
+  var lett=p.nome+', '+(p.liv==='attivo'?'Attivo':'Nuovo')+', '+p.zona.replace(' · ',' ')+', '+FASCIA_SEZ[p.f].toLowerCase()+(co.length?', '+testoComuni(co.length):'');
+  return '<button class="scheda papa" data-papa="'+p.id+'" aria-label="'+lett+'">'+avatar(p.c,56,p.v)+
+   '<span class="corpo"><span class="nome"><b>'+p.nome+'</b>'+chipLivello(p.liv)+'</span><span class="zona-t" style="display:block">'+p.zona+(et.length?' · figli '+et.join(', '):'')+'</span><span class="chips">'+
+   vis.map(function(k){return '<span class="chip fisso'+(co.indexOf(k)>=0?' comune':'')+'">'+INT[k]+'</span>'}).join('')+(altri>0?'<span class="chip fisso">+'+altri+'</span>':'')+'</span>'+
+   (co.length?'<span class="cc" style="display:block">'+testoComuni(co.length)+'</span>':'')+'</span></button>';
+}
+function disegnaHome(id){
+  var box=$('#s-'+id+' .homebox'),st=statoHome,demoVuoto=(id==='home-vuoto');
+  var attivi=demoVuoto?0:st.fasce.length+st.int.length,km=demoVuoto?10:st.km;
+  var h='<div style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1;min-width:0"><span class="badge-anteprima">Anteprima</span><h1>Papà vicino a te</h1>'+
+    '<button class="zona" data-vai="modifica">'+ICON('pin','width:18px;height:18px')+'<span>Da <b>Milano · Brera</b></span></button></div>'+
+    '<button class="icona-btn" data-vai="profilo" aria-label="Il mio profilo" style="width:52px;height:52px">'+avatar(0,40,0)+'</button></div>';
+  if(!visibile)h+='<div class="riquadro err" style="margin-top:12px">'+ICON('lock')+'<span>Il tuo profilo è nascosto: gli altri papà non ti vedono. <button class="link" data-vai="modifica">Modifica profilo</button></span></div>';
+  h+='<div class="seg" role="radiogroup" aria-label="Raggio di ricerca" style="margin-top:14px">'+[5,10,25].map(function(k){return '<button role="radio" aria-checked="'+(km===k)+'" data-km="'+k+'">'+k+' km</button>'}).join('')+'</div>';
+  h+='<div class="riga-fissa">'+ICON('shield')+'<span>Le distanze sono approssimate: nessuno vede dove abiti. <button class="link" id="h-come">Come calcoliamo le distanze</button></span></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="chip" id="h-filtri" style="border-color:var(--primario);color:var(--primario)">'+ICON('filter','width:18px;height:18px')+'Filtri'+(attivi?' · '+attivi:'')+'</button>';
+  if(!demoVuoto){
+    st.fasce.forEach(function(f){h+='<button class="chip rimovibile" data-rf="'+f+'" aria-label="Togli filtro figli '+FASCIA_ETICHETTA(f)+'">Figli '+FASCE_BREVI[f]+ICON('close','width:16px;height:16px')+'</button>'});
+    st.int.forEach(function(k){h+='<button class="chip rimovibile" data-ri="'+k+'" aria-label="Togli filtro '+INT[k]+'">'+INT[k]+ICON('close','width:16px;height:16px')+'</button>'});
+  }
+  h+='</div><div>';
+  if(st.caricando&&!demoVuoto){h+=[1,2,3].map(function(){return '<div class="scheda" style="display:flex;gap:12px;margin-top:12px"><div class="sk" style="width:56px;height:56px;border-radius:50%;flex:none"></div><div style="flex:1"><div class="sk" style="height:18px;width:50%"></div><div class="sk" style="height:12px;width:70%;margin-top:10px"></div><div class="sk" style="height:24px;width:90%;margin-top:12px"></div></div></div>'}).join('')}
+  else{
+    var lista=demoVuoto?[]:applicaFiltri(st);
+    if(!lista.length){
+      if(!attivi)h+='<div class="vuoto-s"><svg class="i" style="width:56px;height:56px;color:var(--primario);stroke-width:1.5"><use href="#i-users"/></svg><h2>Ancora nessun papà entro '+km+' km.</h2>'+(km<25?'<button class="btn piccolo" id="h-25">Cerca entro 25 km</button>':'<p>POPI è appena nato: invita un papà che conosci!</p>')+'</div>';
+      else h+='<div class="vuoto-s"><svg class="i" style="width:56px;height:56px;color:var(--primario);stroke-width:1.5"><use href="#i-filter"/></svg><h2>Nessun papà corrisponde ai filtri.</h2><button class="btn piccolo" id="h-azzera">Azzera filtri</button>'+(km<25?'<button class="btn vuoto piccolo" id="h-25">Cerca entro 25 km</button>':'')+'</div>';
+    }else{
+      ['entro5','da5a10','da10a25'].forEach(function(f){var g=lista.filter(function(p){return p.f===f});if(g.length)h+='<div class="sezione">'+FASCIA_SEZ[f]+'</div>'+g.map(cardPapa).join('')});
+      h+='<p class="fine">Hai visto tutti i papà entro '+km+' km.</p>';
+    }
+  }
+  h+='</div>';
+  box.innerHTML=h;
+  $$('[data-km]',box).forEach(function(b){b.onclick=function(){
+    var nuovo=+b.getAttribute('data-km');
+    if(demoVuoto){st.km=nuovo;vai('home');return}
+    st.km=nuovo;st.caricando=true;disegnaHome(id);
+    setTimeout(function(){st.caricando=false;if(corrente===id)disegnaHome(id)},550)}});
+  $$('[data-papa]',box).forEach(function(b){b.onclick=function(){papaSel=b.getAttribute('data-papa');vai('papa')}});
+  $$('[data-rf]',box).forEach(function(b){b.onclick=function(){st.fasce.splice(st.fasce.indexOf(b.getAttribute('data-rf')),1);disegnaHome(id)}});
+  $$('[data-ri]',box).forEach(function(b){b.onclick=function(){st.int.splice(st.int.indexOf(b.getAttribute('data-ri')),1);disegnaHome(id)}});
+  var x=$('#h-25',box);if(x)x.onclick=function(){st.km=25;vai('home')};
+  x=$('#h-azzera',box);if(x)x.onclick=function(){st.fasce=[];st.int=[];disegnaHome(id)};
+  $('#h-come',box).onclick=function(){apriFoglio('<h2>Come calcoliamo le distanze</h2><p style="margin:12px 0">Dividiamo la mappa in zone di circa 5 km e misuriamo la distanza tra i centri delle zone, non tra le persone. Per questo vedi solo fasce come "meno di 5 km".</p><p style="margin-bottom:20px;color:var(--testo2)">Due papà in zone vicine possono abitare più o meno lontano di quanto dice la fascia: è il prezzo della privacy. Nessuno vede dove abiti.</p><button class="btn" id="chiudi-f">Ho capito</button>');$('#chiudi-f').onclick=chiudiFoglio};
+  $('#h-filtri',box).onclick=function(){if(!demoVuoto)foglioFiltri(id)};
+}
+function FASCIA_ETICHETTA(f){return FASCE[f]}
+function foglioFiltri(id){
+  var tf=statoHome.fasce.slice(),ti=statoHome.int.slice();
+  apriFoglio('<h2>Filtri</h2><h3 style="margin:16px 0 8px;font-size:16px">Età dei figli</h3><div class="chips" id="ff"></div><p class="aiuto">Vedrai solo i papà che hanno indicato le età dei figli.</p><h3 style="margin:18px 0 8px;font-size:16px">Interessi</h3><div class="chips" style="margin-bottom:8px"><button class="chip" id="f-miei" style="border-color:var(--primario);color:var(--primario)">I miei interessi</button></div><div class="chips" id="fi"></div><div style="display:flex;gap:10px;margin-top:20px"><button class="btn vuoto" id="f-az">Azzera</button><button class="btn" id="f-ap">Applica</button></div>');
+  chipsMulti($('#ff'),FASCE,tf,0);chipsMulti($('#fi'),INT,ti,0);
+  $('#f-miei').onclick=function(){ti.length=0;MIEI.forEach(function(k){ti.push(k)});chipsMulti($('#fi'),INT,ti,0)};
+  $('#f-az').onclick=function(){tf.length=0;ti.length=0;chipsMulti($('#ff'),FASCE,tf,0);chipsMulti($('#fi'),INT,ti,0)};
+  $('#f-ap').onclick=function(){statoHome.fasce=tf;statoHome.int=ti;chiudiFoglio();disegnaHome(id)};
+}
+function disegnaPapa(){
+  var p=PAPA.filter(function(x){return x.id===papaSel})[0],co=comuni(p);
+  var figli=[];if(p.n!=null)figli.push(p.n===0?'Nessun figlio':p.n===1?'1 figlio':p.n+' figli');if(p.fasce.length)figli.push(p.fasce.map(function(f){return FASCE[f]}).join(', '));
+  var h='<div class="dett-top">'+avatar(p.c,112,p.v)+'<h1>'+p.nome+'</h1><button class="livello '+p.liv+'" id="p-liv" aria-label="'+(p.liv==='attivo'?'Attivo':'Nuovo')+': come funziona l\'affidabilità" style="cursor:pointer;min-height:32px;padding:2px 12px">'+(p.liv==='attivo'?ICON('check')+'Attivo':'Nuovo')+'</button>'+
+   '<p style="color:var(--testo2)">'+p.zona+'</p><p style="display:flex;gap:6px;align-items:center;font-weight:600;color:var(--primario)">'+ICON('pin','width:18px;height:18px')+FASCIA_SCHEDA[p.f]+'</p></div>';
+  if(p.pres)h+='<div class="sep"></div><h3>Chi sono</h3><p style="margin-top:6px">'+p.pres+'</p>';
+  h+='<div class="sep"></div><h3 style="margin-bottom:10px">Interessi</h3><div class="chips">'+p.int.map(function(k){var c=co.indexOf(k)>=0;return '<span class="chip fisso'+(c?' comune':'')+'" style="min-height:34px;font-size:14px">'+(c?ICON('check','width:14px;height:14px'):'')+INT[k]+'</span>'}).join('')+'</div>';
+  if(co.length)h+='<p class="aiuto">'+testoComuni(co.length)+' con te.</p>';
+  if(figli.length)h+='<div class="sep"></div><h3 style="margin-bottom:6px">Figli</h3><p>'+figli.join(' · ')+'</p>';
+  $('#papa-box').innerHTML=h;
+  $('#p-liv').onclick=function(){apriFoglio('<h2>Come funziona l\'affidabilità</h2><p style="margin:12px 0"><b>Nuovo</b>: il profilo è appena nato. <b>Attivo</b>: il profilo è completo da almeno 14 giorni, con almeno 2 tra foto, presentazione e figli.</p><p style="margin-bottom:16px;color:var(--testo2)">Non è una verifica d\'identità né un giudizio sulla persona. In futuro conteranno anche le uscite agli eventi.</p><button class="btn" id="chiudi-f">Ho capito</button>');$('#chiudi-f').onclick=chiudiFoglio};
+}
+
+/* ---- Avvio ---- */
+segnaTema();
+mostra(location.hash.slice(1)||'benvenuto');
+if(!location.hash)history.replaceState(null,'','#benvenuto');
+})();
+</script>
