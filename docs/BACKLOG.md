@@ -60,6 +60,9 @@ le milestone sono descritte in [ROADMAP.md](ROADMAP.md).
 | P0.15-R1 | Provare su dispositivo/emulatore Android: avvio, SDK Flutter ↔ emulatore Auth, Avvio con errore e dialogo di uscita a 360 dp, lettore di schermo | tester (+ Bruno per il dispositivo) | Alta | Da fare (criterio M0 1) | P0.15 |
 | P0.16a-R1 | `model: sonnet` predefinito nei file `.claude/agents/*.md`: deciso da Bruno, vedi PIANO-SVILUPPO §8 | Bruno | Bassa | Fatto | — |
 | P1.4-R1 | Funzione pura del livello di affidabilità (Nuovo/Attivo) da usare nella scheda "Come crescere", così la scheda non duplica le soglie di `affidabilita.md` (richiesta del designer, M2) | sviluppatore | Media | Da fare (incluso in P2.1: `livelloAffidabilita`, papa-vicini.md §7) | AFF.2 |
+| P2.4-R1 | Riattivare il test CV26 in `test/schermate/vicini_test.dart` (caso "CV26 (bug)", oggi con `skip`) secondo la specifica corretta: il chip dell'elenco non è toccabile, il tocco sulla card apre `/papa/:uid`, il chip nella scheda apre `/affidabilita`. Poi segnare BUG-005 "Chiuso (specifica corretta)" in `docs/BUG.md` (file del tester); decisione in DECISIONI e papa-vicini.md §7 | tester | Bassa | Da fare | P2.5 |
+| P2.4-R2 | Verifica di CV31 sul progetto reale `popi-dev`: la query dell'elenco non richiede indici mancanti (`firestore.indexes.json` se serve); esito in `docs/BUG.md` | tester | Media | Da fare (bloccata da P0.4 e P0.14, Rinviati) | P0.4, P0.14 |
+| P2.5-R1 | Prova su dispositivo di M2 a 360 dp e con lettore di schermo: elenco e scorrimento, caricamento progressivo, stato offline con cache, scheda, chip e `/affidabilita`, posizione di scorrimento (CV24) | tester (+ Bruno per il dispositivo) | Alta | Da fare | P2.5 |
 | P1.3-R1 | Rimuovere `tool/prova_regole_profilo.py`: ora ridondante perché i casi RP/RS sono in `test/regole/regole_profilo.dart`; aggiornare i riferimenti nell'intestazione di quel file e in `docs/MANUALE.md` (capitolo P1.2) | sviluppatore | Bassa | Da fare | P1.3 |
 
 ## Milestone successive
@@ -71,12 +74,12 @@ codificati qui alla chiusura della milestone precedente.
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
 |---|---|---|---|---|---|
-| P2.1 | Papà vicini: backend (celle per raggio, fasce, `livelloAffidabilita`, repository paginato, provider elenco e scheda, `raggioKm`, `limit <= 50` nelle regole, dati di prova, versione informativa, manuale). Modello: opus | sviluppatore | Alta | Fatto (integrazione/M2) | P1.6 (M1 unita), P1.7 |
-| P2.2 | Papà vicini: test delle regole RV1–RV15 (e RP23 aggiornato), delle funzioni pure e del repository sull'emulatore | tester | Alta | In corso | P2.1 |
-| P2.3 | Papà vicini: schermate (Home elenco, raggio, filtri, sezioni per fascia, scheda `/papa/:uid`, chip e pagina affidabilità, stati, testi e informativa) | designer | Alta | In corso | P2.1 (‖ P2.2) |
-| P2.4 | Verifica completa CV1–CV32 e regressione di M1 | tester | Alta | Da fare | P2.2, P2.3 |
-| P2.5 | Chiusura di M2 | project-manager | Alta | Da fare | P2.4, correzioni Alte |
-| P2.6 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3), con esclusione dei bloccati dall'elenco (papa-vicini.md §6.4). Era P2.1 | project-manager | Media | Da fare | P1.7 |
+| P2.1 | Papà vicini: backend (celle per raggio, fasce, `livelloAffidabilita`, repository paginato, provider elenco e scheda, `raggioKm`, `limit <= 50` nelle regole, dati di prova, versione informativa, manuale). Modello: opus | sviluppatore | Alta | Fatto (integrazione/M2, in attesa di merge) | P1.6 (M1 unita), P1.7 |
+| P2.2 | Papà vicini: test delle regole RV1–RV15 (e RP23 aggiornato), delle funzioni pure e del repository sull'emulatore | tester | Alta | Fatto (integrazione/M2, in attesa di merge) | P2.1 |
+| P2.3 | Papà vicini: schermate (Home elenco, raggio, filtri, sezioni per fascia, scheda `/papa/:uid`, chip e pagina affidabilità, stati, testi e informativa) | designer | Alta | Fatto (integrazione/M2, in attesa di merge) | P2.1 (‖ P2.2) |
+| P2.4 | Verifica completa CV1–CV32 e regressione di M1 | tester | Alta | Fatto (integrazione/M2, in attesa di merge; 31 CV su 32 superati, CV31 non verificabile qui; BUG-004 e BUG-006 Verificati; BUG-005 corretto nella specifica, chiusura in BUG.md con P2.4-R1) | P2.2, P2.3 |
+| P2.5 | Chiusura di M2 | project-manager | Alta | Fatto (integrazione/M2, in attesa di merge; esito in consegne/M2-papa-vicini.md) | P2.4, correzioni Alte |
+| P2.6 | Specifiche `contatti.md` e `sicurezza.md` (preparazione M3), con esclusione dei bloccati dall'elenco (papa-vicini.md §6.4). Era P2.1. Modello: opus (sicurezza e privacy) | project-manager | Media | Da fare | P1.7 |
 
 ### Affidabilità (trasversale)
 
