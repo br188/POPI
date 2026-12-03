@@ -51,6 +51,14 @@ class DocumentoUtente {
   static const String campoRichiesteGiorno = 'richiesteGiorno';
   static const String campoRichiesteNelGiorno = 'richiesteNelGiorno';
 
+  /// Campo privato aggiunto con la correzione di BUG-008: l'id della coppia
+  /// (`contatti/{idCoppia}`) dell'ultima richiesta contata. Si scrive
+  /// insieme al +1 del contatore e le regole controllano che sia l'id della
+  /// richiesta creata nella stessa scrittura: così un +1 vale una sola
+  /// richiesta. Non serve all'interfaccia, per questo non è un campo della
+  /// classe.
+  static const String campoUltimaRichiesta = 'ultimaRichiesta';
+
   /// Elenco completo dei campi ammessi in M0 (nessun altro è consentito).
   static const List<String> campi = [
     campoMaggiorenne,

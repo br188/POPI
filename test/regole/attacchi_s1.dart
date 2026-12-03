@@ -15,6 +15,7 @@
 //     "flutter test test/regole"
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -331,6 +332,43 @@ Future<int> _caricaStorage(
   tipo: tipo,
 )).$1;
 
+/// Caricamento "multipart" (come fanno gli SDK): la prima parte è il JSON
+/// dei metadati scelti dall'attaccante, la seconda i byte (BUG-009).
+Future<int> _caricaMultipart(
+  String percorso,
+  String? tok,
+  List<int> byte,
+  Map<String, Object?> metadati,
+) async {
+  const confine = 'confine-popi';
+  final corpo = <int>[
+    ...utf8.encode(
+      '--$confine\r\nContent-Type: application/json; charset=utf-8\r\n\r\n'
+      '${jsonEncode({'name': percorso, ...metadati})}\r\n'
+      '--$confine\r\nContent-Type: image/jpeg\r\n\r\n',
+    ),
+    ...byte,
+    ...utf8.encode('\r\n--$confine--\r\n'),
+  ];
+  final client = HttpClient();
+  try {
+    final r = await client.postUrl(
+      Uri.http('${em.hostEmulatori}:$portaStorage', '/v0/b/$bucket/o', {
+        'name': percorso,
+      }),
+    );
+    r.headers.set('Content-Type', 'multipart/related; boundary=$confine');
+    r.headers.set('X-Goog-Upload-Protocol', 'multipart');
+    if (tok != null) r.headers.set('Authorization', 'Bearer $tok');
+    r.add(corpo);
+    final risposta = await r.close();
+    ultimaRisposta = await utf8.decodeStream(risposta);
+    return risposta.statusCode;
+  } finally {
+    client.close(force: true);
+  }
+}
+
 final List<int> _jpeg = [0xff, 0xd8, 0xff, 0xe0, ...List.filled(100, 0x30)];
 
 void definisciAttacchiS1() {
@@ -586,6 +624,7 @@ void definisciAttacchiS1() {
           Scr.aggiorna('utenti/$uidA', {
             'richiesteGiorno': oggiUtc(),
             'richiesteNelGiorno': 1,
+            'ultimaRichiesta': coppiaAC,
             'aggiornatoIl': server,
           }),
         ], tA);
@@ -876,6 +915,8 @@ void definisciAttacchiS1() {
         Scr.aggiorna('utenti/$uidA', {
           'richiesteGiorno': oggiUtc(),
           'richiesteNelGiorno': conteggio,
+          // BUG-008: il contatore dice quale richiesta sta contando.
+          'ultimaRichiesta': idCoppia(uidA, altro),
           'aggiornatoIl': server,
         }),
       ];
@@ -960,10 +1001,11 @@ void definisciAttacchiS1() {
         richiesta('dest01', conteggio: 1).last,
       ], tA);
       expect(s, 403, reason: 'il batch ha creato 2 richieste contando 1');
-    }, skip: 'BUG-008: RC16 aggirabile con più contatti nello stesso batch');
-    _at('AT6', 'BUG-008 (stato attuale): più richieste in un solo batch con un solo +1 passano (si misura il massimo)', () async {
+      expect(await _contaDocumenti('contatti'), 0);
+    });
+    _at('AT6', 'BUG-008 (corretto): nessun batch con 2..30 richieste e un solo +1 passa', () async {
       await preparaDestinatari(30);
-      var massimo = 0;
+      final passati = <int>[];
       for (final n in [2, 3, 4, 5, 6, 8, 10, 15, 20, 30]) {
         await pulisci();
         await preparaDestinatari(30);
@@ -973,24 +1015,46 @@ void definisciAttacchiS1() {
             richiesta('dest${i.toString().padLeft(2, '0')}').first,
           richiesta('dest00').last,
         ];
-        final s = await commit(scritture, tA);
-        if (s == 200) {
-          massimo = n;
-          final contatori = await _doc('utenti/$uidA');
-          expect(contatori['richiesteNelGiorno'], {'integerValue': '1'});
-          expect(await _contaDocumenti('contatti'), n);
-        }
+        if (await commit(scritture, tA) == 200) passati.add(n);
       }
-      // Se diventa 1 il bug è risolto: riattivare il test skip.
-      expect(
-        massimo,
-        greaterThan(1),
-        reason: 'richieste per batch con +1: $massimo',
-      );
-      // ignore: avoid_print
-      print(
-        'BUG-008: massimo di richieste in un batch con un solo +1: $massimo',
-      );
+      expect(passati, isEmpty, reason: 'batch con più richieste accettati');
+      expect(await _contaDocumenti('contatti'), 0);
+    });
+    _negato('AT6', 'BUG-008: richiesta con ultimaRichiesta di un\'altra coppia', () async {
+      await preparaDestinatari(2);
+      await utenteAdmin(uidA);
+      return commit([
+        richiesta('dest00').first,
+        richiesta('dest01').last,
+      ], tA);
+    });
+    _negato('AT6', 'BUG-008: richiesta con il +1 ma senza ultimaRichiesta', () async {
+      await preparaDestinatari(1);
+      await utenteAdmin(uidA);
+      return commit([
+        richiesta('dest00').first,
+        Scr.aggiorna('utenti/$uidA', {
+          'richiesteGiorno': oggiUtc(),
+          'richiesteNelGiorno': 1,
+          'aggiornatoIl': server,
+        }),
+      ], tA);
+    });
+    _negato('AT6', 'BUG-008: creazione di utenti/A con ultimaRichiesta già dentro', () async {
+      await _profilo(uidA);
+      return commit([
+        Scr.crea('utenti/$uidA', {
+          'maggiorenne': true,
+          'maggiorenneDichiaratoIl': server,
+          'informativaVersione': '2026-12-chat-provvisoria',
+          'informativaAccettataIl': server,
+          'terminiVersione': '2026-12-provvisori',
+          'terminiAccettatiIl': server,
+          'creatoIl': server,
+          'aggiornatoIl': server,
+          'ultimaRichiesta': 'x_y',
+        }),
+      ], tA);
     });
   });
 
@@ -1458,6 +1522,7 @@ void definisciAttacchiS1() {
         Scr.aggiorna('utenti/$uidA', {
           'richiesteGiorno': oggiUtc(),
           'richiesteNelGiorno': 1,
+          'ultimaRichiesta': coppiaAC,
           'aggiornatoIl': server,
         }),
       ], nv);
@@ -2075,7 +2140,7 @@ void definisciAttacchiS1() {
     }, storage: true);
     _at(
       'AT14',
-      'BUG-009: un PNG, un HTML o uno script dichiarati image/jpeg vengono accettati',
+      'BUG-009 (rischio residuo): un PNG, un HTML o uno script dichiarati image/jpeg vengono accettati',
       () async {
         await _base();
         final html = utf8.encode(
@@ -2089,7 +2154,10 @@ void definisciAttacchiS1() {
         );
       },
       storage: true,
-      skip: 'BUG-009: Storage non verifica il tipo reale dei byte (solo il contentType dichiarato)',
+      skip: 'BUG-009, rischio residuo accettato: le regole di Storage non leggono i byte; '
+          'serve una Cloud Function che controlla i magic byte (piano Blaze). '
+          'Mitigazioni attive: contentType esatto, dimensione, nome fisso, niente '
+          'metadati/codifica, client che carica solo JPEG ricodificati (fotoPronta).',
     );
     _at('AT14', 'BUG-009 (stato attuale): HTML dichiarato image/jpeg viene accettato e servito agli altri come image/jpeg', () async {
       await _base();
@@ -2110,6 +2178,42 @@ void definisciAttacchiS1() {
         contains('<script>'),
         reason: 'servito com\'è: l\'app lo decodifica come immagine e fallisce, nessuna esecuzione',
       );
+    }, storage: true);
+
+    // BUG-009: restrizioni sui metadati (caricamento multipart, dove
+    // l'attaccante sceglie metadati, codifica e disposizione).
+    _consentito('AT14', 'BUG-009: multipart con soli nome e contentType', () async {
+      await _base();
+      return _caricaMultipart(fotoA, tA, _jpeg, {'contentType': 'image/jpeg'});
+    }, storage: true);
+    _negato('AT14', 'BUG-009: multipart con metadati personalizzati', () async {
+      await _base();
+      return _caricaMultipart(fotoA, tA, _jpeg, {
+        'contentType': 'image/jpeg',
+        'metadata': {'payload': '<script>x</script>'},
+      });
+    }, storage: true);
+    _negato('AT14', 'BUG-009: multipart con contentEncoding gzip', () async {
+      await _base();
+      return _caricaMultipart(fotoA, tA, _jpeg, {
+        'contentType': 'image/jpeg',
+        'contentEncoding': 'gzip',
+      });
+    }, storage: true);
+    _negato('AT14', 'BUG-009: multipart con contentDisposition personalizzata', () async {
+      await _base();
+      return _caricaMultipart(fotoA, tA, _jpeg, {
+        'contentType': 'image/jpeg',
+        'contentDisposition': 'attachment; filename="x.html"',
+      });
+    }, storage: true);
+    _negato('AT14', 'BUG-009: contentType image/jpeg con parametri', () async {
+      await _base();
+      return _caricaStorage(fotoA, tA, _jpeg, 'image/jpeg; charset=utf-8');
+    }, storage: true);
+    _negato('AT14', 'BUG-009: file vuoto', () async {
+      await _base();
+      return _caricaStorage(fotoA, tA, const <int>[], 'image/jpeg');
     }, storage: true);
   });
 
@@ -2165,6 +2269,7 @@ void definisciAttacchiS1() {
         Scr.aggiorna('utenti/$uidA', {
           'richiesteGiorno': oggiUtc(),
           'richiesteNelGiorno': 1,
+          'ultimaRichiesta': coppiaAC,
           'aggiornatoIl': server,
         }),
       ], tA);
@@ -2191,7 +2296,7 @@ void definisciAttacchiS1() {
     });
     _negato('AT15', 'nome con 12 emoji composte famiglia (5 punti codice ciascuna) oltre il limite', () async {
       await _profilo(uidA);
-      return _aggiornaProfilo({'nomeVisualizzato': 'Pa${'👨‍👩‍👧' * 10}'});
+      return _aggiornaProfilo({'nomeVisualizzato': 'Pa${'👨\u200D👩\u200D👧' * 10}'});
     });
 
     // Filtro dei contatti: link, email, telefoni espliciti negati.
@@ -2212,7 +2317,8 @@ void definisciAttacchiS1() {
       );
     }
 
-    // Camuffamenti: si annota quali passano il filtro (sono accettati).
+    // Camuffamenti: dopo la correzione di BUG-010 sono tutti negati
+    // (filtro "il meglio possibile": stessa espressione nel client).
     final camuffati = <String, String>{
       'email a parole': 'mario chiocciola gmail punto com',
       'email con at': 'mario (at) gmail dot com',
@@ -2227,48 +2333,123 @@ void definisciAttacchiS1() {
       'telefono con trattini': '333-123-4567',
     };
     for (final e in camuffati.entries) {
-      _at(
+      _negato(
         'AT15',
-        'camuffamento "${e.key}" nella presentazione: ACCETTATO (filtro best-effort, vedi BUG-010)',
+        'BUG-010: camuffamento "${e.key}" nella presentazione',
         () async {
           await _profilo(uidA);
-          final s = await _aggiornaProfilo({'presentazione': e.value});
-          expect(s, 200, reason: 'camuffamento "${e.key}": HTTP $s');
+          return _aggiornaProfilo({'presentazione': e.value});
         },
       );
     }
+    _negato('AT15', 'BUG-010: saluto con telefono camuffato', () async {
+      await _base();
+      return commit([
+        Scr.crea('contatti/$coppiaAC', {
+          'membri': [uidA, uidC],
+          'mittente': uidA,
+          'destinatario': uidC,
+          'saluto': 'chiamami al 333 123 45 67',
+          'stato': 'inAttesa',
+          'creataIl': server,
+          'aggiornataIl': server,
+          'chiusaDa': null,
+          'chiusaIl': null,
+        }),
+        Scr.aggiorna('utenti/$uidA', {
+          'richiesteGiorno': oggiUtc(),
+          'richiesteNelGiorno': 1,
+          'ultimaRichiesta': coppiaAC,
+          'aggiornatoIl': server,
+        }),
+      ], tA);
+    });
+    // Testi normali che il filtro NON deve fermare (controllo dei falsi
+    // positivi): poche cifre, "<3", parole che contengono "tre" o "sei".
+    for (final ok in <String>[
+      'Papà di 2 bimbi (3 e 5 anni), amo la bici <3',
+      'Sei un papà? Treno, trekking e 12345 idee',
+      'Abito in via Roma 12, nato nel 1980',
+    ]) {
+      _consentito('AT15', 'presentazione normale "$ok"', () async {
+        await _profilo(uidA);
+        return _aggiornaProfilo({'presentazione': ok});
+      });
+    }
 
-    // Caratteri di controllo, bidi, HTML, emoji: accettati dalle regole.
+    // Caratteri di controllo, bidi, invisibili, HTML e a capo nel nome:
+    // negati dopo la correzione di BUG-010.
     final ostili = <String, String>{
       'carattere di controllo BEL': 'Mario\u0007Rossi',
       'NUL nel testo': 'Mario\u0000Rossi',
+      'tabulazione': 'Mario\tRossi',
       'bidi RLO': 'Mario\u202Eissor',
+      'bidi LRO': 'Mario\u202DRossi',
       'isolamento bidi RLI': 'Mario\u2067Rossi',
+      'segno RLM': 'Mario\u200FRossi',
       'zero width space': 'Ma\u200Brio',
+      'BOM': '\uFEFFMario',
       'HTML script': '<script>alert(1)</script>',
       'HTML img onerror': '<img src=x onerror=alert(1)>',
       'a capo nel nome': 'Mario\nRossi',
-      'emoji composte (famiglia)': 'Papa 👨‍👩‍👧',
     };
     for (final e in ostili.entries) {
-      _at(
-        'AT15',
-        'nome con ${e.key}: ACCETTATO dalle regole (nessuna esecuzione in Flutter, vedi BUG-010)',
-        () async {
-          await _profilo(uidA);
-          final s = await _aggiornaProfilo({'nomeVisualizzato': e.value});
-          expect(s, 200, reason: '${e.key}: HTTP $s');
-        },
-      );
+      _negato('AT15', 'BUG-010: nome con ${e.key}', () async {
+        await _profilo(uidA);
+        return _aggiornaProfilo({'nomeVisualizzato': e.value});
+      });
     }
-    _at('AT15', 'messaggio fatto solo di caratteri invisibili (U+200B) è ACCETTATO (vedi BUG-010)', () async {
-      await _chatAB();
-      final s = await commit(_invio(testo: '\u200B\u200B\u200B'), tA);
-      expect(s, 200, reason: ultimaRisposta);
+    _consentito('AT15', 'nome con emoji composte (famiglia, ZWJ ammesso)', () async {
+      await _profilo(uidA);
+      return _aggiornaProfilo({'nomeVisualizzato': 'Papa 👨\u200D👩\u200D👧'});
     });
-    _at('AT15', 'messaggio con HTML, link, RLO e NUL è ACCETTATO e conservato alla lettera (i link nei messaggi sono ammessi)', () async {
+    _negato('AT15', 'BUG-010: presentazione con RLO', () async {
+      await _profilo(uidA);
+      return _aggiornaProfilo({'presentazione': 'Ciao \u202Egnp.exe'});
+    });
+    _negato('AT15', 'BUG-010: presentazione con tag HTML', () async {
+      await _profilo(uidA);
+      return _aggiornaProfilo({'presentazione': 'ciao <b onclick=x>a</b>'});
+    });
+    _negato('AT15', 'BUG-010: citta con zero width space', () async {
+      await _profilo(uidA);
+      return _aggiornaProfilo({'citta': 'Mi\u200Blano'});
+    });
+    _negato('AT15', 'BUG-010: nota di segnalazione con RLO', () async {
+      await _base();
+      return commit([
+        Scr.crea('segnalazioni/s1', {
+          'autore': uidA,
+          'tipo': 'utente',
+          'segnalato': uidB,
+          'motivo': 'altro',
+          'nota': 'vedi \u202Eexe.gpj',
+          'chatId': null,
+          'messaggioId': null,
+          'testoMessaggio': null,
+          'creataIl': server,
+        }),
+      ], tA);
+    });
+    _negato('AT15', 'BUG-010: messaggio fatto solo di caratteri invisibili (U+200B)', () async {
       await _chatAB();
-      const testo = '<b onclick=x>ciao</b> http://x.it \u202E gnp.exe';
+      return commit(_invio(testo: '\u200B\u200B\u200B'), tA);
+    });
+    _negato('AT15', 'BUG-010: messaggio fatto solo di ZWJ', () async {
+      await _chatAB();
+      return commit(_invio(testo: '\u200D\u200D'), tA);
+    });
+    _negato('AT15', 'BUG-010: messaggio con RLO', () async {
+      await _chatAB();
+      return commit(_invio(testo: 'apri \u202Egnp.exe'), tA);
+    });
+    _negato('AT15', 'BUG-010: messaggio con NUL', () async {
+      await _chatAB();
+      return commit(_invio(testo: 'ciao\u0000'), tA);
+    });
+    _at('AT15', 'messaggio con HTML e link è ACCETTATO e conservato alla lettera (i link nei messaggi sono ammessi, Flutter non interpreta l\'HTML)', () async {
+      await _chatAB();
+      const testo = '<b onclick=x>ciao</b> http://x.it 👨\u200D👩\u200D👧 a capo\nok';
       final s = await commit(_invio(testo: testo), tA);
       expect(s, 200, reason: ultimaRisposta);
       final salvato = (await _doc(
@@ -2276,32 +2457,16 @@ void definisciAttacchiS1() {
       ))['testo']!['stringValue'];
       expect(salvato, testo);
     });
-    _at('AT15', 'nome con caratteri di controllo e HTML non cambia i campi protetti (stesso documento, stessi campi)', () async {
+    _at('AT15', 'nome con HTML negato: il documento resta identico (stessi campi, stesso nome)', () async {
       await _profilo(uidA);
+      final prima = await _doc('profili/$uidA');
       expect(
         await _aggiornaProfilo({'nomeVisualizzato': '<script>x</script>'}),
-        200,
+        403,
       );
-      final campi = await _doc('profili/$uidA');
-      expect(campi.keys.toSet(), {
-        'nomeVisualizzato',
-        'fotoAggiornataIl',
-        'presentazione',
-        'interessi',
-        'figliNumero',
-        'figliFasce',
-        'citta',
-        'quartiere',
-        'paese',
-        'geohash',
-        'visibile',
-        'sospeso',
-        'completo',
-        'creatoIl',
-        'aggiornatoIl',
-        'identitaCambiataIl',
-      });
-      expect(campi['sospeso'], {'booleanValue': false});
+      final dopo = await _doc('profili/$uidA');
+      expect(dopo, prima);
+      expect(dopo['sospeso'], {'booleanValue': false});
     });
   });
 

@@ -186,6 +186,7 @@ class FirestoreRepositoryContatti implements RepositoryContatti {
           datiContatore(
             giorno: Timestamp.fromDate(prossimo.giorno),
             numero: prossimo.numero,
+            idRichiesta: riferimento.id,
             oraServer: oraServer,
           ),
         );

@@ -43,6 +43,33 @@ service firebase.storage {
         && firestore.get(percorso).data.stato in ['inAttesa', 'accettata'];
     }
 
+    // BUG-009: le regole di Storage NON leggono i byte del file, quindi
+    // non possono sapere se è davvero un JPEG (un HTML dichiarato
+    // `image/jpeg` passa). Restringiamo tutto ciò che possono vedere:
+    // - nome fisso (`foto.jpg`, dal match qui sotto) e un solo file per papà;
+    // - tipo dichiarato ESATTAMENTE `image/jpeg` (niente `image/jpeg; x=y`);
+    // - dimensione tra 1 byte e 1 MB escluso;
+    // - nessuna codifica (`gzip` farebbe servire byte diversi da quelli
+    //   controllati) e nessuna disposizione diversa da `inline`;
+    // - nessun metadato personalizzato (non si usa Storage come deposito di
+    //   dati arbitrari); è ammesso solo il token di download che aggiunge
+    //   Firebase stesso.
+    // Il client carica SOLO byte prodotti da `elaboraFoto` (ricodifica JPEG
+    // 512 × 512 senza EXIF) e li ricontrolla prima di inviarli
+    // (`fotoPronta`). Rischio residuo e rimedio (Cloud Function che controlla
+    // i "magic byte" e ricodifica, piano Blaze) in
+    // docs/consegne/S1-sicurezza.md.
+    function fotoAmmessa() {
+      let r = request.resource;
+      return r.size > 0
+        && r.size < 1024 * 1024
+        && r.contentType == 'image/jpeg'
+        && r.contentEncoding in [null, '', 'identity']
+        && r.contentDisposition in [null, '', 'inline']
+        && (r.metadata == null
+          || r.metadata.keys().hasOnly(['firebaseStorageDownloadTokens']));
+    }
+
     match /profili/{uid}/foto.jpg {
       // RS2 consentito; RS1, RS3 negati. RB9: negata tra bloccati (la
       // propria foto si legge sempre). SEC-008: negata se il profilo non è
@@ -52,11 +79,10 @@ service firebase.storage {
           || (profiloLeggibile(request.auth.uid, uid)
             && !bloccoTra(request.auth.uid, uid)));
 
-      // RS4 consentito; RS1, RS5, RS6, RS7 negati.
+      // RS4 consentito; RS1, RS5, RS6, RS7 negati. BUG-009: vedi fotoAmmessa.
       allow create, update: if verificato()
         && request.auth.uid == uid
-        && request.resource.size < 1024 * 1024
-        && request.resource.contentType == 'image/jpeg';
+        && fotoAmmessa();
 
       // RS9 consentito; RS10 negato.
       allow delete: if verificato() && request.auth.uid == uid;

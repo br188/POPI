@@ -11,6 +11,7 @@ import '../models/errore_profilo.dart';
 import '../models/profilo.dart';
 import 'firestore_repository_utenti.dart';
 import 'repository_profili.dart';
+import 'servizio_foto.dart' show fotoPronta;
 import 'traduzione_errori.dart' show timeoutOperazioni;
 
 /// Nome della collezione dei profili pubblici.
@@ -58,6 +59,14 @@ class FirebaseRepositoryProfili implements RepositoryProfili {
 
   @override
   Future<void> caricaFoto(String uid, Uint8List jpeg) {
+    // BUG-009 / SEC-009: si carica solo un JPEG ricodificato senza EXIF
+    // (le regole di Storage non possono controllare i byte).
+    if (!fotoPronta(jpeg)) {
+      developer.log('caricaFoto: byte non validi', name: 'popi.profilo');
+      return Future.error(
+        const EccezioneProfilo(ErroreProfilo.immagineNonValida),
+      );
+    }
     return eseguiProtettoProfilo('caricaFoto', () async {
       await _storage.ref(percorsoFoto(uid)).putData(
             jpeg,

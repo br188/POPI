@@ -1,3 +1,4 @@
+import '../core/validazione/testo_sicuro.dart';
 import 'costanti_contatti.dart';
 
 /// Motivi di segnalazione (sicurezza.md §3.3, §5.2). Il codice è quello
@@ -157,16 +158,25 @@ enum ErroreNotaSegnalazione {
   troppoLunga,
 }
 
-/// Valida la nota (già ripulita con `trim`) per il [motivo] scelto.
-/// `null` = valida. Stessa logica delle regole (RG2).
+/// Ripulisce la nota prima dell'invio: toglie i caratteri di controllo, di
+/// direzione e invisibili (l'a capo resta, BUG-010) e gli spazi iniziali e
+/// finali.
+String pulisciNotaSegnalazione(String nota) =>
+    togliCaratteriVietati(nota).trim();
+
+/// Valida la nota per il [motivo] scelto. `null` = valida. Stessa logica
+/// delle regole (RG2). La nota viene valutata come sarà dopo
+/// [pulisciNotaSegnalazione]: una nota fatta solo di caratteri invisibili
+/// conta come vuota (BUG-010).
 ErroreNotaSegnalazione? validaNotaSegnalazione(
   String nota,
   MotivoSegnalazione motivo,
 ) {
-  if (nota.length > CostantiSicurezza.notaMassima) {
+  final pulita = pulisciNotaSegnalazione(nota);
+  if (pulita.length > CostantiSicurezza.notaMassima) {
     return ErroreNotaSegnalazione.troppoLunga;
   }
-  if (motivo.richiedeNota && nota.trim().isEmpty) {
+  if (motivo.richiedeNota && pulita.isEmpty) {
     return ErroreNotaSegnalazione.vuotaConAltro;
   }
   return null;

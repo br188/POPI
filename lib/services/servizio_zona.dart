@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import '../core/geo/geohash.dart';
+import '../core/validazione/testo_sicuro.dart';
 import '../core/validazione/validatori_profilo.dart';
 import '../models/costanti_profilo.dart';
 import '../models/errore_profilo.dart';
@@ -165,8 +166,10 @@ class ServizioZona {
     );
   }
 
+  // BUG-010: i caratteri di controllo, di direzione e invisibili (che le
+  // regole rifiutano) si tolgono anche dai nomi restituiti dal geocoder.
   static String? _accorcia(String? testo, int massimo) {
-    final t = testo?.trim();
+    final t = testo == null ? null : togliCaratteriVietati(testo).trim();
     if (t == null || t.isEmpty) return null;
     final rune = t.runes;
     return rune.length <= massimo

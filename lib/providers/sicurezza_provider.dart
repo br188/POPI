@@ -207,7 +207,8 @@ class AzioniSicurezzaNotifier extends Notifier<StatoAzioniSicurezza> {
   void reimposta() => state = StatoAzioniSicurezza.iniziale;
 
   String _notaValida(String nota, MotivoSegnalazione motivo) {
-    final pulita = nota.trim();
+    // BUG-010: via anche i caratteri di controllo, di direzione e invisibili.
+    final pulita = pulisciNotaSegnalazione(nota);
     final errore = validaNotaSegnalazione(pulita, motivo);
     if (errore != null) {
       throw ArgumentError.value(errore.name, 'nota', 'nota non valida');

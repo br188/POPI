@@ -13,25 +13,13 @@ import '../../models/costanti_profilo.dart';
 import '../../models/errore_campo_profilo.dart';
 import '../../models/zona.dart';
 import '../geo/geohash.dart';
+import 'testo_sicuro.dart';
 
 /// Almeno una lettera di qualsiasi alfabeto (`\p{L}`: anche à, ñ, ł...).
 final RegExp _unaLettera = RegExp(r'\p{L}', unicode: true);
 
-/// Contenuti vietati in nome e presentazione (§5.1, §7.8): una `@`
-/// (indirizzi email), `http` o `www` (link), 6 o più cifre consecutive
-/// (numeri di telefono). Maiuscole e minuscole indifferenti.
-/// Le regole usano: `(?si).*(@|http|www|[0-9]{6}).*`.
-final RegExp _contenutoVietato = RegExp(
-  r'@|http|www|[0-9]{6}',
-  caseSensitive: false,
-);
-
 /// Spazi di qualsiasi tipo (anche a capo e tabulazioni).
 final RegExp _spazi = RegExp(r'\s+', unicode: true);
-
-/// Caratteri di controllo (invisibili), tranne l'a capo.
-final RegExp _controlloTranneACapo =
-    RegExp(r'[\u0000-\u0009\u000B-\u001F\u007F-\u009F]');
 
 /// Codice paese ISO 3166-1 alfa-2: due lettere maiuscole.
 final RegExp _formatoPaese = RegExp(r'^[A-Z]{2}$');
@@ -39,22 +27,26 @@ final RegExp _formatoPaese = RegExp(r'^[A-Z]{2}$');
 /// Lunghezza in caratteri Unicode.
 int lunghezza(String testo) => testo.runes.length;
 
-/// `true` se [testo] contiene email, link o 6+ cifre consecutive.
+/// `true` se [testo] contiene email, link o numeri di telefono, anche
+/// camuffati (§5.1, §7.8, BUG-010): vedi `contieneContattoOCamuffato` in
+/// `testo_sicuro.dart`. Nelle regole: funzione `contenutoVietato`.
 bool contieneContenutoVietato(String testo) =>
-    _contenutoVietato.hasMatch(testo);
+    contieneContattoOCamuffato(testo);
 
-/// Pulisce il nome: toglie caratteri di controllo e spazi iniziali/finali,
-/// riduce gli spazi multipli (anche a capo) a uno solo.
+/// Pulisce il nome: toglie caratteri di controllo, di direzione e invisibili
+/// (BUG-010) e spazi iniziali/finali, riduce gli spazi multipli (anche a
+/// capo) a uno solo.
 /// Esempio: `"  Gian   Luca  "` → `"Gian Luca"` (CP2).
-String pulisciNome(String nome) => nome
-    .replaceAll(_controlloTranneACapo, '')
+String pulisciNome(String nome) => togliCaratteriVietati(nome
+        .replaceAll('\t', ' ')
+        .replaceAll('\r', ' '))
     .replaceAll(_spazi, ' ')
     .trim();
 
-/// Pulisce la presentazione: toglie i caratteri di controllo (l'a capo resta)
-/// e gli spazi iniziali e finali.
+/// Pulisce la presentazione: toglie i caratteri di controllo, di direzione e
+/// invisibili (l'a capo resta, BUG-010) e gli spazi iniziali e finali.
 String pulisciPresentazione(String testo) =>
-    testo.replaceAll(_controlloTranneACapo, '').trim();
+    togliCaratteriVietati(testo).trim();
 
 /// Valida il nome visualizzato (dopo [pulisciNome]).
 ErroreCampoProfilo? validaNome(String? nome) {
@@ -62,7 +54,10 @@ ErroreCampoProfilo? validaNome(String? nome) {
   final n = lunghezza(pulito);
   if (n < CostantiProfilo.nomeMinimo) return ErroreCampoProfilo.nomeTroppoCorto;
   if (n > CostantiProfilo.nomeMassimo) return ErroreCampoProfilo.nomeTroppoLungo;
-  if (!_unaLettera.hasMatch(pulito) || contieneContenutoVietato(pulito)) {
+  // BUG-010: nel nome niente `<` e `>` (HTML).
+  if (!_unaLettera.hasMatch(pulito) ||
+      contieneContenutoVietato(pulito) ||
+      pulito.contains(RegExp('[<>]'))) {
     return ErroreCampoProfilo.nomeNonAmmesso;
   }
   return null;
@@ -74,7 +69,7 @@ ErroreCampoProfilo? validaPresentazione(String? testo) {
   if (lunghezza(pulito) > CostantiProfilo.presentazioneMassimo) {
     return ErroreCampoProfilo.presentazioneTroppoLunga;
   }
-  if (contieneContenutoVietato(pulito)) {
+  if (contieneContenutoVietato(pulito) || contieneTagHtml(pulito)) {
     return ErroreCampoProfilo.presentazioneNonAmmessa;
   }
   return null;
@@ -121,7 +116,8 @@ bool geohashValido(String geohash) =>
     formatoGeohash(CostantiProfilo.precisioneGeohash).hasMatch(geohash);
 
 /// Valida una zona: presente, con città 1–60 caratteri, quartiere `null` o
-/// 1–60, paese ISO e geohash di 5 caratteri.
+/// 1–60 (senza caratteri vietati, BUG-010), paese ISO e geohash di 5
+/// caratteri.
 ErroreCampoProfilo? validaZona(Zona? zona) {
   if (zona == null) return ErroreCampoProfilo.zonaNonValida;
   final citta = lunghezza(zona.citta);
@@ -131,6 +127,8 @@ ErroreCampoProfilo? validaZona(Zona? zona) {
       (quartiere != null &&
           (lunghezza(quartiere) < 1 ||
               lunghezza(quartiere) > CostantiProfilo.quartiereMassimo)) ||
+      contieneCaratteriVietati(zona.citta) ||
+      (quartiere != null && contieneCaratteriVietati(quartiere)) ||
       !paeseValido(zona.paese) ||
       !geohashValido(zona.geohash)) {
     return ErroreCampoProfilo.zonaNonValida;
