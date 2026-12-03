@@ -10,6 +10,7 @@ import 'package:geocoding/geocoding.dart' as geo;
 import 'package:popi/models/bozza_profilo.dart';
 import 'package:popi/models/errore_profilo.dart';
 import 'package:popi/models/profilo.dart';
+import 'package:popi/models/zona.dart';
 import 'package:popi/services/firebase_repository_profili.dart';
 import 'package:popi/services/piattaforma_servizio_geocodifica.dart';
 import 'package:popi/services/repository_profili.dart';
@@ -19,9 +20,6 @@ import '../providers/finti_profilo.dart';
 DatiProfilo dati({
   String nome = 'Luca',
   String presentazione = '',
-  String citta = 'Milano',
-  String? quartiere = 'Brera',
-  String geohash = 'u0nd9',
   bool visibile = true,
   List<String> interessi = const ['calcio', 'bici'],
 }) =>
@@ -31,18 +29,19 @@ DatiProfilo dati({
       interessi: interessi,
       figliNumero: 2,
       figliFasce: const ['3-5', '6-10'],
-      citta: citta,
-      quartiere: quartiere,
-      paese: 'IT',
-      geohash: geohash,
       visibile: visibile,
     );
 
 void main() {
   group('datiCreazioneProfilo (§3.6, §5.5)', () {
-    test('tutti e soli i 16 campi, completo, non sospeso, date = ora server', () {
+    test('tutti e soli i 17 campi, completo, non sospeso, date = ora server', () {
       final m = datiCreazioneProfilo(dati(), 'ORA', conFoto: false);
       expect(m.keys.toSet(), Profilo.campi.toSet());
+      // P5.0 (RR1, CR15): il profilo nasce senza zona di casa.
+      for (final campo in ['citta', 'paese', 'geohash', 'quartiere',
+          'zonaCambiataIl']) {
+        expect(m[campo], isNull, reason: campo);
+      }
       expect(m['completo'], isTrue);
       expect(m['sospeso'], isFalse);
       expect(m['visibile'], isTrue);
@@ -81,18 +80,12 @@ void main() {
       expect(m['identitaCambiataIl'], 'ORA');
     });
 
-    test('quartiere da solo NON è un cambio di identità (RP39)', () {
-      final m = datiAggiornamentoProfilo(originale, dati(quartiere: null), 'ORA');
-      expect(m.containsKey('identitaCambiataIl'), isFalse);
-      expect(m.containsKey('quartiere'), isTrue);
-      expect(m['quartiere'], isNull);
-    });
-
-    test('geohash cambiato: identità; visibile: no', () {
-      expect(
-          datiAggiornamentoProfilo(originale, dati(geohash: 'u0nd8'), 'ORA')
-              .containsKey('identitaCambiataIl'),
-          isTrue);
+    test('P5.0: la zona non passa dall\'aggiornamento del profilo', () {
+      final m = datiAggiornamentoProfilo(originale, dati(nome: 'Marco'), 'ORA');
+      for (final campo in ['citta', 'paese', 'geohash', 'quartiere',
+          'zonaCambiataIl']) {
+        expect(m.containsKey(campo), isFalse, reason: campo);
+      }
       final v = datiAggiornamentoProfilo(originale, dati(visibile: false), 'ORA');
       expect(v, {'visibile': false, 'aggiornatoIl': 'ORA'});
     });
@@ -117,11 +110,55 @@ void main() {
     });
 
     test('mai creatoIl, sospeso o completo in un aggiornamento', () {
-      final m = datiAggiornamentoProfilo(originale,
-          dati(nome: 'Marco', citta: 'Roma', geohash: 'sr2yk'), 'ORA');
+      final m = datiAggiornamentoProfilo(originale, dati(nome: 'Marco'), 'ORA');
       expect(m.keys, isNot(contains('creatoIl')));
       expect(m.keys, isNot(contains('sospeso')));
       expect(m.keys, isNot(contains('completo')));
+    });
+  });
+
+  group('zona di casa (P5.0, citta-ricerca.md §6.1)', () {
+    const posizione = Zona(
+      citta: 'Milano',
+      quartiere: 'Brera',
+      paese: 'IT',
+      geohash: 'u0nd9',
+      origine: OrigineZona.posizione,
+    );
+    const manuale = Zona(
+      citta: 'Milano',
+      paese: 'IT',
+      geohash: 'u0nd9',
+      origine: OrigineZona.manuale,
+    );
+
+    test('datiImpostaZona: zona, zonaCambiataIl e aggiornatoIl, mai identitaCambiataIl (RR4, RR9)', () {
+      expect(datiImpostaZona(posizione, 'ORA', mostraQuartiere: true), {
+        'citta': 'Milano',
+        'paese': 'IT',
+        'geohash': 'u0nd9',
+        'quartiere': 'Brera',
+        'zonaCambiataIl': 'ORA',
+        'aggiornatoIl': 'ORA',
+      });
+    });
+
+    test('quartiere solo dalla posizione e con l\'interruttore acceso', () {
+      expect(
+          datiImpostaZona(posizione, 'ORA', mostraQuartiere: false)['quartiere'],
+          isNull);
+      expect(datiImpostaZona(manuale, 'ORA', mostraQuartiere: true)['quartiere'],
+          isNull);
+    });
+
+    test('datiTogliZona: tutto a null, zonaCambiataIl invariato (RR6)', () {
+      expect(datiTogliZona('ORA'), {
+        'citta': null,
+        'paese': null,
+        'geohash': null,
+        'quartiere': null,
+        'aggiornatoIl': 'ORA',
+      });
     });
   });
 

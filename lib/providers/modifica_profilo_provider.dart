@@ -42,8 +42,8 @@ class StatoModificaProfilo {
   /// Valori modificati dal papà.
   final BozzaProfilo bozza;
 
-  /// Se non è `null`, nome e zona sono bloccati fino a questa data:
-  /// "Potrai cambiare nome e zona dopo il [data e ora]." (§7.8).
+  /// Se non è `null`, il nome è bloccato fino a questa data (§7.8). Da P5.0
+  /// la zona si cambia da Zona di casa con un limite suo.
   final DateTime? identitaBloccataFinoA;
 
   /// Stato di "Salva" (in corso, errore, riuscita).
@@ -51,7 +51,7 @@ class StatoModificaProfilo {
 
   bool get caricato => originale != null;
 
-  /// `true` se nome e zona si possono modificare adesso.
+  /// `true` se il nome si può modificare adesso.
   bool get identitaModificabile => identitaBloccataFinoA == null;
 
   /// Cosa succede alla foto salvando.
@@ -63,10 +63,6 @@ class StatoModificaProfilo {
     return CambioFoto.invariata;
   }
 
-  /// `true` se la zona salvata cambierebbe origine (posizione ↔ a mano).
-  bool get origineCambiata =>
-      bozza.zona != null && bozza.zona!.manuale != cittaManualeOriginale;
-
   /// `true` se qualcosa è cambiato rispetto al profilo salvato.
   /// Se la bozza non è valida restituisce `true` (Salva resta comunque
   /// disattivato da [valido]).
@@ -75,14 +71,13 @@ class StatoModificaProfilo {
     if (p == null) return false;
     final dati = bozza.dati();
     if (dati == null) return true;
-    return modificheProfilo(p, dati, foto: cambioFoto).isNotEmpty ||
-        origineCambiata;
+    return modificheProfilo(p, dati, foto: cambioFoto).isNotEmpty;
   }
 
   /// `true` se tutti i campi sono validi.
   bool get valido => bozza.valida;
 
-  /// `true` se il salvataggio cambierebbe nome o zona.
+  /// `true` se il salvataggio cambierebbe il nome.
   bool get identitaCambiataNellaBozza {
     final p = originale;
     final dati = bozza.dati();
@@ -198,10 +193,6 @@ class ModificaProfiloNotifier extends Notifier<StatoModificaProfilo>
     final uid = ref.read(statoAccessoProvider).uid;
     final repository = ref.read(repositoryProfiliProvider);
     final foto = iniziale.cambioFoto;
-    final zona = iniziale.bozza.zona!;
-    final zonaCambiata = originale.citta != dati.citta ||
-        originale.paese != dati.paese ||
-        originale.geohash != dati.geohash;
 
     return eseguiOperazioneProfilo(
       nome: 'salvaModifiche',
@@ -226,9 +217,6 @@ class ModificaProfiloNotifier extends Notifier<StatoModificaProfilo>
           originale: originale,
           nuovi: dati,
           foto: foto,
-          cittaManuale: (zonaCambiata || iniziale.origineCambiata)
-              ? zona.manuale
-              : null,
         );
       },
     );

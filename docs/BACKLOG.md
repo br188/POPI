@@ -104,6 +104,30 @@ Specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicu
 | P3.1-R1 | Indirizzo email di supporto per il banner del profilo sospeso (sicurezza.md §3.6); oggi `TestiSicurezza.indirizzoSupporto` è vuoto (`// TODO`) | Bruno | Bassa | Da fare | — |
 | P3.1-R2 | Verificare sul progetto reale `popi-dev` gli indici composti di `contatti` (contatti.md §5.1), insieme a P2.4-R2 | tester | Media | Da fare (bloccata da P0.4 e P0.14) | P3.2, P0.4, P0.14 |
 
+### P5.0 + M5 — Barra della città, zona di casa ed eventi (ciclo in `integrazione/P5`)
+
+Specifiche [citta-ricerca.md](specifiche/citta-ricerca.md) e [eventi.md](specifiche/eventi.md);
+passi, branch, modelli, prompt e modifiche al prototipo in
+[consegne/P5.0-citta-ricerca.md](consegne/P5.0-citta-ricerca.md). Richieste di Bruno del
+2026-12-03. Nessuna Cloud Function (Spark).
+
+| Passo | Compito | Agente | Priorità | Stato | Prereq. |
+|---|---|---|---|---|---|
+| P5.0 | Specifica `citta-ricerca.md` (barra della città, luogo attivo solo sul telefono, zona di casa facoltativa e fuori dall'onboarding, elenco ISTAT dei comuni). Modello: opus | project-manager | Alta | Fatto (branch `docs/P5.0-citta-ricerca`, da approvare) | — |
+| P5.1 | Specifica `eventi.md` (M5) | project-manager | Alta | Fatto (branch `docs/P5.0-citta-ricerca`, da approvare) | P5.0 |
+| PROTO-P5 | Prototipo HTML: togliere il passo zona dall'onboarding (bug della città a mano), barra della città, Zona di casa, Eventi, Crea evento in 5 passi, dettaglio, chat dell'evento | designer | Alta | Da fare | P5.0, P5.1 |
+| P5.0a | Backend barra della città e zona facoltativa: elenco comuni (script, asset, `FONTE.md` con licenza verificata), `RepositoryComuni`, `LuogoAttivo` con `shared_preferences`, punto di partenza dei vicini, regole RR1–RR14, informativa. Modello: opus | sviluppatore | Alta | Da fare | P5.0 |
+| P5.0b | Test delle regole RR1–RR14, aggiornamento dei test RP, unitari della ricerca | tester | Alta | Da fare | P5.0a |
+| P5.0c | Schermate: barra della città, "Dove cerchi?", Zona di casa, onboarding a 4 passi, Modifica profilo, licenze | designer | Alta | Da fare | P5.0a (‖ P5.0b) |
+| P5.0d | Verifica CR1–CR30 e regressione M1–M4 | tester | Alta | Da fare | P5.0b, P5.0c |
+| P5.2 | Backend eventi: modelli, celle di 4, `RepositoryEventi` T1–T6, ramo `evento` della chat, blocco esteso, segnalazione `evento`, regole RE1–RE26, indici. Modello: opus | sviluppatore | Alta | Da fare | P5.0d |
+| P5.3 | Test delle regole RE1–RE26 (RE10 concorrente) | tester | Alta | Da fare | P5.2 |
+| P5.4 | Schermate eventi: voce Eventi, elenco/mappa, Crea evento, dettaglio, chat dell'evento | designer | Alta | Da fare | P5.2 (‖ P5.3) |
+| P5.5 | Verifica CE1–CE33 e regressione | tester | Alta | Da fare | P5.3, P5.4 |
+| P5.6 | Chiusura di M5 (senza M5b). Modello: haiku | project-manager | Alta | Da fare | P5.5 |
+| P5-R1 | Scegliere il fornitore di tile con piano gratuito per la beta (policy OpenStreetMap) e aggiornare l'attribuzione | Bruno + project-manager | Media | Da fare | Prima di M7 |
+| P5-R2 | Aggiornare `profilo.md` e `papa-vicini.md` con i rimandi a `citta-ricerca.md` alla chiusura di P5.0 | project-manager | Bassa | Da fare | P5.0d |
+
 ### Affidabilità (trasversale)
 
 | Passo | Compito | Agente | Priorità | Stato | Prereq. |
@@ -113,7 +137,7 @@ Specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicu
 | AFF.3 | Chip del livello, pagina "Come funziona l'affidabilità", scheda "Come crescere" (M2) | designer | Media | Da fare (svolto dentro P2.3) | AFF.2 |
 | AFF.4 | Cloud Functions di ricalcolo, collezioni `affidabilita`, esito delle segnalazioni; serve Blaze (M3) | sviluppatore (+ Bruno per Blaze) | Media | Rinviato (serve Blaze; sicurezza.md §12) | AFF.2, `sicurezza.md`, Blaze |
 | AFF.5 | "Chiedi un controllo" e riepilogo privato, parte M3 | designer | Media | Rinviato (dopo AFF.4) | AFF.4 |
-| AFF.6 | Presenze, valutazioni dopo l'evento, pesi, anonimizzazione: regole e funzioni (M5) | sviluppatore | Media | Da fare | AFF.4, `eventi.md` |
-| AFF.7 | Schermate di presenze, valutazione e riepilogo privato (M5) | designer | Media | Da fare | AFF.6 |
+| AFF.6 | Presenze, valutazioni dopo l'evento, pesi, anonimizzazione: regole e funzioni (M5b, dopo Blaze: eventi.md §12) | sviluppatore | Media | Rinviato (M5b, serve Blaze) | AFF.4, `eventi.md` |
+| AFF.7 | Schermate di presenze, valutazione e riepilogo privato (M5b) | designer | Media | Rinviato (M5b) | AFF.6 |
 | AFF.8 | Test CAF1–CAF20, per milestone | tester | Media | Da fare | AFF.2, AFF.4, AFF.6 |
-| AFF.9 | Riportare i punti di `affidabilita.md` §11 in `contatti.md`, `sicurezza.md`, `eventi.md` e nell'informativa | project-manager | Media | In corso (fatto per `sicurezza.md`: `esito`/`valutataIl` solo da console, tipo `affidabilita` riservato, RG4, RG9; resta `eventi.md`) | AFF.1 |
+| AFF.9 | Riportare i punti di `affidabilita.md` §11 in `contatti.md`, `sicurezza.md`, `eventi.md` e nell'informativa | project-manager | Media | In corso (fatto per `sicurezza.md` e, per M5, in `eventi.md`: campi `presenza` riservati e rinvio a M5b; resta il dettaglio di M5b) | AFF.1 |

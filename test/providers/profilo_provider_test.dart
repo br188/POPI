@@ -17,11 +17,10 @@ import 'package:popi/providers/servizi_provider.dart';
 import 'package:popi/providers/stato_accesso_provider.dart';
 import 'package:popi/providers/zona_provider.dart';
 import 'package:popi/services/servizio_foto.dart';
-import 'package:popi/services/servizio_geocodifica.dart';
-import 'package:popi/core/geo/geohash.dart';
 import 'package:popi/services/servizio_posizione.dart';
 
 import 'finti_accesso.dart';
+import 'finti_citta.dart';
 import 'finti_profilo.dart';
 
 const _uid = 'u';
@@ -47,6 +46,9 @@ void main() {
         servizioFotoProvider.overrideWith(
             (ref) => ServizioFoto(selettore, elabora: (b) async => b)),
         orologioProvider.overrideWithValue(() => adesso),
+        // P5.0 (adattamento dello sviluppatore): elenco dei comuni finto.
+        repositoryComuniProvider.overrideWithValue(RepositoryComuniFinto()),
+        preferenzeLocaliProvider.overrideWithValue(PreferenzeLocaliFinte()),
       ]);
 
   setUp(() {
@@ -88,7 +90,7 @@ void main() {
       if (foto != null) b.impostaFoto(foto);
     }
 
-    test('CP5: completa crea il profilo, cittaManuale e passa a S5', () async {
+    test('CP5 (P5.0, CR15): completa crea il profilo SENZA zona e passa a S5', () async {
       await preparaBozza();
       final ok = await container
           .read(completamentoProfiloProvider.notifier)
@@ -96,16 +98,21 @@ void main() {
       expect(ok, isTrue);
       await giri();
       expect(profili.ultimaCreazione!['nomeVisualizzato'], 'Gian Luca');
-      expect(profili.ultimaCreazione!['quartiere'], 'Brera');
-      expect(profili.ultimaCittaManuale, isFalse);
+      for (final campo in ['citta', 'paese', 'geohash', 'quartiere',
+          'zonaCambiataIl']) {
+        expect(profili.ultimaCreazione![campo], isNull, reason: campo);
+      }
+      // Nessuna scrittura di cittaManuale alla creazione.
+      expect(profili.ultimaCittaManuale, isNull);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.attivo);
     });
 
-    test('CP15: zona a mano -> cittaManuale true e quartiere null', () async {
-      await preparaBozza(manuale: true);
-      await container.read(completamentoProfiloProvider.notifier).completa();
-      expect(profili.ultimaCittaManuale, isTrue);
-      expect(profili.ultimaCreazione!['quartiere'], isNull);
+    test('P5.0: la bozza è valida anche senza zona (onboarding a 4 passi)', () async {
+      tieniVivo(bozzaOnboardingProvider);
+      container.read(bozzaOnboardingProvider.notifier)
+        ..impostaNome('Luca')
+        ..alternaInteresse('bici');
+      expect(container.read(bozzaOnboardingProvider).valida, isTrue);
     });
 
     test('CP6: doppio tocco -> una sola scrittura', () async {
@@ -185,38 +192,32 @@ void main() {
       expect(posizione.impostazioniApp, 1);
     });
 
-    test('ricerca: attende 500 ms e almeno 2 caratteri, ignora le risposte vecchie', () {
+    test('ricerca (P5.0): subito, almeno 2 caratteri, dall\'elenco, nessuna geocodifica', () {
       fakeAsync((tempo) {
         final c = crea();
         c.listen(ricercaCittaProvider, (_, _) {});
         final n = c.read(ricercaCittaProvider.notifier);
         n.aggiornaTesto('M');
-        tempo.elapse(const Duration(seconds: 1));
-        expect(geocodifica.testiCercati, isEmpty);
-        n.aggiornaTesto('Mi');
-        tempo.elapse(const Duration(milliseconds: 300));
-        n.aggiornaTesto('Mil');
-        tempo.elapse(const Duration(milliseconds: 499));
-        expect(geocodifica.testiCercati, isEmpty);
-        tempo.elapse(const Duration(milliseconds: 2));
         tempo.flushMicrotasks();
-        expect(geocodifica.testiCercati, ['Mil']);
+        expect(c.read(ricercaCittaProvider).cercato, isFalse);
+        n.aggiornaTesto('Mi');
+        n.aggiornaTesto('Mil');
+        tempo.flushMicrotasks();
         final stato = c.read(ricercaCittaProvider);
+        expect(stato.testo, 'Mil');
         expect(stato.cercato, isTrue);
-        expect(stato.risultati.single.citta, 'Milano');
+        expect(stato.risultati.first.citta, 'Milano');
+        expect(stato.risultati.first.provincia, 'MI');
+        expect(geocodifica.testiCercati, isEmpty);
         c.dispose();
       });
     });
 
     test('ricerca senza risultati -> nessunRisultato', () {
       fakeAsync((tempo) {
-        geocodifica.risultatiDiretti = [
-          const LuogoGeocodificato(citta: 'Nizza', paese: 'FR', punto: Punto(43.7, 7.2)),
-        ];
         final c = crea();
         c.listen(ricercaCittaProvider, (_, _) {});
         c.read(ricercaCittaProvider.notifier).aggiornaTesto('Nizza');
-        tempo.elapse(const Duration(seconds: 1));
         tempo.flushMicrotasks();
         expect(c.read(ricercaCittaProvider).nessunRisultato, isTrue);
         c.dispose();
@@ -301,14 +302,13 @@ void main() {
       expect(profili.ultimoAggiornamento, {'visibile': false, 'aggiornatoIl': 'ORA'});
     });
 
-    test('CP29: città a mano -> quartiere null e cittaManuale true', () async {
+    test('P5.0 (CR22): la zona non si salva più da Modifica profilo', () async {
       final n = await apri();
       n.impostaZona(const Zona(
           citta: 'Roma', paese: 'IT', geohash: 'sr2yk', origine: OrigineZona.manuale));
-      expect(await n.salva(), isTrue);
-      expect(profili.ultimaCittaManuale, isTrue);
-      expect(profili.ultimoAggiornamento!['quartiere'], isNull);
-      expect(profili.ultimoAggiornamento!['identitaCambiataIl'], 'ORA');
+      expect(container.read(modificaProfiloProvider).cambiato, isFalse);
+      expect(await n.salva(), isFalse);
+      expect(profili.chiamate, isNot(contains('aggiornaProfilo')));
     });
 
     test('CP22: rimuovi foto -> elimina il file e fotoAggiornataIl null', () async {

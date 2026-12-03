@@ -16,6 +16,7 @@ import 'package:popi/core/geo/geohash.dart';
 import 'package:popi/models/bozza_profilo.dart';
 import 'package:popi/models/errore_profilo.dart';
 import 'package:popi/models/profilo.dart';
+import 'package:popi/models/zona.dart';
 import 'package:popi/services/firebase_repository_profili.dart';
 import 'package:popi/services/repository_profili.dart';
 import 'package:popi/services/servizio_foto.dart';
@@ -32,6 +33,8 @@ Profilo profiloCompleto({
   String? quartiere = 'Brera',
   bool visibile = true,
   bool completo = true,
+  bool senzaZona = false,
+  DateTime? zonaCambiataIl,
 }) {
   final data = adesso ?? DateTime.utc(2026, 12, 1, 10);
   return Profilo(
@@ -41,16 +44,17 @@ Profilo profiloCompleto({
     interessi: const ['calcio', 'bici'],
     figliNumero: 2,
     figliFasce: const ['3-5', '6-10'],
-    citta: 'Milano',
-    quartiere: quartiere,
-    paese: 'IT',
-    geohash: 'u0nd9',
+    citta: senzaZona ? null : 'Milano',
+    quartiere: senzaZona ? null : quartiere,
+    paese: senzaZona ? null : 'IT',
+    geohash: senzaZona ? null : 'u0nd9',
     visibile: visibile,
     sospeso: false,
     completo: completo,
     creatoIl: data,
     aggiornatoIl: aggiornatoIl ?? data,
     identitaCambiataIl: identitaCambiataIl ?? data,
+    zonaCambiataIl: zonaCambiataIl,
   );
 }
 
@@ -132,13 +136,10 @@ class RepositoryProfiliFinto implements RepositoryProfili {
     String uid,
     DatiProfilo dati, {
     required bool conFoto,
-    required bool cittaManuale,
   }) async {
     await _prima('creaProfilo');
     final adesso = DateTime.now();
     ultimaCreazione = datiCreazioneProfilo(dati, 'ORA', conFoto: conFoto);
-    ultimaCittaManuale = cittaManuale;
-    this.cittaManuale[uid] = cittaManuale;
     imposta(
       uid,
       Profilo.fromMap(ultimaCreazione!
@@ -152,15 +153,48 @@ class RepositoryProfiliFinto implements RepositoryProfili {
     required Profilo originale,
     required DatiProfilo nuovi,
     CambioFoto foto = CambioFoto.invariata,
-    bool? cittaManuale,
   }) async {
     await _prima('aggiornaProfilo');
     final adesso = DateTime.now();
     ultimoAggiornamento =
         datiAggiornamentoProfilo(originale, nuovi, 'ORA', foto: foto);
-    ultimaCittaManuale = cittaManuale;
-    if (cittaManuale != null) this.cittaManuale[uid] = cittaManuale;
     final mappa = originale.toMap()
+      ..addAll(ultimoAggiornamento!
+          .map((k, v) => MapEntry(k, v == 'ORA' ? adesso : v)));
+    imposta(uid, Profilo.fromMap(mappa));
+  }
+
+  /// P5.0: imposta la zona di casa (stessa mappa del repository vero).
+  @override
+  Future<void> impostaZona(
+    String uid,
+    Zona zona, {
+    required bool mostraQuartiere,
+  }) async {
+    await _prima('impostaZona');
+    final adesso = DateTime.now();
+    ultimoAggiornamento =
+        datiImpostaZona(zona, 'ORA', mostraQuartiere: mostraQuartiere);
+    ultimaCittaManuale = zona.manuale;
+    cittaManuale[uid] = zona.manuale;
+    _applica(uid, adesso);
+  }
+
+  /// P5.0: toglie la zona di casa e cancella `cittaManuale`.
+  @override
+  Future<void> togliZona(String uid) async {
+    await _prima('togliZona');
+    final adesso = DateTime.now();
+    ultimoAggiornamento = datiTogliZona('ORA');
+    ultimaCittaManuale = null;
+    cittaManuale.remove(uid);
+    _applica(uid, adesso);
+  }
+
+  void _applica(String uid, DateTime adesso) {
+    final attuale = _leggi(uid);
+    if (attuale == null) throw const EccezioneProfilo(ErroreProfilo.sconosciuto);
+    final mappa = attuale.toMap()
       ..addAll(ultimoAggiornamento!
           .map((k, v) => MapEntry(k, v == 'ORA' ? adesso : v)));
     imposta(uid, Profilo.fromMap(mappa));

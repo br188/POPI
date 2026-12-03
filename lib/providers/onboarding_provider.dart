@@ -1,4 +1,4 @@
-// Onboarding in 5 passi (profilo.md §3.1–3.6): bozza in memoria e
+// Onboarding in 4 passi (profilo.md §3.1–3.6, citta-ricerca.md §3.6): bozza in memoria e
 // "Completa il profilo".
 
 import 'dart:developer' as developer;
@@ -137,12 +137,8 @@ class CompletamentoProfiloNotifier extends OperazioneProfiloNotifier {
               name: 'popi.profilo');
         }
       }
-      await repository.creaProfilo(
-        uid,
-        dati,
-        conFoto: conFoto,
-        cittaManuale: bozza.zona!.manuale,
-      );
+      // P5.0: il profilo nasce senza zona di casa (citta-ricerca.md §3.6).
+      await repository.creaProfilo(uid, dati, conFoto: conFoto);
     });
   }
 }

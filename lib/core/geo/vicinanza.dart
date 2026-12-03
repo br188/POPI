@@ -117,16 +117,34 @@ Map<FasciaDistanza, List<String>> celleEntroRaggio(
   if (!formatoGeohash(CostantiVicini.precisioneCelle).hasMatch(miaCella)) {
     throw FormatException('Cella non valida');
   }
+  return celleEntroRaggioDa(centroGeohash(miaCella), raggioKm);
+}
+
+/// Come [celleEntroRaggio], ma a partire da un punto qualsiasi [centro]
+/// (P5.0, citta-ricerca.md §4.1: il centro di un comune dell'elenco o il
+/// centro di una cella). Le distanze sono tra [centro] e i CENTRI delle celle.
+/// La cella che contiene [centro] c'è sempre: il suo centro dista al massimo
+/// mezza diagonale (circa 3,5 km), quindi è nella fascia `entro5`.
+///
+/// [centro] non deve MAI essere una posizione letta dal GPS: solo il centro
+/// di una cella o di un comune.
+Map<FasciaDistanza, List<String>> celleEntroRaggioDa(
+  Punto centro,
+  int raggioKm,
+) {
   final raggio = raggioNormalizzato(raggioKm);
   final ammesse = fascePerRaggio(raggio);
-  final centro = centroGeohash(miaCella);
 
   // Quante righe (latitudine) al massimo: una riga è lunga ~4,9 km ovunque.
+  // Una riga in più perché [centro] può stare ovunque dentro la sua cella.
   final kmPerRiga =
       CostantiVicini.raggioTerrestreKm * _radianti(latoCellaGradi);
-  final righeMassime = (raggio / kmPerRiga).ceil() + 1;
+  final righeMassime = (raggio / kmPerRiga).ceil() + 2;
   // Colonne al massimo: mezzo giro del mondo (oltre si ripete).
   const colonneMassime = 4096;
+  // Mezza diagonale di una cella (km, per eccesso): il centro della cella
+  // che contiene un punto campionato dista da quel punto al massimo così.
+  final mezzaDiagonale = kmPerRiga * math.sqrt2 / 2 + 0.1;
 
   final trovate = <String, double>{};
   for (var i = -righeMassime; i <= righeMassime; i++) {
@@ -134,18 +152,21 @@ Map<FasciaDistanza, List<String>> celleEntroRaggio(
     // Celle oltre i poli: non esistono (§4.2 punto 3).
     if (lat < -90 || lat > 90) continue;
     // Lungo una riga la distanza cresce allontanandosi dalla colonna 0:
-    // ci fermiamo al primo centro fuori raggio, in entrambe le direzioni.
+    // ci fermiamo quando anche il centro più vicino possibile è fuori raggio.
     for (final verso in const [1, -1]) {
       for (var j = verso == 1 ? 0 : 1; j <= colonneMassime; j++) {
         final lon = _normalizzaLongitudine(
           centro.longitudine + verso * j * latoCellaGradi,
         );
         final punto = Punto(lat, lon);
-        final d = distanzaHaversineKm(centro, punto);
-        if (d > raggio) break;
+        if (distanzaHaversineKm(centro, punto) - mezzaDiagonale > raggio) {
+          break;
+        }
+        final codice = codificaGeohash(punto, CostantiVicini.precisioneCelle);
+        final d = distanzaHaversineKm(centro, centroGeohash(codice));
+        if (d > raggio) continue;
         final fascia = fasciaPerDistanza(d);
         if (fascia == null || !ammesse.contains(fascia)) continue;
-        final codice = codificaGeohash(punto, CostantiVicini.precisioneCelle);
         trovate.putIfAbsent(codice, () => d);
       }
     }
@@ -166,6 +187,19 @@ Map<FasciaDistanza, List<String>> celleEntroRaggio(
   return perFascia;
 }
 
+/// Fascia tra un punto di partenza [origine] (centro del luogo attivo) e la
+/// cella di un altro papà, oppure `null` se oltre 25 km o se la cella non è
+/// valida (P5.0, citta-ricerca.md §3.8).
+FasciaDistanza? fasciaDaPunto(Punto origine, String altraCella) {
+  try {
+    return fasciaPerDistanza(
+      distanzaHaversineKm(origine, centroGeohash(altraCella)),
+    );
+  } on FormatException {
+    return null;
+  }
+}
+
 /// Un gruppo di celle interrogato con UNA query: al più
 /// [CostantiVicini.celleMassimePerQuery] celle (24), tutte della stessa fascia.
 class GruppoCelle {
@@ -182,13 +216,20 @@ class GruppoCelle {
 /// ogni fascia, gruppi di al massimo [CostantiVicini.celleMassimePerQuery]
 /// celle (24).
 /// Esempio a 25 km da Milano: 1 + 1 + 5 gruppi (5, 12, 24, 24, 24, 24, 4 celle).
-List<GruppoCelle> pianoQuery(String miaCella, int raggioKm) {
+List<GruppoCelle> pianoQuery(String miaCella, int raggioKm) =>
+    _piano(celleEntroRaggio(miaCella, raggioKm));
+
+/// Come [pianoQuery], ma dal punto di partenza del luogo attivo (P5.0).
+List<GruppoCelle> pianoQueryDa(Punto centro, int raggioKm) =>
+    _piano(celleEntroRaggioDa(centro, raggioKm));
+
+List<GruppoCelle> _piano(Map<FasciaDistanza, List<String>> celle) {
   final piano = <GruppoCelle>[];
   const passo = CostantiVicini.celleMassimePerQuery;
-  celleEntroRaggio(miaCella, raggioKm).forEach((fascia, celle) {
-    for (var i = 0; i < celle.length; i += passo) {
-      final fine = math.min(i + passo, celle.length);
-      piano.add(GruppoCelle(fascia, List.unmodifiable(celle.sublist(i, fine))));
+  celle.forEach((fascia, lista) {
+    for (var i = 0; i < lista.length; i += passo) {
+      final fine = math.min(i + passo, lista.length);
+      piano.add(GruppoCelle(fascia, List.unmodifiable(lista.sublist(i, fine))));
     }
   });
   return piano;

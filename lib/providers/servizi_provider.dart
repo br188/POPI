@@ -8,7 +8,10 @@ import '../services/firestore_repository_sicurezza.dart';
 import '../services/firestore_repository_utenti.dart';
 import '../services/firestore_repository_vicini.dart';
 import '../services/geolocator_servizio_posizione.dart';
+import '../services/elenco_comuni.dart';
 import '../services/piattaforma_servizio_geocodifica.dart';
+import '../services/preferenze_locali.dart';
+import '../services/repository_comuni.dart';
 import '../services/repository_chat.dart';
 import '../services/repository_contatti.dart';
 import '../services/repository_profili.dart';
@@ -19,6 +22,7 @@ import '../services/servizio_accesso.dart';
 import '../services/servizio_foto.dart';
 import '../services/servizio_geocodifica.dart';
 import '../services/servizio_posizione.dart';
+import '../services/servizio_posizione_barra.dart';
 import '../services/servizio_zona.dart';
 
 /// Servizio di accesso usato da tutta l'app.
@@ -59,11 +63,13 @@ final selettoreImmaginiProvider = Provider<SelettoreImmagini>(
   (ref) => ImagePickerSelettore(),
 );
 
-/// Logica della zona (arrotondamento, filtro dei paesi): usa i due servizi sopra.
+/// Logica della zona di casa (arrotondamento, geocodifica, ripiego sul
+/// comune più vicino, ricerca nell'elenco dei comuni).
 final servizioZonaProvider = Provider<ServizioZona>(
   (ref) => ServizioZona(
     ref.watch(servizioPosizioneProvider),
     ref.watch(servizioGeocodificaProvider),
+    elenco: () => ref.read(elencoComuniProvider.future),
   ),
 );
 
@@ -105,4 +111,33 @@ final repositorySicurezzaProvider = Provider<RepositorySicurezza>(
 /// `repositoryChatProvider.overrideWithValue(RepositoryChatFinto())`.
 final repositoryChatProvider = Provider<RepositoryChat>(
   (ref) => creaRepositoryChatFirestore(),
+);
+
+// ---------- P5.0: barra della città ----------
+
+/// Fonte dell'elenco dei comuni (asset). Nei test:
+/// `repositoryComuniProvider.overrideWithValue(RepositoryComuniFinto())`.
+final repositoryComuniProvider = Provider<RepositoryComuni>(
+  (ref) => const AssetRepositoryComuni(),
+);
+
+/// Elenco dei comuni in memoria: si carica una volta (~620 KB, in un
+/// isolate) e resta per tutta la vita dell'app. Errore = file rotto.
+final elencoComuniProvider = FutureProvider<ElencoComuni>(
+  (ref) => ref.watch(repositoryComuniProvider).carica(),
+);
+
+/// Preferenze salvate solo sul telefono (luogo attivo, recenti). Nei test:
+/// `preferenzeLocaliProvider.overrideWithValue(PreferenzeLocaliFinte())`.
+final preferenzeLocaliProvider = Provider<PreferenzeLocali>(
+  (ref) => SharedPreferenzeLocali(),
+);
+
+/// "Usa la mia posizione" della barra: cella + comune più vicino, senza
+/// geocodifica (citta-ricerca.md §4.2).
+final servizioPosizioneBarraProvider = Provider<ServizioPosizioneBarra>(
+  (ref) => ServizioPosizioneBarra(
+    ref.watch(servizioPosizioneProvider),
+    elenco: () => ref.read(elencoComuniProvider.future),
+  ),
 );

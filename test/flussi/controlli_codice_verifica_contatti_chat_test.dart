@@ -255,8 +255,8 @@ void main() {
   });
 
   group('CS13: informativa', () {
-    test('la versione corrente è 2026-12-chat-provvisoria', () {
-      expect(VersioniConsensi.informativa, '2026-12-chat-provvisoria');
+    test('la versione corrente è 2027-01-citta-provvisoria (P5.0)', () {
+      expect(VersioniConsensi.informativa, '2027-01-citta-provvisoria');
     });
 
     test('contiene le frasi su contatti, messaggi, blocchi e segnalazioni', () {

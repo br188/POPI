@@ -156,3 +156,14 @@ Le regole attese di M1 (Firestore RP1–RP39, Storage RS1–RS10) sono in
 
 Nessun indice composto in M0. Gli indici si aggiungono in `firestore.indexes.json` con la
 specifica che li richiede.
+
+## Aggiornamento del 2026-12-03 (P5.0 e M5)
+
+- `profili/{uid}`: la zona di casa (`citta`, `paese`, `geohash`, `quartiere`) diventa facoltativa
+  come gruppo (tutti valorizzati o tutti `null`), nuovo campo `zonaCambiataIl`;
+  `identitaCambiataIl` vale solo per il nome. Luogo attivo e città recenti **non** sono in
+  Firestore (solo sul telefono). Dettagli: [citta-ricerca.md](citta-ricerca.md) §6.
+- `eventi/{id}`, `eventi/{id}/partecipanti/{uid}`, `chat/evento_{id}`, riepiloghi `evento_{id}`,
+  contatore `eventiGiorno`/`eventiNelGiorno` in `utenti/{uid}`, segnalazioni di tipo `evento`:
+  definiti in [eventi.md](eventi.md) §5 e §7.4, che sostituiscono l'abbozzo della riga `eventi`
+  qui sopra (niente `adattoBambini`, `geohash` diventa `geohash4`, nessuna foto).

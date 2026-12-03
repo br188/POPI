@@ -2,7 +2,8 @@
 // elenco paginato e scheda di un papà, esposti alle schermate.
 //
 // Schema:
-//   raggioViciniProvider  ─┐
+//   luogoAttivoProvider   ─┐ (P5.0: punto di partenza = centro del luogo attivo)
+//   raggioViciniProvider  ─┤
 //   uidEsclusiProvider    ─┼─> elencoViciniProvider (query a pagine per fascia)
 //   filtriViciniProvider  ─┘        │ i filtri NON rilanciano le query:
 //                                   │ rifiltrano in memoria le pagine lette
@@ -13,13 +14,13 @@ import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/geo/geohash.dart';
 import '../core/geo/vicinanza.dart';
 import '../models/costanti_vicini.dart';
 import '../models/errore_profilo.dart';
 import '../models/filtri_vicini.dart';
 import '../models/papa_vicino.dart';
 import '../models/relazione_contatto.dart';
+import 'citta_provider.dart';
 import 'contatti_provider.dart' show documentoContattoProvider;
 import 'profilo_provider.dart';
 import 'servizi_provider.dart';
@@ -164,10 +165,22 @@ class StatoElencoVicini {
     this.daCache = false,
     this.errore,
     this.profiloNascosto = false,
+    this.luogo,
+    this.senzaLuogo = false,
   });
 
   /// Raggio della ricerca in corso (5, 10, 25).
   final int raggioKm;
+
+  /// Luogo attivo da cui sono calcolate le fasce (P5.0): serve alla riga
+  /// "Distanze approssimate da [Milano · Brera / la tua posizione / il
+  /// centro di Roma]. Nessuno vede dove abiti." (citta-ricerca.md §3.8).
+  final LuogoAttivo? luogo;
+
+  /// Nessun luogo attivo (citta-ricerca.md §3.3): al posto dell'elenco la
+  /// scheda "Dove vuoi cercare papà?" con "Usa la mia posizione" e il campo
+  /// "Cerca un comune". Nessuna query.
+  final bool senzaLuogo;
 
   /// Filtri applicati a [papa].
   final FiltriVicini filtri;
@@ -228,7 +241,11 @@ class StatoElencoVicini {
 
   /// Ricerca terminata senza nessuna scheda da mostrare.
   bool get vuoto =>
-      papa.isEmpty && finito && errore == null && !caricamentoIniziale;
+      !senzaLuogo &&
+      papa.isEmpty &&
+      finito &&
+      errore == null &&
+      !caricamentoIniziale;
 
   /// Vuoto senza filtri: "Ancora nessun papà entro {raggio} km." (con
   /// "Cerca entro 25 km" se [puoAllargare]).
@@ -264,6 +281,8 @@ class StatoElencoVicini {
     daCache: daCache ?? this.daCache,
     errore: togliErrore ? null : (errore ?? this.errore),
     profiloNascosto: profiloNascosto ?? this.profiloNascosto,
+    luogo: luogo,
+    senzaLuogo: senzaLuogo,
   );
 
   @override
@@ -284,8 +303,8 @@ class StatoElencoVicini {
 /// elenco.riprova();      // pulsanti "Riprova"
 /// elenco.ricomincia();   // trascinamento verso il basso
 /// ```
-/// L'elenco riparte da capo da solo quando cambiano utente, zona del
-/// proprio profilo, raggio o esclusioni; i filtri invece rifiltrano le
+/// L'elenco riparte da capo da solo quando cambiano utente, luogo attivo
+/// (barra della città, P5.0), raggio o esclusioni; i filtri invece rifiltrano le
 /// pagine già lette senza nuove query (CV15) e, se le schede visibili sono
 /// poche, proseguono dal punto raggiunto.
 class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
@@ -314,8 +333,13 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
   @override
   StatoElencoVicini build() {
     final uid = ref.watch(statoAccessoProvider.select((s) => s.uid));
-    final geohash = ref.watch(
-      profiloUtenteProvider.select((a) => a.value?.geohash),
+    // P5.0: il punto di partenza è il centro del luogo attivo, non più la
+    // cella del proprio profilo (citta-ricerca.md §3.8, §4.1).
+    final luogoPronto = ref.watch(
+      luogoAttivoProvider.select((a) => a.hasValue || a.hasError),
+    );
+    final luogo = ref.watch(
+      luogoAttivoProvider.select((a) => a.value?.luogo),
     );
     // Aspettiamo il documento privato (raggio salvato) per non fare una
     // prima ricerca a 10 km subito superata da quella al raggio salvato.
@@ -348,23 +372,33 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
       raggioKm: raggio,
       filtri: ref.read(filtriViciniProvider),
       profiloNascosto: ref.read(profiloUtenteProvider).value?.visibile == false,
+      luogo: luogo,
     );
-    // Senza utente o senza profilo (ancora in lettura) non si interroga.
-    if (uid == null ||
-        geohash == null ||
-        !documentoPronto ||
-        !esclusioniPronte) {
+    // Senza utente o con luogo e documenti ancora in lettura non si interroga.
+    if (uid == null || !luogoPronto || !documentoPronto || !esclusioniPronte) {
       return iniziale;
     }
-    if (!formatoGeohash(CostantiVicini.precisioneCelle).hasMatch(geohash)) {
-      _registra('pianoQuery', const FormatException());
+    if (luogo == null) {
+      // "Dove vuoi cercare papà?" (§3.3): nessuna query.
+      return StatoElencoVicini(
+        raggioKm: raggio,
+        filtri: iniziale.filtri,
+        profiloNascosto: iniziale.profiloNascosto,
+        caricamentoIniziale: false,
+        finito: true,
+        senzaLuogo: true,
+      );
+    }
+    try {
+      _piano = pianoQueryDa(luogo.puntoDiPartenza, raggio);
+    } on FormatException catch (e) {
+      _registra('pianoQuery', e);
       return iniziale.copia(
         caricamentoIniziale: false,
         finito: true,
         errore: ErroreProfilo.sconosciuto,
       );
     }
-    _piano = pianoQuery(geohash, raggio);
     final generazione = _generazione;
     // Si parte dopo `build` (non si può cambiare lo stato durante build).
     Future.microtask(() => _carica(generazione));
@@ -530,7 +564,10 @@ final elencoViciniProvider =
 /// - `AsyncData(null)`: "Questo profilo non è più disponibile." + "Torna
 ///   all'elenco" (il papà viene tolto anche dall'elenco in memoria);
 /// - `AsyncError` con [EccezioneProfilo] `nessunaRete` o `sconosciuto`;
-/// - `AsyncData(papa)`: `papa.fascia` è `null` se ora è oltre 25 km.
+/// - `AsyncData(papa)`: `papa.fascia` è calcolata dal luogo attivo (lo
+///   stesso dell'elenco, P5.0) ed è `null` se oltre 25 km o senza luogo.
+///   Il testo dice da dove: "a meno di 5 km dal centro di Roma" / "da te"
+///   (`luogoAttivoProvider`).
 /// Il proprio uid va reindirizzato a `/profilo` dal router prima di qui.
 final schedaPapaProvider = FutureProvider.autoDispose
     .family<PapaVicino?, String>(
@@ -539,9 +576,9 @@ final schedaPapaProvider = FutureProvider.autoDispose
       // così non si consumano letture in silenzio.
       retry: (_, _) => null,
       (ref, uid) async {
-        final miaCella = ref.watch(
-          profiloUtenteProvider.select((a) => a.value?.geohash),
-        );
+        final origine = ref.watch(
+          luogoAttivoProvider.select((a) => a.value?.luogo),
+        )?.puntoDiPartenza;
         // M3: si aspetta di conoscere i blocchi; un papà escluso (bloccato
         // in una delle due direzioni) è "non disponibile" senza leggere nulla.
         if (!ref.watch(esclusioniPronteProvider)) {
@@ -571,9 +608,9 @@ final schedaPapaProvider = FutureProvider.autoDispose
           return PapaVicino(
             uid: uid,
             profilo: profilo,
-            fascia: miaCella == null
+            fascia: origine == null || profilo.geohash == null
                 ? null
-                : fasciaTraCelle(miaCella, profilo.geohash),
+                : fasciaDaPunto(origine, profilo.geohash!),
           );
         } on EccezioneProfilo catch (e) {
           _registra('leggiProfiloVicino', e);

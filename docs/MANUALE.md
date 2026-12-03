@@ -748,6 +748,128 @@ finti di `test/providers/` e prova ogni stato, il layout a 200% e le etichette s
 flutter analyze && flutter test
 ```
 
+## P5.0 — Barra della città con un elenco di comuni incluso nell'app
+
+Obiettivo: il papà sceglie **dove cercare** (Papà vicini, poi Eventi) con una barra in alto:
+la sua zona di casa, la posizione di adesso o un comune qualsiasi. La scelta resta **sul
+telefono**; la zona di casa del profilo diventa facoltativa e si cambia da una schermata
+apposita. Specifica: `docs/specifiche/citta-ricerca.md`.
+
+### 1. Perché un elenco dei comuni dentro l'app
+La geocodifica della piattaforma (testo → coordinate) è lenta, cambia da telefono a telefono e
+su Android a volte non risponde. I comuni italiani però sono circa 7900: con nome, sigla della
+provincia, centro e abitanti stanno in un file JSON di ~620 KB. Averli nell'app dà ricerca
+istantanea, funziona offline e non manda a nessun servizio esterno ciò che il papà digita.
+
+Il file si genera **fuori dall'app** con uno script Python (solo libreria standard):
+```bash
+python3 tool/genera_comuni.py --help   # elenca i file di ingresso attesi
+```
+Fonti, licenze e scostamenti sono in `assets/comuni/FONTE.md`: leggilo prima di rigenerare.
+In `pubspec.yaml` il file è dichiarato tra gli `assets`.
+
+### 2. Caricare e cercare (`lib/services/elenco_comuni.dart`, `repository_comuni.dart`)
+- `AssetRepositoryComuni.carica()` legge il file con `rootBundle` e lo trasforma in oggetti
+  `Comune` con `compute`, cioè in un isolate separato: 600 KB di JSON sul thread principale
+  farebbero "scattare" l'interfaccia.
+- `ElencoComuni` prepara per ogni comune le forme **normalizzate**: minuscole, senza accenti,
+  apostrofi e trattini come spazi ("Sant'Agata" → "sant agata"), più la forma senza spazi
+  ("santagata") e le due metà dei nomi bilingui ("Bolzano/Bozen").
+- `cerca(testo)` restituisce al massimo 8 comuni, dalla seconda lettera: prima quelli il cui
+  nome **inizia** con il testo, poi quelli con una **parola** che inizia con il testo; a parità
+  i più popolosi. Così "rom" dà Roma prima di Romano di Lombardia.
+- `piuVicino(punto)` scorre tutti i comuni con la formula dell'emisenoverso (haversine): 7900
+  distanze costano meno di un millisecondo.
+- `haOmonimi(comune)` serve all'etichetta: "Calliano (TN)" e "Calliano (AT)".
+
+### 3. Il luogo attivo (`lib/models/luogo_attivo.dart`, `lib/providers/citta_provider.dart`)
+Una classe `sealed` con tre casi, così il compilatore obbliga a gestirli tutti nello `switch`:
+```dart
+sealed class LuogoAttivo { Punto get puntoDiPartenza; LuogoSalvato get salvato; }
+class LuogoCasa extends LuogoAttivo { ... }      // zona del profilo (geohash 5)
+class LuogoPosizione extends LuogoAttivo { ... } // "Vicino a te" (geohash 5 + comune)
+class LuogoComune extends LuogoAttivo { ... }    // un comune scelto (suo centro)
+```
+Il **punto di partenza** delle ricerche è sempre il centro di una cella geohash di 5 caratteri
+(~5 km) o il centro di un comune: mai le coordinate lette dal GPS.
+
+Sul telefono si salvano con `shared_preferences` due valori **per uid** (`luogoAttivo_<uid>` e
+`comuniRecenti_<uid>`, al massimo 5 codici ISTAT): un altro account sullo stesso telefono non
+vede le scelte del primo, e all'uscita (`UscitaNotifier.esci`) i due valori si cancellano. Il
+luogo salvato contiene solo tipo, codice ISTAT e geohash 5, mai coordinate:
+```json
+{"tipo":"posizione","codice":"015146","geohash5":"u0nd9"}
+```
+Al riavvio `risolviLuogo` lo ritrasforma: se il codice non esiste più (comune soppresso) o il
+testo è rovinato si torna alla zona di casa, e senza zona a "nessun luogo".
+
+`LuogoAttivoNotifier` è un `AsyncNotifier`: il primo `build` aspetta il profilo e l'elenco dei
+comuni; poi `scegliComune`, `scegliZonaCasa` e `impostaPosizione` cambiano lo stato subito e
+salvano dopo. Un contatore di versione fa vincere **l'ultima scelta**: se la lettura della
+posizione finisce dopo che il papà ha già scelto Roma, il suo risultato si scarta.
+
+Le preferenze che non si leggono (memoria piena, plugin assente nei test) non bloccano nulla:
+la barra funziona per la sessione e l'errore si ignora **esplicitamente** con un commento.
+
+### 4. "Usa la mia posizione" senza geocodifica (`servizio_posizione_barra.dart`)
+Si riusa la lettura di M1 (`leggiPosizioneArrotondata`: permesso, servizi attivi, 15 s di
+tempo), si calcola il geohash di 5 caratteri e si cerca il comune più vicino **nell'elenco**:
+nessuna richiesta a servizi esterni. Se il comune più vicino è a più di 30 km il papà non è in
+Italia (`ErroreLuogo.fuoriItalia`). Le coordinate lette vivono solo dentro la funzione.
+
+### 5. Papà vicini dal luogo attivo
+`elencoViciniProvider` ora guarda `luogoAttivoProvider`. In `lib/core/geo/vicinanza.dart` le
+funzioni `celleEntroRaggioDa(punto, raggio)` e `pianoQueryDa(punto, raggio)` fanno quello che
+facevano già le versioni "da una cella", ma partendo da un punto qualsiasi (il centro di Roma):
+celle i cui centri distano al massimo raggio + mezza diagonale, divise in gruppi da 24 per le
+query `whereIn`. Anche la fascia della scheda ("entro 5 km") si calcola dal luogo attivo con
+`fasciaDaPunto`. Senza luogo lo stato ha `senzaLuogo: true` e **nessuna query** parte.
+
+### 6. Zona di casa facoltativa
+- `Profilo`: `citta`, `paese`, `geohash` possono essere `null` (tutti e tre insieme);
+  `haZona` lo dice; `zonaCambiataIl` è l'ora dell'ultimo cambio della zona.
+- Il profilo nasce **senza zona** (onboarding a 4 passi). La zona si imposta o toglie con
+  `RepositoryProfili.impostaZona` / `togliZona`: un batch che scrive il profilo e
+  `utenti/{uid}.cittaManuale` (che con "togli" si cancella con `FieldValue.delete()`).
+- Limite di 24 ore: prima un solo campo (`identitaCambiataIl`) valeva per nome e zona; ora
+  `zonaCambiataIl` vale per la zona e `identitaCambiataIl` solo per il nome, così cambiare il
+  nome non blocca la zona e viceversa. Togliere la zona non aggiorna `zonaCambiataIl`: rimetterla
+  subito dopo resta bloccato (evita il "salto" da una città all'altra passando per il vuoto).
+- `ServizioZona.cercaCitta` usa l'elenco e non più la geocodifica; dalla posizione, se la
+  geocodifica non risponde, si ripiega sul comune più vicino.
+
+### 7. Le regole (`firestore.rules`)
+```
+function zonaRispettata() {             // nell'update del profilo
+  let d = request.resource.data;
+  let prima = resource.data.get('zonaCambiataIl', null);
+  let dopo = d.get('zonaCambiataIl', null);
+  let cambia = d.diff(resource.data).affectedKeys().hasAny(['citta', 'paese', 'geohash']);
+  return !cambia || d.geohash == null
+    ? dopo == prima                                    // invariata o tolta
+    : (dopo == request.time                            // impostata o cambiata
+      && (prima == null || request.time >= prima + duration.value(24, 'h')));
+}
+```
+`zonaValida(d)` accetta i quattro campi della zona tutti `null` oppure città, paese e geohash di
+5 caratteri insieme (il quartiere solo se c'è la città). In creazione `zonaCambiataIl` è `null`
+senza zona e l'ora del server con la zona (solo i dati di prova la creano così).
+La query dei vicini non cambia:
+un profilo senza zona non ha `geohash` e quindi non compare in nessuna `whereIn` sulle celle.
+
+### 8. Provare
+```bash
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+flutter test test/core test/flussi test/models test/providers test/schermate test/services
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY firebase emulators:exec \
+  --project demo-popi --only auth,firestore,storage "flutter test test/regole"
+# dati di prova: tre papà romani e un profilo senza zona
+dart run tool/dati_prova_vicini.dart --senza-zona
+```
+Nei test i finti `RepositoryComuniFinto` (15 comuni) e `PreferenzeLocaliFinte` (in memoria)
+sono già inclusi in `FintiM3M4().override`: nessun test legge l'asset vero tramite plugin.
+
 ## S1 — Primo controllo di sicurezza: segreti, configurazioni e regole
 
 Questo capitolo spiega come si fa da zero un controllo di sicurezza di un'app Flutter +

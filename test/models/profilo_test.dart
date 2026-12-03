@@ -9,10 +9,10 @@ import '../providers/finti_profilo.dart';
 
 void main() {
   group('Profilo', () {
-    test('toMap/fromMap: andata e ritorno con i 16 campi di §5.5', () {
+    test('toMap/fromMap: andata e ritorno con i 17 campi (§5.5 + zonaCambiataIl)', () {
       final p = profiloCompleto(fotoAggiornataIl: DateTime.utc(2026, 12, 1));
       expect(p.toMap().keys.toSet(), Profilo.campi.toSet());
-      expect(Profilo.campi, hasLength(16));
+      expect(Profilo.campi, hasLength(17));
       expect(Profilo.fromMap(p.toMap()), p);
       expect(p.haFoto, isTrue);
     });
@@ -71,22 +71,17 @@ void main() {
       expect(const BozzaProfilo().dati(), isNull);
     });
 
-    test('dati(): valori puliti, quartiere solo se mostrato e da posizione', () {
+    test('dati(): valori puliti; P5.0: la zona non serve e non si salva', () {
       final d = valida().dati()!;
       expect(d.nomeVisualizzato, 'Gian Luca');
-      expect(d.quartiere, 'Brera');
-      expect(valida().copia(mostraQuartiere: false).dati()!.quartiere, isNull);
-      final manuale = valida().copia(
-        zona: const Zona(
-          citta: 'Milano',
-          quartiere: 'Brera',
-          paese: 'IT',
-          geohash: 'u0nd9',
-          origine: OrigineZona.manuale,
-        ),
-      );
-      expect(manuale.dati()!.quartiere, isNull);
       expect(d.visibile, isTrue);
+      // Senza zona la bozza è comunque valida (citta-ricerca.md §3.6).
+      const senzaZona = BozzaProfilo(nome: 'Luca', interessi: ['bici']);
+      expect(senzaZona.valida, isTrue);
+      expect(senzaZona.dati(), isNotNull);
+      // Il quartiere resta calcolato per le schermate di M1, ma non è nei dati.
+      expect(valida().quartiereDaSalvare, 'Brera');
+      expect(valida().copia(mostraQuartiere: false).quartiereDaSalvare, isNull);
     });
 
     test('alternaInteresse: l\'undicesimo non si seleziona (CP3)', () {

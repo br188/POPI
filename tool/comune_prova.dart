@@ -273,6 +273,7 @@ Future<Map<String, String>> preparaPapaDiProva() async {
       'creatoIl': vecchio,
       'aggiornatoIl': vecchio,
       'identitaCambiataIl': vecchio,
+      'zonaCambiataIl': vecchio, // P5.0
     };
   }
   await scriviDocumenti(documenti);

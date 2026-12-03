@@ -4,13 +4,18 @@
 //   firebase emulators:start --project demo-popi --only auth,firestore,storage
 //   dart run tool/dati_prova_vicini.dart          # dati di §12.1
 //   dart run tool/dati_prova_vicini.dart --molti  # + 45 papà nella cella u0nd9 (CV6)
+//   dart run tool/dati_prova_vicini.dart --senza-zona  # il cercatore SENZA zona
+//                                                      # di casa (P5.0, §3.3–§3.4)
 //
 // Crea:
 // - l'utente che cerca: cercatore@prova.it / Password1, email verificata,
 //   consensi correnti, profilo completo nella cella u0nd9 (Milano);
 // - i profili P0–P7 (celle a distanze note), PN (nascosto), PS (sospeso),
 //   F1–F4 (fasce d'età e interessi della tabella §12.2), con uid
-//   `prova-P0`, `prova-F1`... (solo Firestore, nessun account Auth).
+//   `prova-P0`, `prova-F1`... (solo Firestore, nessun account Auth);
+// - P5.0 (citta-ricerca.md): tre papà a Roma (`prova-R1`–`R3`, da cercare
+//   con la barra della città) e `prova-SZ`, un profilo visibile SENZA zona
+//   di casa che non deve comparire in nessun elenco (CR16).
 //
 // Scrive con il token speciale "owner" dell'emulatore, che salta le regole:
 // funziona SOLO sull'emulatore, mai su un progetto reale.
@@ -47,6 +52,13 @@ profiliDiProva = [
   ('prova-F2', 'u0ndd', ['3-5', '6-10'], ['cucina', 'parchi'], true, false),
   ('prova-F3', 'u0ndc', [], ['calcio', 'parchi'], true, false),
   ('prova-F4', 'u0ndc', ['0-2', '3-5'], ['lettura'], true, false),
+];
+
+/// P5.0: papà a Roma (celle intorno al centro di Roma dell'elenco, sr2yk).
+const List<(String, String, List<String>, List<String>)> romaniDiProva = [
+  ('prova-R1', 'sr2yk', ['3-5'], ['calcio']),
+  ('prova-R2', 'sr2y7', ['0-2'], ['parchi']),
+  ('prova-R3', 'sr2yh', [], ['museiCultura']),
 ];
 
 Future<(int, Map<String, dynamic>)> _chiama(
@@ -107,9 +119,12 @@ Future<void> _scrivi(String percorso, Map<String, Object?> campi) async {
   if (stato != 200) throw StateError('Scrittura di $percorso fallita: $json');
 }
 
+/// Un profilo di prova. Con [cella] `null` il profilo non ha la zona di
+/// casa (P5.0): città, paese, geohash, quartiere e `zonaCambiataIl` null.
 Map<String, Object?> _profilo({
   required String nome,
-  required String cella,
+  required String? cella,
+  String citta = 'Milano',
   required List<String> fasce,
   required List<String> interessi,
   bool visibile = true,
@@ -122,9 +137,9 @@ Map<String, Object?> _profilo({
   'interessi': interessi,
   'figliNumero': fasce.isEmpty ? null : fasce.length,
   'figliFasce': fasce,
-  'citta': 'Milano',
+  'citta': cella == null ? null : citta,
   'quartiere': null,
-  'paese': 'IT',
+  'paese': cella == null ? null : 'IT',
   'geohash': cella,
   'visibile': visibile,
   'sospeso': sospeso,
@@ -132,6 +147,7 @@ Map<String, Object?> _profilo({
   'creatoIl': creato,
   'aggiornatoIl': creato,
   'identitaCambiataIl': creato,
+  'zonaCambiataIl': cella == null ? null : creato,
 };
 
 /// Crea (o ritrova) l'utente che cerca e ne verifica l'email. Restituisce l'uid.
@@ -188,6 +204,7 @@ Future<void> main(List<String> argomenti) async {
   final vecchio = ora.subtract(const Duration(days: 30)); // livello Attivo
   final recente = ora.subtract(const Duration(days: 2)); // livello Nuovo
 
+  final senzaZona = argomenti.contains('--senza-zona');
   try {
     final uid = await _creaCercatore();
     await _scrivi('utenti/$uid', {
@@ -199,13 +216,14 @@ Future<void> main(List<String> argomenti) async {
       'terminiAccettatiIl': ora,
       'creatoIl': ora,
       'aggiornatoIl': ora,
-      'cittaManuale': false,
+      // P5.0: cittaManuale c'è solo con la zona di casa.
+      if (!senzaZona) 'cittaManuale': false,
     });
     await _scrivi(
       'profili/$uid',
       _profilo(
         nome: 'Cercatore',
-        cella: 'u0nd9',
+        cella: senzaZona ? null : 'u0nd9',
         fasce: ['3-5'],
         interessi: ['calcio', 'parchi', 'lettura'],
         creato: vecchio,
@@ -229,6 +247,30 @@ Future<void> main(List<String> argomenti) async {
       );
     }
 
+    for (final (id, cella, fasce, interessi) in romaniDiProva) {
+      await _scrivi(
+        'profili/$id',
+        _profilo(
+          nome: id.substring('prova-'.length),
+          cella: cella,
+          citta: 'Roma',
+          fasce: fasce,
+          interessi: interessi,
+          creato: vecchio,
+        ),
+      );
+    }
+    await _scrivi(
+      'profili/prova-SZ',
+      _profilo(
+        nome: 'SenzaZona',
+        cella: null,
+        fasce: const [],
+        interessi: const ['calcio'],
+        creato: vecchio,
+      ),
+    );
+
     var molti = 0;
     if (argomenti.contains('--molti')) {
       for (; molti < 45; molti++) {
@@ -248,7 +290,9 @@ Future<void> main(List<String> argomenti) async {
 
     stdout.writeln(
       'Dati di prova caricati: utente $emailCercatore / '
-      '$passwordCercatore, ${profiliDiProva.length} profili di §12.1'
+      '$passwordCercatore${senzaZona ? ' (senza zona di casa)' : ''}, '
+      '${profiliDiProva.length} profili di §12.1, '
+      '${romaniDiProva.length} a Roma, 1 senza zona'
       '${molti > 0 ? ' + $molti nella cella u0nd9' : ''}.',
     );
   } on SocketException {

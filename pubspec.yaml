@@ -27,6 +27,8 @@ dependencies:
   geocoding: ^5.0.1
   image_picker: ^1.2.4
   image: ^4.13.1
+  # P5.0: luogo attivo e città recenti salvati solo sul telefono (citta-ricerca §4.3).
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -38,6 +40,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # P5.0: elenco dei comuni italiani incluso nell'app (fonte in assets/comuni/FONTE.md).
+  assets:
+    - assets/comuni/comuni_it.json
   # Font inclusi come asset (licenza OFL in assets/fonts/): nessun download a runtime.
   fonts:
     - family: Fraunces

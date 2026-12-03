@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../models/bozza_profilo.dart';
 import '../models/profilo.dart';
+import '../models/zona.dart';
 
 /// Cosa succede alla foto in un aggiornamento del profilo.
 enum CambioFoto {
@@ -38,24 +39,34 @@ abstract interface class RepositoryProfili {
   /// URL di download della foto, oppure `null` se non esiste.
   Future<String?> urlFoto(String uid);
 
-  /// Crea il profilo a fine onboarding con un'unica scrittura (batch) che
-  /// aggiorna anche `utenti/{uid}.cittaManuale` (§3.6).
-  /// [conFoto] = `true` se la foto è già stata caricata.
+  /// Crea il profilo a fine onboarding, SENZA zona di casa (P5.0,
+  /// citta-ricerca.md §3.6). [conFoto] = `true` se la foto è già stata
+  /// caricata.
   Future<void> creaProfilo(
     String uid,
     DatiProfilo dati, {
     required bool conFoto,
-    required bool cittaManuale,
   });
 
-  /// Aggiorna solo i campi cambiati rispetto a [originale] (§3.8).
-  /// Se [cittaManuale] non è `null`, nello stesso batch aggiorna anche
-  /// `utenti/{uid}.cittaManuale`.
+  /// Aggiorna solo i campi cambiati rispetto a [originale] (§3.8). La zona
+  /// non passa da qui: vedi [impostaZona] e [togliZona].
   Future<void> aggiornaProfilo(
     String uid, {
     required Profilo originale,
     required DatiProfilo nuovi,
     CambioFoto foto = CambioFoto.invariata,
-    bool? cittaManuale,
   });
+
+  /// Imposta o cambia la zona di casa (citta-ricerca.md §3.5, RR4): in un
+  /// batch il profilo (zona, quartiere se mostrato, `zonaCambiataIl`) e
+  /// `utenti/{uid}.cittaManuale` (origine della zona).
+  Future<void> impostaZona(
+    String uid,
+    Zona zona, {
+    required bool mostraQuartiere,
+  });
+
+  /// Toglie la zona di casa (RR6, RR14): profilo con la zona a `null`
+  /// (`zonaCambiataIl` invariato) e `cittaManuale` cancellato, in un batch.
+  Future<void> togliZona(String uid);
 }

@@ -109,7 +109,7 @@ void main() {
         expect(fasce['P1'], FasciaDistanza.entro5);
         expect(fasce['P3'], FasciaDistanza.da5a10);
         expect(fasce['P5'], FasciaDistanza.da10a25);
-        expect(s.papa.every((p) => p.profilo.geohash.isEmpty), isTrue);
+        expect(s.papa.every((p) => p.profilo.geohash == null), isTrue);
       },
     );
 
@@ -374,7 +374,7 @@ void main() {
       await fine();
       final p = await c.read(schedaPapaProvider('P3').future);
       expect(p!.fascia, FasciaDistanza.da5a10);
-      expect(p.profilo.geohash, isEmpty);
+      expect(p.profilo.geohash, isNull);
       expect(repo.letture, ['P3']);
     });
 
