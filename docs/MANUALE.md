@@ -1468,3 +1468,28 @@ Capitolo breve su tre ritocchi di P5.
 1. **Informativa.** I paragrafi di `docs/specifiche/informativa-P5.md` (città che guardi con cella di 5 km, zona di casa, eventi, ricerca del luogo, mappe, fonti) sono copiati in `lib/core/testi/testi_legali.dart`. La versione `2027-02-eventi-mappe-provvisoria` vive in `VersioniConsensi`: chi ha la versione precedente torna ai Consensi.
 2. **Mappa.** `MappaEventi` non usa più le immagini di OpenStreetMap. Legge lo stile con `ref.watch(stileMappaProvider)` e disegna `VectorTileLayer` (pacchetto `vector_map_tiles`) dentro la `FlutterMap`. Tre stati: caricamento (indicatore), dati (mappa), errore (riquadro "Mappa non disponibile", indirizzo testuale e "Riprova" che fa `ref.invalidate(stileMappaProvider)`). L'attribuzione `CostantiMappa.attribuzione` è un riquadro in basso a destra, sempre visibile, anche in caricamento e in errore. Nei test si sostituiscono `caricatoreStileProvider` (stile finto) e `costruttoreTessereProvider` (livello vuoto, perché il disegno vettoriale lascia timer attivi).
 3. **Chat dell'evento.** `BarraScrittura` accetta `avviso` (riga fissa "Non condividere telefono o indirizzo.") e `testoVietato` (qui `testoVietatoNellaChatEvento`): se il testo contiene telefono o email il messaggio non parte e compare l'errore in rosso, che sparisce appena si modifica il testo.
+
+## Sicurezza P5 — Perché un filtro sul telefono non è una protezione (controllo P5-R8)
+
+Il controllo di sicurezza degli eventi (registro in `docs/SICUREZZA.md` §8) insegna una regola
+che vale per tutta l'app: **ciò che il telefono nasconde, un client modificato lo vede comunque**.
+
+1. **Il `get` e la `list` sono due porte diverse.** In `firestore.rules` la lettura di un
+   evento singolo (`allow get`) controlla il blocco con l'organizzatore; la query (`allow list`)
+   no, perché le regole di una query non possono leggere un altro documento per ogni risultato.
+   Chi è bloccato non apre l'evento per id, ma lo trova con una query
+   `organizzatore == <uid>`: verificato sull'emulatore (SEC-013).
+2. **Ogni `list` deve restringere il perimetro.** Come per i profili (`cellaNellAreaDiRicerca`),
+   una query sugli eventi dovrebbe essere ammessa solo su celle vicine all'area di ricerca e solo
+   su eventi non ancora passati (SEC-014). Senza, con `startAfter` si scarica tutta la collezione.
+3. **Un limite che si aggira cambiando un campo non è un limite.** Se il centro della ricerca
+   (`areaRicerca`) si riscrive senza freni, il limite di area si aggira area per area: serve un
+   contatore nelle regole, come quello degli eventi creati (SEC-015).
+4. **Le dipendenze parlano con l'esterno.** Una mappa vettoriale scarica stile, tessere e font
+   da host decisi dallo stile stesso e li tiene in cache: ogni host va dichiarato
+   nell'informativa, la versione beta va fissata esatta (SEC-017, SEC-018, SEC-020).
+
+Come provarlo da soli: con gli emulatori accesi (`firebase emulators:exec --project demo-popi
+--only auth,firestore "..."`) si creano due utenti con l'API REST dell'emulatore di Auth, si
+semina un evento e un blocco con il token speciale `owner` (che salta le regole: solo
+sull'emulatore) e si confronta l'esito di `GET eventi/{id}` con quello di `:runQuery`.
