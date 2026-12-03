@@ -321,6 +321,21 @@ service cloud.firestore {
         + ').*');
     }
 
+    // Solo email e numeri di telefono, anche camuffati (parte di
+    // `contenutoVietato` senza i link): per la chat dell'evento, dove
+    // scrivono papà che non sono contatti tra loro (decisione P5.3, nota
+    // Bassa di BUG-017). I link restano ammessi come nella chat 1:1. Stessa
+    // espressione di `contieneEmailOTelefono` in testo_sicuro.dart.
+    function emailOTelefono(testo) {
+      return testo.matches('(?si).*('
+        + '[@\\x{FF20}\\x{FE6B}]'
+        + '|\\bchiocciola\\b'
+        + '|[(\\[][\\s\\p{Z}]*at[\\s\\p{Z}]*[)\\]]'
+        + '|(?:[0-9\\x{FF10}-\\x{FF19}]|\\b(?:zero|uno|due|tre|quattro|cinque|sei|sette|otto|nove)\\b)'
+        + '(?:[\\s\\p{Z}().-]*(?:[0-9\\x{FF10}-\\x{FF19}]|\\b(?:zero|uno|due|tre|quattro|cinque|sei|sette|otto|nove)\\b)){5}'
+        + ').*');
+    }
+
     // BUG-010: caratteri vietati in ogni testo libero (stessa lista di
     // `_caratteriVietati` in lib/core/validazione/testo_sicuro.dart):
     // controllo tranne l'a capo (anche tab e ritorno carrello), direzione del
@@ -902,11 +917,15 @@ service cloud.firestore {
     }
 
     // Chat dell'evento (P5.2, eventi.md §3.8): leggono i partecipanti
-    // attuali, organizzatore compreso (RE20). Nessun controllo di blocco:
-    // due papà bloccati tra loro all'evento di un terzo si filtrano sul
-    // telefono (§7.5).
+    // attuali, organizzatore compreso (RE20), purché non ci sia un blocco
+    // con l'organizzatore (BUG-016): così la protezione vale dall'istante
+    // del blocco, anche negli eventi da cui l'organizzatore non è ancora
+    // riuscito a togliere il papà bloccato (T6 a gruppi). Due papà bloccati
+    // tra loro all'evento di un TERZO si filtrano sul telefono (§7.5).
     function puoLeggereEvento(chat) {
-      return partecipa(chat.evento, request.auth.uid);
+      return partecipa(chat.evento, request.auth.uid)
+        && !bloccoTra(request.auth.uid,
+          get(percorsoEvento(chat.evento)).data.organizzatore);
     }
 
     // Chat dell'evento: scrivono i partecipanti con il profilo non sospeso,
@@ -944,6 +963,13 @@ service cloud.firestore {
         && haContenutoVisibile(d.testo)
         && d.testo == d.testo.trim()
         && d.inviatoIl == request.time;
+    }
+
+    // Nella chat dell'evento niente email né numeri di telefono, anche
+    // camuffati (decisione P5.3): ci scrivono papà che non sono contatti.
+    function testoAmmessoNellaChat(chatId) {
+      return get(percorsoChat(chatId)).data.tipo != 'evento'
+        || !emailOTelefono(request.resource.data.testo);
     }
 
     // Strategia di riepilogo della chat diretta (RiepilogoDiretta): a fine
@@ -1041,6 +1067,7 @@ service cloud.firestore {
         // RM1 consentito; RM2–RM7 negati.
         allow create: if puoScrivereChat(chatId)
           && messaggioValido()
+          && testoAmmessoNellaChat(chatId)
           && riepiloghiAggiornati(chatId, messaggioId);
 
         // RM8: messaggi immutabili (prova per le segnalazioni).
@@ -1165,6 +1192,13 @@ service cloud.firestore {
         'cambioImportanteIl', 'creatoIl', 'aggiornatoIl'];
     }
 
+    // Campo facoltativo (BUG-015): uid dell'ultimo papà tolto
+    // dall'organizzatore (T6). Non c'è alla creazione; lo scrive solo il -1
+    // dell'organizzatore, insieme alla cancellazione di quel partecipante.
+    function campiEventoFacoltativi() {
+      return ['ultimoRimosso'];
+    }
+
     // Campi che l'organizzatore può cambiare con la modifica (T4).
     function campiModificabiliEvento() {
       return ['titolo', 'descrizione', 'conBambini', 'fasceBambini', 'inizio', 'fine',
@@ -1191,8 +1225,9 @@ service cloud.firestore {
 
     // Controlli comuni a creazione e modifica (RE2, RE3, RE15).
     function eventoValido(d) {
-      return d.keys().hasOnly(campiEvento())
+      return d.keys().hasOnly(campiEvento().concat(campiEventoFacoltativi()))
         && d.keys().hasAll(campiEvento())
+        && d.get('ultimoRimosso', '') is string
         && d.organizzatore is string
         && testo(d.titolo, 5, 80)
         && testo(d.descrizione, 10, 1000)
@@ -1265,7 +1300,8 @@ service cloud.firestore {
     }
 
     // T5 (RE17): l'organizzatore annulla un evento attivo prima della fine.
-    // Un evento annullato non torna attivo (lo stato precedente deve essere
+    // BUG-017 (CE4): il motivo si valida come gli altri testi (niente
+    // email, link o numeri, anche camuffati). Un evento annullato non torna attivo (lo stato precedente deve essere
     // `attivo`). `rimosso` lo scrive solo la console (RE15).
     function annullamentoValido() {
       let d = request.resource.data;
@@ -1279,7 +1315,8 @@ service cloud.firestore {
         && d.annullatoIl == request.time
         && d.aggiornatoIl == request.time
         && testoPulito(d.motivoAnnullamento, 0, 200)
-        && !tagHtml(d.motivoAnnullamento);
+        && !tagHtml(d.motivoAnnullamento)
+        && !contenutoVietato(d.motivoAnnullamento);
     }
 
     // T2 (RE9–RE11): +1 esatto, mai oltre il massimo, su un evento attivo e
@@ -1303,22 +1340,29 @@ service cloud.firestore {
     // T3 (RE13) e T6 (RE24): -1 esatto.
     // - Un partecipante (non l'organizzatore) si ritira prima dell'inizio:
     //   la SUA partecipazione c'era e non c'è più.
-    // - L'organizzatore toglie un papà che blocca: la cancellazione di
-    //   `partecipanti/{lui}` è controllata (con il blocco) nella regola dei
-    //   partecipanti, che a sua volta richiede questo -1. Rischio residuo:
-    //   l'organizzatore può abbassare il numero del PROPRIO evento senza
-    //   togliere nessuno (le regole non sanno quale partecipante cercare);
-    //   l'unico effetto è far entrare più papà del massimo nel suo evento.
+    // - L'organizzatore toglie un papà che blocca (BUG-015): scrive il suo
+    //   uid in `ultimoRimosso` nella stessa scrittura, così le regole sanno
+    //   quale partecipazione cercare: c'era e non c'è più. Senza questo
+    //   l'organizzatore poteva abbassare il contatore senza togliere
+    //   nessuno e far entrare più papà del massimo. Un documento ha un solo
+    //   `ultimoRimosso`: ogni -1 corrisponde a una sola cancellazione (la
+    //   regola dei partecipanti controlla anche il blocco e lo stesso uid).
     function postoTolto(id) {
       let d = request.resource.data;
       let p = resource.data;
       let me = request.auth.uid;
-      return d.diff(p).affectedKeys().hasOnly(['numeroPartecipanti'])
-        && d.numeroPartecipanti == p.numeroPartecipanti - 1
+      return d.numeroPartecipanti == p.numeroPartecipanti - 1
         && d.numeroPartecipanti >= 1
         && request.time < p.inizio
-        && (p.organizzatore == me
-          || (partecipa(id, me) && !existsAfter(percorsoPartecipazione(id, me))));
+        && ((p.organizzatore != me
+            && d.diff(p).affectedKeys().hasOnly(['numeroPartecipanti'])
+            && partecipa(id, me) && !existsAfter(percorsoPartecipazione(id, me)))
+          || (p.organizzatore == me
+            && d.diff(p).affectedKeys().hasOnly(['numeroPartecipanti', 'ultimoRimosso'])
+            && d.get('ultimoRimosso', null) is string
+            && d.ultimoRimosso != me
+            && partecipa(id, d.ultimoRimosso)
+            && !existsAfter(percorsoPartecipazione(id, d.ultimoRimosso))));
     }
 
     match /eventi/{id} {
@@ -1345,6 +1389,7 @@ service cloud.firestore {
         && request.resource.data.numeroPartecipanti == 1
         && request.resource.data.stato == 'attivo'
         && request.resource.data.motivoAnnullamento == ''
+        && !('ultimoRimosso' in request.resource.data)
         && request.resource.data.annullatoIl == null
         && request.resource.data.cambioImportanteIl == null
         && request.resource.data.creatoIl == request.time
@@ -1370,9 +1415,14 @@ service cloud.firestore {
       match /partecipanti/{uid} {
         // RE19: l'elenco lo leggono solo i partecipanti (organizzatore
         // compreso); ognuno può controllare la PROPRIA partecipazione.
+        // BUG-016: con un blocco con l'organizzatore l'elenco non si legge
+        // più, anche prima che l'organizzatore tolga il papà bloccato.
         allow get: if verificato()
-          && (uid == request.auth.uid || partecipa(id, request.auth.uid));
-        allow list: if verificato() && partecipa(id, request.auth.uid);
+          && (uid == request.auth.uid
+            || (partecipa(id, request.auth.uid)
+              && !bloccoTra(request.auth.uid, get(percorsoEvento(id)).data.organizzatore)));
+        allow list: if verificato() && partecipa(id, request.auth.uid)
+          && !bloccoTra(request.auth.uid, get(percorsoEvento(id)).data.organizzatore);
 
         // T1 (insieme all'evento) e T2 (RE9, RE11, RE12): solo per sé, due
         // campi esatti (RE26: niente `presenza`).
@@ -1405,6 +1455,7 @@ service cloud.firestore {
               && request.time < get(percorsoEvento(id)).data.inizio)
             || (get(percorsoEvento(id)).data.organizzatore == request.auth.uid
               && uid != request.auth.uid
+              && getAfter(percorsoEvento(id)).data.get('ultimoRimosso', null) == uid
               && existsAfter(/databases/$(database)/documents/blocchi/$(request.auth.uid + '_' + uid))));
       }
     }

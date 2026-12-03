@@ -112,6 +112,8 @@ class EffettiBloccoEventi {
           ..delete(_partecipazione(da.id, chi))
           ..update(_evento(da.id), {
             Evento.campoNumeroPartecipanti: evento.numeroPartecipanti - 1,
+            // BUG-015: se tolgo lui dal mio evento dico alle regole chi.
+            if (da.organizzoIo) Evento.campoUltimoRimosso: altro,
           });
         // Mi ritiro: cancello anche il MIO riepilogo (T3).
         if (!da.organizzoIo) {

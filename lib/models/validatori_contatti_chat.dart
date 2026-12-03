@@ -94,3 +94,11 @@ ErroreTestoMessaggio? validaTestoMessaggio(String testo) {
   if (unita >= 0xD800 && unita <= 0xDBFF) fine--;
   return (testo.substring(0, fine), true);
 }
+
+/// Chat dell'evento (decisione P5.3): `true` se il testo GIÀ ripulito
+/// contiene un'email o un numero di telefono, anche camuffati. Le regole
+/// rifiutano questi messaggi (il messaggio diventerebbe "Non inviato"); la
+/// schermata può usarla per avvisare prima dell'invio con il testo
+/// "Non condividere telefono o indirizzo". I link restano ammessi, come
+/// nella chat 1:1.
+bool testoVietatoNellaChatEvento(String testo) => contieneEmailOTelefono(testo);

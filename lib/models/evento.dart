@@ -90,6 +90,11 @@ class Evento {
   static const String campoCreatoIl = 'creatoIl';
   static const String campoAggiornatoIl = 'aggiornatoIl';
 
+  /// Campo FACOLTATIVO (BUG-015), non in [campi]: uid dell'ultimo papà
+  /// tolto dall'organizzatore (T6). Le regole lo vogliono nello stesso
+  /// aggiornamento del -1, per sapere quale partecipazione è sparita.
+  static const String campoUltimoRimosso = 'ultimoRimosso';
+
   /// Tutti e soli i campi del documento (le regole li vogliono esatti).
   static const List<String> campi = [
     campoOrganizzatore,
@@ -350,8 +355,7 @@ class DatiEvento {
   final String notaCosto;
 
   /// Geohash di 4 caratteri del luogo (coerente con [luogo]).
-  String get geohash4 =>
-      codificaGeohash(luogo, CostantiEventi.precisioneCelle);
+  String get geohash4 => codificaGeohash(luogo, CostantiEventi.precisioneCelle);
 
   /// Cambiano data, ora, durata o luogo rispetto a [prima]? (→
   /// `cambioImportanteIl`, §3.6).
@@ -389,8 +393,9 @@ abstract final class CampiContatoreEventi {
   }
 
   final oggi = mezzanotte(ora);
-  final precedente =
-      giorno != null && mezzanotte(giorno) == oggi ? (nelGiorno ?? 0) : 0;
+  final precedente = giorno != null && mezzanotte(giorno) == oggi
+      ? (nelGiorno ?? 0)
+      : 0;
   if (precedente >= CostantiEventi.eventiMassimiAlGiorno) return null;
   return (giorno: oggi, numero: precedente + 1);
 }

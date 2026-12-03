@@ -153,18 +153,28 @@ void main() {
       expect(pulisciNome('Ma\u200Brio\u202E'), 'Mario');
       expect(pulisciNome('Mario\tRossi'), 'Mario Rossi');
       expect(pulisciNome('Mario\nRossi'), 'Mario Rossi');
-      expect(validaNome('<script>x</script>'), ErroreCampoProfilo.nomeNonAmmesso);
+      expect(
+        validaNome('<script>x</script>'),
+        ErroreCampoProfilo.nomeNonAmmesso,
+      );
       expect(validaNome('Mario > Luca'), ErroreCampoProfilo.nomeNonAmmesso);
-      expect(validaNome('mario chiocciola x'), ErroreCampoProfilo.nomeNonAmmesso);
+      expect(
+        validaNome('mario chiocciola x'),
+        ErroreCampoProfilo.nomeNonAmmesso,
+      );
       expect(validaNome('Ma\u200Brio'), isNull); // dopo la pulizia è "Mario"
     });
 
     test('presentazione: camuffamenti e HTML rifiutati, bidi tolto', () {
       expect(pulisciPresentazione('Ciao\u202E\nok\u0000'), 'Ciao\nok');
-      expect(validaPresentazione('scrivimi 333 123 45 67'),
-          ErroreCampoProfilo.presentazioneNonAmmessa);
-      expect(validaPresentazione('ciao <b>a</b>'),
-          ErroreCampoProfilo.presentazioneNonAmmessa);
+      expect(
+        validaPresentazione('scrivimi 333 123 45 67'),
+        ErroreCampoProfilo.presentazioneNonAmmessa,
+      );
+      expect(
+        validaPresentazione('ciao <b>a</b>'),
+        ErroreCampoProfilo.presentazioneNonAmmessa,
+      );
       expect(validaPresentazione('amo la bici <3'), isNull);
     });
 
@@ -176,14 +186,17 @@ void main() {
       expect(validaSaluto('Ciao, ci vediamo al parco?'), isNull);
     });
 
-    test('messaggio: invisibili tolti, solo invisibili = vuoto, link ammessi', () {
-      expect(pulisciTestoMessaggio(' apri \u202Egnp.exe '), 'apri gnp.exe');
-      expect(pulisciTestoMessaggio('\u200B\u200B'), '');
-      expect(pulisciTestoMessaggio('\u200D\u200D'), '');
-      expect(validaTestoMessaggio('\u200D'), ErroreTestoMessaggio.vuoto);
-      expect(validaTestoMessaggio('a\u0000'), ErroreTestoMessaggio.vuoto);
-      expect(validaTestoMessaggio('vedi http://x.it <b>'), isNull);
-    });
+    test(
+      'messaggio: invisibili tolti, solo invisibili = vuoto, link ammessi',
+      () {
+        expect(pulisciTestoMessaggio(' apri \u202Egnp.exe '), 'apri gnp.exe');
+        expect(pulisciTestoMessaggio('\u200B\u200B'), '');
+        expect(pulisciTestoMessaggio('\u200D\u200D'), '');
+        expect(validaTestoMessaggio('\u200D'), ErroreTestoMessaggio.vuoto);
+        expect(validaTestoMessaggio('a\u0000'), ErroreTestoMessaggio.vuoto);
+        expect(validaTestoMessaggio('vedi http://x.it <b>'), isNull);
+      },
+    );
 
     test('nota di segnalazione: pulita, solo invisibili = vuota', () {
       expect(pulisciNotaSegnalazione(' a\u202Eb '), 'ab');
@@ -230,6 +243,30 @@ void main() {
         'Papà 12345',
       ]) {
         expect(regole.hasMatch(t), contieneContattoOCamuffato(t), reason: t);
+      }
+    });
+  });
+
+  group('chat dell\'evento: email e telefoni (P5.3)', () {
+    test('email e numeri, anche camuffati, rifiutati', () {
+      for (final t in [
+        'mario@posta.it',
+        'mario chiocciola posta',
+        'mario (at) posta',
+        '333 123 45 67',
+        'tre tre tre uno due tre',
+      ]) {
+        expect(testoVietatoNellaChatEvento(t), isTrue, reason: t);
+      }
+    });
+    test('link, orari e numeri corti ammessi', () {
+      for (final t in [
+        'https://www.comune.it/parco',
+        'www.parco.it',
+        'Alle 16:30, siamo in 12',
+        'Ci vediamo al parco',
+      ]) {
+        expect(testoVietatoNellaChatEvento(t), isFalse, reason: t);
       }
     });
   });

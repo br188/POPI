@@ -202,6 +202,16 @@ List<Scr> _t3(String uid, int nuovo) => [
   Scr.cancella('eventi/$_e/partecipanti/$uid'),
 ];
 
+/// T6: l'organizzatore toglie [uid] (bloccato), numero [nuovo]. Con
+/// `ultimoRimosso` le regole sanno quale partecipazione cercare (BUG-015).
+List<Scr> _t6(String uid, int nuovo) => [
+  Scr.aggiorna('eventi/$_e', {
+    'numeroPartecipanti': nuovo,
+    'ultimoRimosso': uid,
+  }),
+  Scr.cancella('eventi/$_e/partecipanti/$uid'),
+];
+
 /// Invio di un messaggio nella chat dell'evento (T7).
 List<Scr> _invio(
   String chi, {
@@ -1233,7 +1243,7 @@ void definisciRegoleEventi() {
     casoRegola('RE13', 'A toglie B senza blocco', Esito.negato, () async {
       await _base();
       await _eventoAdmin(partecipanti: [uidA, uidB]);
-      return commit(_t3(uidB, 1), tA);
+      return commit(_t6(uidB, 1), tA);
     });
     casoRegola('RE13', 'ritiro con -2', Esito.negato, () async {
       await _base();
@@ -1645,16 +1655,42 @@ void definisciRegoleEventi() {
         return commit(annulla(), tA);
       },
     );
-    test(
-      'RE17: annullamento con un link nel motivo -> negato (CE4)',
+    casoRegola(
+      'RE17',
+      'annullamento con un link nel motivo (CE4, BUG-017)',
+      Esito.negato,
       () async {
         await _base();
         await _eventoAdmin();
-        expect(await commit(annulla(motivo: 'Info su www.sito.it'), tA), 403);
+        return commit(annulla(motivo: 'Info su www.sito.it'), tA);
       },
-      skip:
-          'BUG-017 aperto: il motivo dell\'annullamento ammette link, '
-          'email e numeri (le regole non applicano contenutoVietato)',
+    );
+    for (final motivo in [
+      'Scrivimi a mario@posta.it',
+      'mario chiocciola posta punto it',
+      'Chiamami al 333 123 45 67',
+      'tre tre tre uno due tre',
+    ]) {
+      casoRegola(
+        'RE17',
+        'motivo vietato (BUG-017): $motivo',
+        Esito.negato,
+        () async {
+          await _base();
+          await _eventoAdmin();
+          return commit(annulla(motivo: motivo), tA);
+        },
+      );
+    }
+    casoRegola(
+      'RE17',
+      'motivo ammesso (BUG-017): Pioggia, rinviamo',
+      Esito.consentito,
+      () async {
+        await _base();
+        await _eventoAdmin();
+        return commit(annulla(motivo: 'Pioggia forte, rinviamo alle 16'), tA);
+      },
     );
     casoRegola('RE17', 'motivo oltre 200 caratteri', Esito.negato, () async {
       await _base();
@@ -2020,6 +2056,110 @@ void definisciRegoleEventi() {
       await _eventoAdmin(partecipanti: [uidA, uidB]);
       return interrogaColl('chat', tB, limit: 20);
     });
+  });
+
+  // ===== Contatti nella chat dell'evento (decisione P5.3) =====
+  group('Chat dell\'evento: niente email e telefoni', () {
+    for (final testo in [
+      'Scrivimi a mario@posta.it',
+      'mario chiocciola posta punto it',
+      'Il mio numero: 333 123 45 67',
+      'zero tre tre tre uno due',
+    ]) {
+      casoRegola('P5.3', 'messaggio vietato: $testo', Esito.negato, () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        return commit(_invio(uidB, testo: testo), tB);
+      });
+    }
+    casoRegola('P5.3', 'un link resta ammesso', Esito.consentito, () async {
+      await _base();
+      await _eventoAdmin(partecipanti: [uidA, uidB]);
+      return commit(
+        _invio(uidB, testo: 'Il parco: https://www.comune.it/parco'),
+        tB,
+      );
+    });
+    casoRegola('P5.3', 'orario e 5 cifre ammessi', Esito.consentito, () async {
+      await _base();
+      await _eventoAdmin(partecipanti: [uidA, uidB]);
+      return commit(_invio(uidB, testo: 'Alle 16:30, siamo in 12345'), tB);
+    });
+  });
+
+  // ===== Blocco con l'organizzatore (BUG-016) =====
+  group('BUG-016 blocco con l\'organizzatore nella chat dell\'evento', () {
+    casoRegola(
+      'BUG-016',
+      'A blocca B: B non legge la chat',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        await bloccoAdmin(uidA, uidB);
+        return leggiDoc(_chatE, tB);
+      },
+    );
+    casoRegola(
+      'BUG-016',
+      'B blocca A: B non scrive nella chat',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        await bloccoAdmin(uidB, uidA);
+        return commit(_invio(uidB), tB);
+      },
+    );
+    casoRegola(
+      'BUG-016',
+      'A blocca B: B non elenca i messaggi',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        await bloccoAdmin(uidA, uidB);
+        return interrogaColl('messaggi', tB, padre: _chatE, limit: 20);
+      },
+    );
+    casoRegola(
+      'BUG-016',
+      'A blocca B: B non elenca i partecipanti',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        await bloccoAdmin(uidA, uidB);
+        return interrogaColl(
+          'partecipanti',
+          tB,
+          padre: 'eventi/$_e',
+          limit: 20,
+        );
+      },
+    );
+    casoRegola(
+      'BUG-016',
+      'A blocca B: B legge ancora la propria partecipazione',
+      Esito.consentito,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        await bloccoAdmin(uidA, uidB);
+        return leggiDoc('eventi/$_e/partecipanti/$uidB', tB);
+      },
+    );
+    casoRegola(
+      'BUG-016',
+      'C (non bloccato) scrive ancora',
+      Esito.consentito,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB, uidC]);
+        await bloccoAdmin(uidA, uidB);
+        return commit(_invio(uidC), tC);
+      },
+    );
   });
 
   // ===== RE21 =====
@@ -2403,7 +2543,7 @@ void definisciRegoleEventi() {
       () async {
         await _base();
         await _eventoAdmin(partecipanti: [uidA, uidB]);
-        return commit([blocco(), ..._t3(uidB, 1)], tA);
+        return commit([blocco(), ..._t6(uidB, 1)], tA);
       },
     );
     casoRegola(
@@ -2413,7 +2553,7 @@ void definisciRegoleEventi() {
       () async {
         await _base();
         await _eventoAdmin(partecipanti: [uidA, uidB]);
-        return commit(_t3(uidB, 1), tA);
+        return commit(_t6(uidB, 1), tA);
       },
     );
     casoRegola(
@@ -2424,7 +2564,7 @@ void definisciRegoleEventi() {
         await _base();
         await _eventoAdmin(partecipanti: [uidA, uidB]);
         await bloccoAdmin(uidB, uidA);
-        return commit(_t3(uidB, 1), tA);
+        return commit(_t6(uidB, 1), tA);
       },
     );
     casoRegola(
@@ -2435,7 +2575,7 @@ void definisciRegoleEventi() {
         await _base();
         await _eventoAdmin(partecipanti: [uidA, uidB]);
         await bloccoAdmin(uidA, uidB);
-        return commit(_t3(uidB, 1), tA);
+        return commit(_t6(uidB, 1), tA);
       },
     );
     casoRegola(
@@ -2445,7 +2585,58 @@ void definisciRegoleEventi() {
       () async {
         await _base();
         await _eventoAdmin(partecipanti: [uidA, uidB, uidC]);
-        return commit([blocco(), ..._t3(uidC, 2)], tA);
+        return commit([blocco(), ..._t6(uidC, 2)], tA);
+      },
+    );
+    casoRegola(
+      'RE24',
+      'blocco e cancellazione senza ultimoRimosso (BUG-015)',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB]);
+        return commit([blocco(), ..._t3(uidB, 1)], tA);
+      },
+    );
+    casoRegola(
+      'RE24',
+      'ultimoRimosso = C ma cancella B (BUG-015)',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB, uidC]);
+        return commit([
+          blocco(),
+          Scr.aggiorna('eventi/$_e', {
+            'numeroPartecipanti': 2,
+            'ultimoRimosso': uidC,
+          }),
+          Scr.cancella('eventi/$_e/partecipanti/$uidB'),
+        ], tA);
+      },
+    );
+    casoRegola(
+      'RE24',
+      'A blocca B e C ma un solo -1 per due cancellazioni (BUG-015)',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB, uidC]);
+        await bloccoAdmin(uidA, uidC);
+        return commit([
+          blocco(),
+          ..._t6(uidB, 2),
+          Scr.cancella('eventi/$_e/partecipanti/$uidC'),
+        ], tA);
+      },
+    );
+    casoRegola(
+      'RE24',
+      'ultimoRimosso alla creazione dell\'evento',
+      Esito.negato,
+      () async {
+        await _base();
+        return commit(_t1(cambi: {'ultimoRimosso': uidB}), tA);
       },
     );
     casoRegola('RE24', 'blocco senza il -1', Esito.negato, () async {
@@ -2629,13 +2820,12 @@ void definisciRegoleEventi() {
     });
   });
 
-  // ===== Rischi residui dichiarati dallo sviluppatore =====
-  group('Rischi residui P5.2', () {
+  // ===== Rischi residui P5.2, corretti (BUG-015, BUG-016) =====
+  group('Rischi residui P5.2 (corretti)', () {
     casoRegola(
-      'RISCHIO',
-      'A abbassa numeroPartecipanti del proprio evento senza togliere nessuno '
-          '(noto: oggi consentito, vedi BUG-015)',
-      Esito.consentito,
+      'BUG-015',
+      'A abbassa numeroPartecipanti del proprio evento senza togliere nessuno',
+      Esito.negato,
       () async {
         await _base();
         await _eventoAdmin(partecipanti: [uidA, uidB, uidC], max: 3);
@@ -2644,9 +2834,40 @@ void definisciRegoleEventi() {
         ], tA);
       },
     );
+    casoRegola(
+      'BUG-015',
+      'A abbassa il numero dichiarando ultimoRimosso senza cancellarlo',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB, uidC], max: 3);
+        await bloccoAdmin(uidA, uidB);
+        return commit([
+          Scr.aggiorna('eventi/$_e', {
+            'numeroPartecipanti': 2,
+            'ultimoRimosso': uidB,
+          }),
+        ], tA);
+      },
+    );
+    casoRegola(
+      'BUG-015',
+      'A porta maxPartecipanti sotto il numero attuale',
+      Esito.negato,
+      () async {
+        await _base();
+        await _eventoAdmin(partecipanti: [uidA, uidB, uidC], max: 5);
+        return commit([
+          Scr.aggiorna('eventi/$_e', {
+            'maxPartecipanti': 2,
+            'aggiornatoIl': server,
+          }),
+        ], tA);
+      },
+    );
 
-    test('RISCHIO: con il numero abbassato entra un 4o papà in un evento da 3 '
-        '(partecipanti reali > massimo, vedi BUG-015)', () async {
+    test('BUG-015: il numero non si abbassa, quindi un 4o papà non entra in '
+        'un evento da 3', () async {
       if (motivoSalto != null) {
         markTestSkipped(motivoSalto!);
         return;
@@ -2658,10 +2879,10 @@ void definisciRegoleEventi() {
         await commit([
           Scr.aggiorna('eventi/$_e', {'numeroPartecipanti': 2}),
         ], tA),
-        200,
+        403,
       );
-      expect(await commit(_t2('utenteD', 3), token('utenteD')), 200);
-      expect(await _contaPartecipanti(), 4, reason: 'oltre il massimo di 3');
+      expect(await commit(_t2('utenteD', 4), token('utenteD')), 403);
+      expect(await _contaPartecipanti(), 3, reason: 'mai oltre il massimo');
     });
 
     test(
@@ -2683,7 +2904,10 @@ void definisciRegoleEventi() {
             'creatoIl': server,
           }),
           for (final id in ['e1', 'e2', 'e3']) ...[
-            Scr.aggiorna('eventi/$id', {'numeroPartecipanti': 1}),
+            Scr.aggiorna('eventi/$id', {
+              'numeroPartecipanti': 1,
+              'ultimoRimosso': uidB,
+            }),
             Scr.cancella('eventi/$id/partecipanti/$uidB'),
           ],
         ];
@@ -2712,7 +2936,10 @@ void definisciRegoleEventi() {
             'creatoIl': server,
           }),
           for (final id in ids) ...[
-            Scr.aggiorna('eventi/$id', {'numeroPartecipanti': 1}),
+            Scr.aggiorna('eventi/$id', {
+              'numeroPartecipanti': 1,
+              'ultimoRimosso': uidB,
+            }),
             Scr.cancella('eventi/$id/partecipanti/$uidB'),
           ],
         ], tA);
@@ -2728,8 +2955,8 @@ void definisciRegoleEventi() {
     });
 
     test(
-      'RISCHIO T6: dopo il blocco di 3 eventi su 5, B blocccato resta nei '
-      'restanti e può ancora scrivere nelle loro chat (vedi BUG-016)',
+      'BUG-016: dopo il blocco di 3 eventi su 5, B resta nei restanti ma non '
+      'legge né scrive più le loro chat',
       () async {
         if (motivoSalto != null) {
           markTestSkipped(motivoSalto!);
@@ -2747,15 +2974,19 @@ void definisciRegoleEventi() {
             'creatoIl': server,
           }),
           for (final id in ['e1', 'e2', 'e3']) ...[
-            Scr.aggiorna('eventi/$id', {'numeroPartecipanti': 1}),
+            Scr.aggiorna('eventi/$id', {
+              'numeroPartecipanti': 1,
+              'ultimoRimosso': uidB,
+            }),
             Scr.cancella('eventi/$id/partecipanti/$uidB'),
           ],
         ];
         expect(await commit(batch, tA), 200, reason: ultimaRisposta);
         // B non vede più gli eventi di A (bloccoTra) ...
         expect(await leggiDoc('eventi/e4', tB), 403);
-        // ... ma, finché non viene tolto, legge e scrive nella chat di e4.
-        expect(await leggiDoc('chat/evento_e4', tB), 200);
+        // ... né la chat di e4, anche se non è ancora stato tolto.
+        expect(await leggiDoc('chat/evento_e4', tB), 403);
+        expect(await leggiDoc('eventi/e4/partecipanti/$uidA', tB), 403);
         expect(
           await commit([
             Scr.crea('chat/evento_e4/messaggi/m1', {
@@ -2772,14 +3003,19 @@ void definisciRegoleEventi() {
               },
             }),
           ], tB),
-          200,
-          reason: 'B bloccato scrive ancora nella chat di A',
+          403,
+          reason: 'B bloccato non scrive nella chat di A',
         );
+        // A, organizzatore, continua a scrivere nella chat di e4.
+        expect(await leggiDoc('chat/evento_e4', tA), 200);
         // Una transazione successiva sistema gli altri eventi (blocco già
         // presente): A toglie B dagli ultimi due.
         final seguito = [
           for (final id in ['e4', 'e5']) ...[
-            Scr.aggiorna('eventi/$id', {'numeroPartecipanti': 1}),
+            Scr.aggiorna('eventi/$id', {
+              'numeroPartecipanti': 1,
+              'ultimoRimosso': uidB,
+            }),
             Scr.cancella('eventi/$id/partecipanti/$uidB'),
           ],
         ];
