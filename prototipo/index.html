@@ -27,7 +27,10 @@
   --cornice:#0d0a09;--stage:#120E0C;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;max-width:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{--altezza:100vh}
+@supports (height:100dvh){:root{--altezza:100dvh}}
 body{background:var(--stage);background-color:#EFE4D3;color:var(--testo);font:400 16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 :root[data-theme="dark"] body{background-color:#120E0C}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{background-color:#120E0C}}
@@ -39,10 +42,10 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 :focus-visible{outline:3px solid var(--primario);outline-offset:2px}
 
 /* Palcoscenico */
-.stage{height:100dvh;display:flex;justify-content:center;align-items:center;gap:48px}
+.stage{height:var(--altezza);width:100%;display:flex;justify-content:center;align-items:center;gap:48px}
 .lato{display:none}
-.device{position:relative;width:100%;height:100dvh;background:var(--sfondo);display:flex;flex-direction:column;overflow:hidden}
-.protobar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 4px) max(16px,env(safe-area-inset-right)) 4px max(16px,env(safe-area-inset-left));background:var(--superficie);border-bottom:1px solid var(--linea);min-height:44px}
+.device{position:relative;width:100%;max-width:100%;height:var(--altezza);background:var(--sfondo);display:flex;flex-direction:column;overflow:hidden}
+.protobar{display:flex;align-items:center;gap:8px;padding:4px max(16px,env(safe-area-inset-right)) 4px max(16px,env(safe-area-inset-left));background:var(--superficie);border-bottom:1px solid var(--linea);min-height:44px}
 .protobar b{font:600 13px Inter,sans-serif;color:var(--testo2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{border:1.5px solid var(--bordo);background:transparent;border-radius:999px;padding:6px 14px;min-height:36px;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center;justify-content:center}
 .statusbar{display:none}
@@ -58,6 +61,18 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .tab[aria-current="page"] .pillbg{background:var(--primario-bg)}
 .pillbg{padding:3px 18px;border-radius:999px;display:flex}
 
+/* Telefono reale: niente cornice, testo dei campi >=16px (niente zoom iOS), nulla fuori dai bordi */
+input,textarea,select{font-size:16px;max-width:100%;touch-action:manipulation;min-width:0}
+button,a,label{touch-action:manipulation}
+.screen,.screen *{overflow-wrap:anywhere}
+.screen svg,.screen img{max-width:100%}
+.protobar{flex-wrap:wrap;min-width:0}
+.protobar .pill{max-width:100%;flex:none}
+.toast{max-width:calc(100% - 32px)}
+.foglio,.dialogo{max-width:100%;overflow-wrap:anywhere}
+.vel.dlg{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.dialogo{max-height:100%;overflow:auto}
+.tab{min-width:0;padding:0 2px}
 @media (min-width:760px) and (min-height:700px){
   body{overflow:auto}
   .stage{padding:24px}
@@ -486,6 +501,21 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 </div>
 
 <script>
+/* Altezza reale dell'area visibile (iframe, barre del browser, tastiera virtuale) */
+(function(){
+  var vv=window.visualViewport,r=document.documentElement;
+  function agg(){
+    var h=window.innerHeight,c=r.clientHeight;if(vv&&vv.height>0)h=Math.min(h,vv.height);if(c>0)h=Math.min(h,c>h-2?h:c);
+    r.style.setProperty('--altezza',Math.round(h)+'px');
+    window.scrollTo(0,0);
+    var a=document.activeElement;
+    if(a&&a.matches&&a.matches('input,textarea')){setTimeout(function(){try{a.scrollIntoView({block:'nearest'})}catch(e){}},0)}
+  }
+  if(vv){vv.addEventListener('resize',agg);vv.addEventListener('scroll',agg)}
+  window.addEventListener('resize',agg);window.addEventListener('orientationchange',agg);
+  document.addEventListener('focusin',function(){setTimeout(agg,50);setTimeout(agg,300)});
+  agg();
+})();
 (function(){
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
@@ -554,7 +584,7 @@ function mostra(id){
 window.addEventListener('hashchange',function(){mostra(location.hash.slice(1))});
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-vai]');if(t){e.preventDefault();vai(t.getAttribute('data-vai'));return}
-  t=e.target.closest('[data-indietro]');if(t){vai(el(corrente).getAttribute('data-indietro')||'benvenuto');return}
+  t=e.target.closest('button[data-indietro],a[data-indietro]');if(t){vai(el(corrente).getAttribute('data-indietro')||'benvenuto');return}
   t=e.target.closest('[data-toast]');if(t){toast(t.getAttribute('data-toast'));return}
   t=e.target.closest('[data-legale]');if(t){legale(t.getAttribute('data-legale'));return}
   t=e.target.closest('[data-occhio]');if(t){var inp=t.parentNode.querySelector('input'),nasc=inp.type==='password';inp.type=nasc?'text':'password';t.setAttribute('aria-label',nasc?'Nascondi password':'Mostra password');t.innerHTML=ICON(nasc?'eyeoff':'eye');return}
@@ -825,6 +855,7 @@ $('#chat-menu').addEventListener('click',function(){
   $('#cm-blo').onclick=function(){chiudiFoglio();dialogo('Vuoi bloccare '+esc(p.nome)+'?','Non potrà più scriverti né vedere il tuo profilo, e la conversazione sparirà dal tuo elenco. Non verrà avvisato.',[{l:'Annulla'},{l:'Blocca',t:'',f:function(){CONV.splice(CONV.indexOf(conv(chatSel)),1);STATO[chatSel]='bloccato';aggBadge();vai('messaggi');toast(p.nome+' è stato bloccato.')}}])};
 });
 $('#comp-in').addEventListener('input',function(){$('#comp-invia').disabled=!this.value.trim()});
+$('#comp-invia').addEventListener('pointerdown',function(e){e.preventDefault()});
 $('#comp').addEventListener('submit',function(e){
   e.preventDefault();var i=$('#comp-in'),t=i.value.trim();if(!t)return;
   var d=new Date(),o=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),c=conv(chatSel);
