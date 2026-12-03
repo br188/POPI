@@ -8,7 +8,6 @@ import 'package:popi/models/evento.dart';
 
 import '../providers/finti_eventi.dart';
 import 'aiuti_messaggi.dart';
-import 'aiuti_profilo.dart';
 import 'eventi_test.dart' hide main;
 
 String _nomeBarra(WidgetTester t) =>

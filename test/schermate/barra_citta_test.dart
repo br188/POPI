@@ -15,7 +15,6 @@ import 'package:popi/models/luogo_attivo.dart';
 import 'package:popi/providers/servizi_provider.dart';
 import 'package:popi/services/servizio_posizione.dart';
 
-import '../providers/finti_citta.dart' show comuniDiProva;
 import '../providers/finti_m3_m4.dart';
 import 'aiuti_profilo.dart';
 
