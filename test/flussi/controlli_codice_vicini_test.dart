@@ -84,7 +84,7 @@ void main() {
   });
 
   test('CV32: l\'informativa ha la versione di M2 e le frasi di §8.4', () {
-    expect(VersioniConsensi.informativa, '2027-01-citta-provvisoria');
+    expect(VersioniConsensi.informativa, '2027-01-eventi-provvisoria');
     final t = TestiLegali.informativa.toLowerCase().replaceAll('\n', ' ');
     for (final frase in [
       'gli altri papà vedono il tuo profilo solo se rientri nel loro raggio di ricerca',

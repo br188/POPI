@@ -14,7 +14,7 @@ abstract final class VersioniConsensi {
   /// P5.0 (citta-ricerca.md §7, §10): luogo attivo e recenti solo sul
   /// telefono, comune più vicino calcolato sul telefono, zona di casa
   /// facoltativa e rimovibile, attribuzione ISTAT e GeoNames.
-  static const String informativa = '2027-01-citta-provvisoria';
+  static const String informativa = '2027-01-eventi-provvisoria';
 
   /// Versione corrente dei termini d'uso (testo provvisorio).
   static const String termini = '2026-12-provvisori';

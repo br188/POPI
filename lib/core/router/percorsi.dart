@@ -64,4 +64,27 @@ abstract final class Percorsi {
   /// Papà vicini. Al termine si torna alla schermata di provenienza
   /// (`context.pop()`).
   static const String zonaCasa = '/zona-casa';
+
+  // P5.2 (eventi.md §6). Le GoRoute e le schermate sono del designer.
+  /// Sezione "Eventi" della barra in basso (schede Vicino / I miei).
+  static const String eventi = '/eventi';
+
+  /// Crea evento in 5 passi.
+  static const String eventoNuovo = '/eventi/nuovo';
+
+  /// Dettaglio dell'evento.
+  static const String evento = '/evento/:id';
+
+  /// Dettaglio dell'evento [id].
+  static String eventoDi(String id) => '/evento/${Uri.encodeComponent(id)}';
+
+  /// Modifica dell'evento (solo l'organizzatore).
+  static const String eventoModifica = '/evento/:id/modifica';
+
+  /// Modifica dell'evento [id].
+  static String eventoModificaDi(String id) =>
+      '/evento/${Uri.encodeComponent(id)}/modifica';
+
+  /// Chat dell'evento [id]: `chatDi('evento_$id')`.
+  static String chatEventoDi(String id) => chatDi('evento_$id');
 }

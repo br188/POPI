@@ -99,7 +99,7 @@ void main() {
 
   test('CP33: l\'informativa ha la versione corrente e le voci di §7.4', () {
     // M2 (papa-vicini.md §8.4, CV32): la versione è passata a quella di M2.
-    expect(VersioniConsensi.informativa, '2027-01-citta-provvisoria');
+    expect(VersioniConsensi.informativa, '2027-01-eventi-provvisoria');
     final t = TestiLegali.informativa.toLowerCase();
     for (final voce in [
       'profilo', 'altri papà', 'google', 'apple', 'foto', 'dati nascosti',
