@@ -8,7 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popi/core/app/popi_app.dart';
 import 'package:popi/core/testi/testi_citta.dart';
+import 'package:popi/core/geo/vicinanza.dart';
 import 'package:popi/core/testi/testi_profilo.dart';
+import 'package:popi/core/testi/testi_vicini.dart';
+import 'package:popi/models/luogo_attivo.dart';
 import 'package:popi/providers/servizi_provider.dart';
 import 'package:popi/services/servizio_posizione.dart';
 
@@ -400,5 +403,35 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+  });
+
+  group('Verifica P5.0d: criteri senza test dedicato', () {
+    testWidgets('CR17: con la zona impostata non c\'è l\'invito in cima all\'elenco', (t) async {
+      await _Amb().avvia(t);
+      expect(chiave('invito_zona_casa'), findsNothing);
+      expect(chiave('dove_vuoi_cercare'), findsNothing);
+    });
+
+    testWidgets('CR23: la scheda pubblica con la zona mostra la città', (t) async {
+      await _Amb().avvia(t);
+      vaiA(t, '/papa/P0');
+      await t.pumpAndSettle();
+      expect(_testo('Milano'), findsWidgets);
+    });
+
+    test('CR24: la scheda dice "a meno di 5 km dal centro di Roma" e "da te" negli altri casi', () {
+      final roma = LuogoComune(
+        comune: comuniDiProva.firstWhere((c) => c.nome == 'Roma'),
+        omonimo: false,
+      );
+      expect(TestiCitta.distanzaScheda(FasciaDistanza.entro5, roma),
+          'a meno di 5 km dal centro di Roma');
+      expect(TestiCitta.distanzaScheda(FasciaDistanza.da5a10, null), 'tra 5 e 10 km da te');
+    });
+
+    test('CR23: senza città il testo della zona è vuoto, con quartiere "Milano · Brera"', () {
+      expect(TestiVicini.zona('', null), '');
+      expect(TestiVicini.zona('Milano', 'Brera'), 'Milano · Brera');
+    });
   });
 }
