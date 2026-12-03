@@ -577,6 +577,18 @@ button,a,label{touch-action:manipulation}
   window.addEventListener('load',agg);window.addEventListener('pageshow',agg);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)agg()});
   [0,50,150,300,600,1000,2000,3500].forEach(function(t){setTimeout(agg,t)});
+  /* Al primo tocco e al primo scorrimento il visualizzatore su iPhone può aver cambiato misura. */
+  ['touchstart','touchend','scroll'].forEach(function(ev){window.addEventListener(ev,function(){setTimeout(agg,30);setTimeout(agg,400)},{passive:true})});
+  /* DIAGNOSI TEMPORANEA: misure dello schermo in un angolo, per capire il taglio in basso su iPhone. */
+  var d=document.createElement('div');
+  d.setAttribute('aria-hidden','true');
+  d.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99999;font:11px/1.3 monospace;background:rgba(0,0,0,.75);color:#fff;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre';
+  function diag(){
+    var vh=vv?Math.round(vv.height)+'/'+Math.round(vv.offsetTop):'-';
+    d.textContent='ih '+innerHeight+' ch '+r.clientHeight+' vv '+vh+'\nalt '+getComputedStyle(r).getPropertyValue('--altezza').trim()+' scr '+screen.height+' sy '+Math.round(scrollY);
+  }
+  function mettiDiag(){if(document.body){document.body.appendChild(d);diag();setInterval(diag,500)}else{setTimeout(mettiDiag,50)}}
+  mettiDiag();
   agg();
 })();
 (function(){
