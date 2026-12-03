@@ -4,7 +4,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popi/models/errore_profilo.dart';
 import 'package:popi/models/profilo.dart';
-import 'package:popi/services/servizio_posizione.dart';
 
 import 'aiuti_profilo.dart';
 
@@ -25,9 +24,8 @@ Future<AmbienteProfilo> _onboarding(WidgetTester t, Vista v,
   final a = ambiente ?? AmbienteProfilo();
   await avviaProfilo(t, a, vista: v);
   if (passo >= 1) await passoNome(t, 'Gian Luca Maria Esposito Bianchi');
-  if (passo >= 2) await passoZonaConPosizione(t);
-  if (passo >= 3) await passoInteressi(t);
-  if (passo >= 4) {
+  if (passo >= 2) await passoInteressi(t);
+  if (passo >= 3) {
     await tocca(t, 'figli_2');
     await tocca(t, 'fascia_3-5');
     await tocca(t, 'onboarding_avanti');
@@ -39,68 +37,31 @@ Future<AmbienteProfilo> _onboarding(WidgetTester t, Vista v,
 void main() {
   final schermate = <(String, _Preparazione)>[
     ('Onboarding passo 1 (nome e foto)', (t, v) => _onboarding(t, v)),
-    ('Onboarding passo 2 (spiegazione zona)', (t, v) => _onboarding(t, v, passo: 1)),
-    ('Onboarding passo 2 (conferma zona)', (t, v) async {
+    ('Onboarding passo 2 (interessi, undicesimo)', (t, v) async {
       final a = await _onboarding(t, v, passo: 1);
-      await tocca(t, 'zona_usa_posizione');
-      await t.pumpAndSettle();
-      return a;
-    }),
-    ('Onboarding passo 2 (negato per sempre, città a mano)', (t, v) async {
-      final a = await _onboarding(
-          t,
-          v,
-          ambiente: AmbienteProfilo(
-              posizione: ServizioPosizioneFinto(
-                  permesso: PermessoPosizione.negatoPerSempre,
-                  dopoRichiesta: PermessoPosizione.negatoPerSempre)),
-          passo: 1);
-      await tocca(t, 'zona_usa_posizione');
-      await t.pumpAndSettle();
-      await scrivi(t, 'campo_citta', 'Mi');
-      await t.pump(const Duration(seconds: 2));
-      await t.pumpAndSettle();
-      return a;
-    }),
-    ('Onboarding passo 2 (ricerca senza risultati)', (t, v) async {
-      final a = await _onboarding(
-          t, v,
-          ambiente: AmbienteProfilo(
-              geocoder: ServizioGeocodificaFinto(risultatiDiretti: const [])),
-          passo: 1);
-      await tocca(t, 'zona_a_mano');
-      await t.pumpAndSettle();
-      await scrivi(t, 'campo_citta', 'Xx');
-      await t.pump(const Duration(seconds: 2));
-      await t.pumpAndSettle();
-      return a;
-    }),
-    ('Onboarding passo 3 (interessi, undicesimo)', (t, v) async {
-      final a = await _onboarding(t, v, passo: 2);
       for (final c in ['calcio', 'bici', 'cucina', 'musica', 'viaggi', 'cinema',
         'giochi', 'natura', 'sport', 'libri', 'tecnologia', 'fotografia', 'giardinaggio']) {
         if (chiave('interesse_$c').evaluate().isNotEmpty) await tocca(t, 'interesse_$c');
       }
       return a;
     }),
-    ('Onboarding passo 4 (figli)', (t, v) => _onboarding(t, v, passo: 3)),
-    ('Onboarding passo 5 (anteprima)', (t, v) => _onboarding(t, v, passo: 4)),
-    ('Onboarding passo 5 (errore di rete)', (t, v) async {
+    ('Onboarding passo 3 (figli)', (t, v) => _onboarding(t, v, passo: 2)),
+    ('Onboarding passo 4 (anteprima)', (t, v) => _onboarding(t, v, passo: 3)),
+    ('Onboarding passo 4 (errore di rete)', (t, v) async {
       final a = AmbienteProfilo();
       a.profili.prossimiErrori['creaProfilo'] = ErroreProfilo.nessunaRete;
-      await _onboarding(t, v, ambiente: a, passo: 4);
+      await _onboarding(t, v, ambiente: a, passo: 3);
       await tocca(t, 'onboarding_completa');
       await t.pumpAndSettle();
       return a;
     }),
-    ('Onboarding passo 5 (foto non caricata)', (t, v) async {
+    ('Onboarding passo 4 (foto non caricata)', (t, v) async {
       final a = AmbienteProfilo(
           selettore: SelettoreImmaginiFinto(byte: immagineDiProva()));
       a.profili.prossimiErrori['caricaFoto'] = ErroreProfilo.caricamentoFotoFallito;
       await avviaProfilo(t, a, vista: v);
       await scegliFotoDaGalleria(t);
       await passoNome(t, 'Luca');
-      await passoZonaConPosizione(t);
       await passoInteressi(t);
       await tocca(t, 'onboarding_salta');
       await t.pumpAndSettle();
@@ -149,13 +110,13 @@ void main() {
       await t.pumpAndSettle();
       return a;
     }),
-    ('Modifica profilo (cambia zona)', (t, v) async {
+    ('Zona di casa (da Modifica profilo)', (t, v) async {
       final a = AmbienteProfilo();
       a.profili.imposta(utenteVerificato.uid, _profiloVecchio());
       await avviaProfilo(t, a, vista: v);
       vaiA(t, '/profilo/modifica');
       await t.pumpAndSettle();
-      await tocca(t, 'modifica_zona_mano');
+      await tocca(t, 'modifica_zona_casa');
       await t.pumpAndSettle();
       return a;
     }),

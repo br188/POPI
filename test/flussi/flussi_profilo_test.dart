@@ -15,9 +15,6 @@ import 'package:popi/features/profilo/screens/profilo_screen.dart';
 import 'package:popi/models/costanti_profilo.dart';
 import 'package:popi/models/errore_profilo.dart';
 import 'package:popi/models/profilo.dart';
-import 'package:popi/core/geo/geohash.dart';
-import 'package:popi/services/servizio_geocodifica.dart';
-import 'package:popi/services/servizio_posizione.dart';
 
 import '../schermate/aiuti_profilo.dart';
 
@@ -97,18 +94,9 @@ void main() {
       final a = AmbienteProfilo();
       await avviaProfilo(t, a);
       await passoNome(t, '  Gian   Luca  ');
-      // CP10: prima del permesso c'è la spiegazione e nessuna richiesta
-      expect(testo(TestiProfilo.zonaTitolo), findsOneWidget);
+      // CP10 (P5.0): l'onboarding non chiede mai la posizione
       expect(a.posizione.richiestePermesso, 0);
       expect(a.posizione.letture, 0);
-      await tocca(t, 'zona_usa_posizione');
-      await t.pumpAndSettle();
-      expect(a.posizione.letture, 1);
-      expect(find.textContaining('Milano'), findsWidgets);
-      // CP17: quartiere spento
-      await tocca(t, 'zona_mostra_quartiere');
-      await tocca(t, 'zona_conferma');
-      await t.pumpAndSettle();
       // CP3: senza interessi Avanti è disattivato
       var b = (t.widget(chiave('onboarding_avanti')) as dynamic);
       expect(b.onPressed, isNull);
@@ -134,9 +122,7 @@ void main() {
       expect(m['fotoAggiornataIl'], isNull); // foto facoltativa
       expect(m['figliNumero'], isNull);
       expect(m['figliFasce'], isEmpty);
-      // P5.0 (adattamento dello sviluppatore, CR15): il profilo nasce senza
-      // zona anche se l'onboarding di M1 mostra ancora il passo (lo toglie
-      // il designer in P5.0c).
+      // P5.0 (CR15): il profilo nasce senza zona.
       expect(m['geohash'], isNull);
       expect(m['citta'], isNull);
       expect(a.profili.foto, isEmpty);
@@ -197,93 +183,6 @@ void main() {
       expect((t.widget(chiave('interesse_${veri[10]}')) as dynamic).selected, isFalse);
     });
 
-    testWidgets('CP15, CP16, CP36: permesso negato -> città a mano; si conferma solo un risultato; filtro Italia',
-        (t) async {
-      final a = AmbienteProfilo(
-        posizione: ServizioPosizioneFinto(
-            permesso: PermessoPosizione.daChiedere, dopoRichiesta: PermessoPosizione.daChiedere),
-        geocoder: ServizioGeocodificaFinto(risultatiDiretti: const [
-          LuogoGeocodificato(citta: 'Milano', provincia: 'MI', paese: 'IT', punto: Punto(45.4642, 9.19)),
-          LuogoGeocodificato(citta: 'Nizza', provincia: 'AM', paese: 'FR', punto: Punto(43.7, 7.26)),
-        ]),
-      );
-      await avviaProfilo(t, a);
-      await passoNome(t, 'Luca');
-      await tocca(t, 'zona_usa_posizione');
-      await t.pumpAndSettle();
-      expect(chiave('zona_avviso'), findsOneWidget);
-      // CP16: senza scegliere un risultato "Conferma" è disattivato
-      var b = (t.widget(chiave('citta_conferma')) as dynamic);
-      expect(b.onPressed, isNull);
-      await scrivi(t, 'campo_citta', 'Mi');
-      await t.pump(const Duration(seconds: 2));
-      await t.pumpAndSettle();
-      b = (t.widget(chiave('citta_conferma')) as dynamic);
-      expect(b.onPressed, isNull, reason: 'testo libero non confermabile');
-      // CP36: Nizza (FR) non compare, il testo di aiuto c'è
-      expect(find.textContaining('Nizza'), findsNothing);
-      expect(testo(TestiProfilo.aiutoCitta), findsOneWidget);
-      await tocca(t, 'citta_Milano_MI');
-      await tocca(t, 'citta_conferma');
-      await t.pumpAndSettle();
-      await passoInteressi(t);
-      await tocca(t, 'onboarding_salta');
-      await t.pumpAndSettle();
-      await tocca(t, 'onboarding_completa');
-      await t.pumpAndSettle();
-      // P5.0: la ricerca usa l'elenco dei comuni; il profilo nasce senza zona.
-      final m = a.profili.ultimaCreazione!;
-      expect(m['citta'], isNull);
-      expect(m['quartiere'], isNull);
-      expect(m['paese'], isNull);
-      expect(m['geohash'], isNull);
-      expect(a.profili.ultimaCittaManuale, isNull);
-      expect(a.posizione.letture, 0);
-    });
-
-    for (final c in [
-      (PermessoPosizione.negatoPerSempre, 'zona_impostazioni'),
-    ]) {
-      testWidgets('CP14: negato per sempre -> messaggio, "Apri impostazioni" e città a mano',
-          (t) async {
-        final a = AmbienteProfilo(
-          posizione: ServizioPosizioneFinto(
-              permesso: c.$1, dopoRichiesta: c.$1),
-        );
-        await avviaProfilo(t, a);
-        await passoNome(t, 'Luca');
-        await tocca(t, 'zona_usa_posizione');
-        await t.pumpAndSettle();
-        expect(chiave('zona_avviso'), findsOneWidget);
-        expect(chiave(c.$2), findsOneWidget);
-        await tocca(t, c.$2);
-        expect(a.posizione.impostazioniApp, 1);
-        expect(chiave('campo_citta'), findsOneWidget);
-      });
-    }
-
-    testWidgets('CP14: servizi spenti e tempo scaduto -> messaggio e città a mano',
-        (t) async {
-      final spenti = AmbienteProfilo(posizione: ServizioPosizioneFinto(attivi: false));
-      await avviaProfilo(t, spenti);
-      await passoNome(t, 'Luca');
-      await tocca(t, 'zona_usa_posizione');
-      await t.pumpAndSettle();
-      expect(testo(TestiProfilo.localizzazioneSpenta), findsOneWidget);
-      expect(chiave('zona_impostazioni'), findsOneWidget);
-      expect(chiave('campo_citta'), findsOneWidget);
-    });
-
-    testWidgets('CP14: tempo scaduto -> posizione non trovata e città a mano', (t) async {
-      final a = AmbienteProfilo(posizione: ServizioPosizioneFinto(scadeIlTempo: true));
-      await avviaProfilo(t, a);
-      await passoNome(t, 'Luca');
-      await tocca(t, 'zona_usa_posizione');
-      await t.pumpAndSettle();
-      expect(testo(TestiProfilo.posizioneNonTrovata), findsOneWidget);
-      expect(chiave('campo_citta'), findsOneWidget);
-    });
-
     testWidgets('CP9: dal passo 1 il tasto indietro chiede "Vuoi uscire da POPI?" e conferma porta a Benvenuto',
         (t) async {
       final a = AmbienteProfilo();
@@ -303,7 +202,7 @@ void main() {
       final a = AmbienteProfilo();
       await avviaProfilo(t, a);
       await passoNome(t, 'Luca');
-      expect(testo(TestiProfilo.zonaTitolo), findsOneWidget);
+      expect(testo(TestiProfilo.interessiTitolo), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(chiave('campo_nome'), findsOneWidget);
@@ -397,7 +296,7 @@ void main() {
       expect(testo(TestiProfilo.permessoFotoNegato), findsOneWidget);
       expect(chiave('foto_impostazioni'), findsOneWidget);
       await passoNome(t, 'Luca');
-      expect(testo(TestiProfilo.zonaTitolo), findsOneWidget);
+      expect(testo(TestiProfilo.interessiTitolo), findsOneWidget);
     });
 
     testWidgets('CP8: se la lettura del profilo non arriva entro 10 s si resta su Avvio con "Riprova", mai Onboarding',
@@ -574,7 +473,7 @@ void main() {
       }
     });
 
-    testWidgets('CP42: dopo un cambio di nome entro 24 ore nome e zona sono bloccati con il messaggio; la presentazione resta modificabile',
+    testWidgets('CP42: dopo un cambio di nome entro 24 ore il nome è bloccato con il messaggio; la presentazione resta modificabile',
         (t) async {
       final adesso = DateTime(2026, 12, 2, 12);
       final p = profiloCompleto(
@@ -587,9 +486,8 @@ void main() {
       await apriProfilo(t);
       await apriModifica(t);
       expect(chiave('modifica_identita_bloccata'), findsOneWidget);
-      expect(find.textContaining('Potrai cambiare nome e zona dopo il'), findsOneWidget);
+      expect(find.textContaining('Potrai cambiare il nome dopo il'), findsOneWidget);
       expect((t.widget(chiave('campo_nome')) as dynamic).enabled, isFalse);
-      expect((t.widget(chiave('modifica_zona_mano')) as dynamic).onPressed, isNull);
       await scrivi(t, 'campo_presentazione', 'Ancora possibile');
       expect(salva(t).onPressed, isNotNull);
     });
@@ -614,16 +512,16 @@ void main() {
       expect(a.profili.ultimoAggiornamento!.containsKey('identitaCambiataIl'), isTrue);
     });
 
-    testWidgets('P5.0 (CR22): la città scelta in Modifica non si salva più (la sezione si toglie in P5.0c)',
+    testWidgets('P5.0 (CR22): Modifica profilo ha la riga "Zona di casa" che apre /zona-casa e non ha più la sezione Zona',
         (t) async {
       final a = await conProfilo(t, _vecchio());
       await apriProfilo(t);
       await apriModifica(t);
-      await tocca(t, 'modifica_zona_mano');
+      expect(chiave('modifica_zona_casa'), findsOneWidget);
+      expect(chiave('modifica_zona_mano'), findsNothing);
+      await tocca(t, 'modifica_zona_casa');
       await t.pumpAndSettle();
-      await sceltaCitta(t, testo: 'Torino', risultato: 'citta_Torino_TO');
-      final salva = (t.widget(chiave('modifica_salva')) as dynamic);
-      expect(salva.onPressed, isNull);
+      expect(chiave('zona_cerca_comune'), findsOneWidget);
       expect(a.profili.chiamate, isNot(contains('aggiornaProfilo')));
     });
 

@@ -106,20 +106,9 @@ Future<void> passoNome(WidgetTester t, String nome) async {
   await t.pumpAndSettle();
 }
 
-/// Passo 2 con la posizione (servizi finti): spiegazione, lettura, conferma.
-Future<void> passoZonaConPosizione(WidgetTester t) async {
-  await tocca(t, 'zona_usa_posizione');
-  await t.pumpAndSettle();
-  await tocca(t, 'zona_conferma');
-  await t.pumpAndSettle();
-}
-
-/// Passo 2 con la città a mano "Milano (MI)".
-Future<void> passoZonaAMano(WidgetTester t) async {
-  await tocca(t, 'zona_a_mano');
-  await t.pumpAndSettle();
-  await sceltaCitta(t);
-}
+/// P5.0c: l'onboarding non ha più il passo della zona (citta-ricerca.md
+/// §3.6). Resta come funzione vuota perché i test lo chiamano ancora.
+Future<void> passoZonaConPosizione(WidgetTester t) async {}
 
 Future<void> sceltaCitta(
   WidgetTester t, {
