@@ -747,3 +747,85 @@ finti di `test/providers/` e prova ogni stato, il layout a 200% e le etichette s
 ```bash
 flutter analyze && flutter test
 ```
+
+## S1 — Primo controllo di sicurezza: segreti, configurazioni e regole
+
+Questo capitolo spiega come si fa da zero un controllo di sicurezza di un'app Flutter +
+Firebase come POPI. Il registro completo (vulnerabilità SEC-NNN e piano degli attacchi) è
+in [SICUREZZA.md](SICUREZZA.md).
+
+### 1. Prima di cercare: avere tutta la cronologia
+
+Un segreto committato e poi cancellato **resta** nei commit vecchi. Se il clone è "shallow"
+(con pochi commit) la ricerca non li vede:
+
+```bash
+git rev-parse --is-shallow-repository   # true = cronologia incompleta
+git fetch --unshallow                   # scarica tutto
+```
+
+### 2. Cercare i segreti senza stamparli
+
+Si cercano schemi riconoscibili (chiavi Google `AIza...`, `-----BEGIN PRIVATE KEY`,
+`"private_key"` dei service account, token GitHub, URL con `utente:password@`, password di
+firma Android...) sia nei file di oggi sia nella cronologia. La regola d'oro: **l'output
+mostra dove, mai il valore**, altrimenti il segreto finisce nei log del terminale o in un documento.
+
+```bash
+bash tool/sicurezza/cerca_segreti.sh
+```
+
+Lo script usa `git grep -nIE` (file tracciati) e `git log -p --all -G` (cronologia) e taglia
+ogni riga a `percorso:riga`. Ogni risultato poi si apre a mano: in POPI erano tutte password
+finte dei test sull'emulatore. Strumenti più completi come `gitleaks` funzionano allo stesso
+modo, in locale; mai caricare il codice su servizi online per "controllarlo".
+
+### 3. Cosa è un segreto e cosa no
+
+- **Segreti:** keystore e password di firma, chiavi private, service account
+  (`*-adminsdk-*.json`), chiavi di servizi a pagamento, token. Vanno **fuori dal
+  repository** (`.env`, `android/key.properties`, `--dart-define-from-file`, secret della
+  CI o Secret Manager), con un file `*.esempio` di soli segnaposto.
+- **Non segreti:** la `apiKey` dei client Firebase (`google-services.json`,
+  `firebase_options.dart`). Identifica il progetto e finisce comunque dentro l'app. Si
+  protegge con le regole di sicurezza, App Check e le restrizioni della chiave nella console.
+- Un segreto finito in un commit è **compromesso**: va rigenerato, non basta cancellarlo.
+
+### 4. `.gitignore` come prima difesa
+
+Si prova che i nomi pericolosi siano davvero esclusi, senza crearli:
+
+```bash
+git check-ignore -v chiave.p12 firma.pem progetto-adminsdk-abc.json .env.locale
+git check-ignore .env.esempio || echo "i file d'esempio restano versionabili"
+git ls-files -ci --exclude-standard   # file già tracciati che ora sarebbero ignorati
+```
+
+In S1 sono stati aggiunti certificati (`.p12`, `.p8`, `.pem`, `.key`, `.mobileprovision`),
+service account, `.env.*`, `dart_define*.json` e i segreti delle Cloud Functions, con
+l'eccezione `!*.esempio`.
+
+### 5. Le configurazioni da leggere una per una
+
+- **Android:** permessi minimi (POPI chiede solo la posizione approssimativa e rimuove le
+  altre con `tools:node="remove"`), `usesCleartextTraffic` solo nel manifest di debug,
+  firma di release con una chiave propria, `allowBackup`.
+- **iOS:** testi dei permessi chiari in `Info.plist`, nessuna eccezione ATS.
+- **Firebase:** emulatori legati a `127.0.0.1`, progetto `demo-` per lo sviluppo.
+- **Dipendenze:** `flutter pub outdated` e sorgenti di `pubspec.lock` (solo `pub.dev` con `sha256`).
+- **Claude Code:** `.claude/settings.json` senza permessi larghi; `settings.local.json` mai versionato.
+
+### 6. Leggere le regole come un attaccante
+
+Per ogni `match` ci si chiede: chi può leggere? con quale query? quali campi può scrivere,
+e può cambiarne uno "protetto" (`sospeso`, autore, contatori)? Una `get` protetta non basta
+se la `list` sulla stessa collezione è più larga: in POPI il `get` di un profilo è negato
+tra bloccati, ma la query dei vicini no (SEC-002), e la query non obbliga a filtrare per zona
+(SEC-001). Le regole Firestore non possono controllare un documento esterno per ogni
+risultato di una `list`: quando serve, si usa una Cloud Function.
+
+### 7. Dal controllo agli attacchi simulati
+
+Ogni debolezza diventa un attacco da provare sull'emulatore (piano AT1–AT17 in
+`SICUREZZA.md` §6) e poi un test di regressione del tester. La gravità si decide da cosa
+espone: dati di altri o azioni non consentite → almeno Alta.
