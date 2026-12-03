@@ -1,0 +1,13 @@
+# Modello di android/key.properties (SEC-006). NON contiene segreti.
+#
+# 1. Copia questo file in android/key.properties (escluso da Git: non
+#    committarlo MAI) e sostituisci i segnaposto con i valori veri.
+# 2. Il keystore (.jks) va tenuto FUORI dal repository e in un backup sicuro:
+#    se si perde non si possono più pubblicare aggiornamenti (salvo Play App
+#    Signing con chiave di caricamento, vedi docs/MANUALE.md).
+# 3. storeFile: percorso del keystore, relativo alla cartella android/app
+#    oppure assoluto (consigliato, es. /home/<utente>/chiavi/popi-release.jks).
+storePassword=<password-del-keystore>
+keyPassword=<password-della-chiave>
+keyAlias=<alias-della-chiave>
+storeFile=<percorso-del-keystore.jks>
