@@ -1,12 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_vicini.dart';
 import '../../../core/theme/spaziature_app.dart';
+import '../../../models/luogo_attivo.dart';
 
 /// Riga fissa sulla privacy con il link al foglio "Come calcoliamo le
 /// distanze" (§3.1, §10.5).
 class RigaPrivacyDistanze extends StatelessWidget {
-  const RigaPrivacyDistanze({super.key});
+  const RigaPrivacyDistanze({super.key, this.luogo});
+
+  /// Luogo attivo da cui sono calcolate le distanze (citta-ricerca.md §3.8).
+  final LuogoAttivo? luogo;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,7 @@ class RigaPrivacyDistanze extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '${TestiVicini.distanzeApprossimate} ',
+                  '${TestiCitta.distanzeDa(luogo)} ',
                   style: tema.textTheme.bodySmall?.copyWith(
                     color: colori.onSurfaceVariant,
                   ),

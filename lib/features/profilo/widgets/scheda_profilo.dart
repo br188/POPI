@@ -20,7 +20,8 @@ class SchedaProfilo extends StatelessWidget {
 
   final Widget avatar;
   final String nome;
-  final String citta;
+  /// `null` senza zona di casa: la riga della città non compare.
+  final String? citta;
   final String? quartiere;
   final List<String> interessi;
   final int? figliNumero;
@@ -61,21 +62,22 @@ class SchedaProfilo extends StatelessWidget {
             ),
           ),
           const SizedBox(height: SpaziatureApp.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.place_outlined, size: 18, color: colori.secondary),
-              const SizedBox(width: SpaziatureApp.xs),
-              Flexible(
-                child: Text(
-                  TestiProfilo.cittaQuartiere(citta, quartiere),
-                  textAlign: TextAlign.center,
-                  style: tema.textTheme.bodyLarge
-                      ?.copyWith(color: colori.onSurfaceVariant),
+          if (citta != null && citta!.isNotEmpty)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.place_outlined, size: 18, color: colori.secondary),
+                const SizedBox(width: SpaziatureApp.xs),
+                Flexible(
+                  child: Text(
+                    TestiProfilo.cittaQuartiere(citta!, quartiere),
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.bodyLarge
+                        ?.copyWith(color: colori.onSurfaceVariant),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           if (figli != null) ...[
             const SizedBox(height: SpaziatureApp.xs),
             Text(

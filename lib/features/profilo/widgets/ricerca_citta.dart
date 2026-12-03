@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_profilo.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../models/zona.dart';
@@ -34,8 +35,8 @@ class RicercaCitta extends ConsumerWidget {
           textCapitalization: TextCapitalization.words,
           onChanged: ref.read(ricercaCittaProvider.notifier).aggiornaTesto,
           decoration: const InputDecoration(
-            labelText: TestiProfilo.laTuaCitta,
-            helperText: TestiProfilo.aiutoCitta,
+            labelText: TestiCitta.cercaTuoComune,
+            helperText: TestiCitta.soloItalia,
             helperMaxLines: 2,
             prefixIcon: Icon(Icons.search),
           ),
@@ -62,7 +63,7 @@ class RicercaCitta extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: SpaziatureApp.s),
             child: Text(
-              TestiProfilo.nessunaCitta,
+              TestiCitta.nessunComune,
               key: const Key('ricerca_nessuna'),
               style: tema.textTheme.bodyMedium,
             ),
