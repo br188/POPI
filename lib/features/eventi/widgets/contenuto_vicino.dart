@@ -20,9 +20,8 @@ class ScheletroEvento extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.08);
+    final base = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.08);
     Widget barra(double larghezza, double altezza) => Container(
       width: larghezza,
       height: altezza,
@@ -97,8 +96,7 @@ List<Widget> righeVicino(
         azioni: [
           FilledButton(
             key: const Key('eventi_riprova'),
-            onPressed: () =>
-                ref.read(elencoEventiProvider.notifier).riprova(),
+            onPressed: () => ref.read(elencoEventiProvider.notifier).riprova(),
             child: const Text(TestiEventi.riprova),
           ),
         ],

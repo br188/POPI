@@ -31,10 +31,7 @@ class PassoPartecipanti extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(
-            TestiEventi.quantiPapa,
-            style: tema.textTheme.titleSmall,
-          ),
+          child: Text(TestiEventi.quantiPapa, style: tema.textTheme.titleSmall),
         ),
         const SizedBox(height: SpaziatureApp.s),
         Row(
@@ -81,17 +78,16 @@ class PassoPartecipanti extends ConsumerWidget {
               key: const Key('max_minimo'),
               textAlign: TextAlign.center,
               style: tema.textTheme.bodyMedium?.copyWith(
-                color: erroreMax == null ? colori.onSurfaceVariant : colori.error,
+                color: erroreMax == null
+                    ? colori.onSurfaceVariant
+                    : colori.error,
               ),
             ),
           ),
         const SizedBox(height: SpaziatureApp.l),
         Semantics(
           header: true,
-          child: Text(
-            TestiEventi.campoCosto,
-            style: tema.textTheme.titleSmall,
-          ),
+          child: Text(TestiEventi.campoCosto, style: tema.textTheme.titleSmall),
         ),
         const SizedBox(height: SpaziatureApp.s),
         SegmentedButton<bool>(

@@ -63,10 +63,7 @@ class PassoCosa extends ConsumerWidget {
         const SizedBox(height: SpaziatureApp.m),
         Semantics(
           header: true,
-          child: Text(
-            TestiEventi.campoTipo,
-            style: tema.textTheme.titleSmall,
-          ),
+          child: Text(TestiEventi.campoTipo, style: tema.textTheme.titleSmall),
         ),
         const SizedBox(height: SpaziatureApp.s),
         // Nessun valore predefinito: il tipo va scelto (CE2).
@@ -124,9 +121,9 @@ class PassoCosa extends ConsumerWidget {
                   selected: b.fasceBambini.contains(f),
                   onSelected: (on) => modulo.aggiorna(
                     (x) => x.copia(
-                      fasceBambini: on
-                          ? [...x.fasceBambini, f]
-                          : [...x.fasceBambini]..remove(f),
+                      fasceBambini:
+                          on ? [...x.fasceBambini, f] : [...x.fasceBambini]
+                            ..remove(f),
                     ),
                   ),
                 ),

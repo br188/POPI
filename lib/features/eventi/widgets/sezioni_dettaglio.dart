@@ -96,11 +96,7 @@ class RigaOrganizzatore extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: 56),
           child: Row(
             children: [
-              AvatarAltro(
-                uid: e.organizzatore,
-                profilo: profilo,
-                diametro: 44,
-              ),
+              AvatarAltro(uid: e.organizzatore, profilo: profilo, diametro: 44),
               const SizedBox(width: SpaziatureApp.s + 4),
               Expanded(
                 child: Column(
@@ -244,16 +240,11 @@ class SezionePartecipanti extends ConsumerWidget {
         padding: EdgeInsets.all(SpaziatureApp.m),
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (_, _) => Text(
-        TestiEventi.erroreGenerico,
-        style: tema.textTheme.bodyMedium,
-      ),
+      error: (_, _) =>
+          Text(TestiEventi.erroreGenerico, style: tema.textTheme.bodyMedium),
       data: (lista) => Column(
         key: const Key('elenco_partecipanti'),
-        children: [
-          for (final v in lista)
-            _RigaPartecipante(voce: v),
-        ],
+        children: [for (final v in lista) _RigaPartecipante(voce: v)],
       ),
     );
   }
@@ -268,7 +259,8 @@ class _RigaPartecipante extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final p = voce.profilo.value;
-    final nome = p?.nomeVisualizzato ??
+    final nome =
+        p?.nomeVisualizzato ??
         (voce.profilo.hasValue ? TestiEventi.profiloNonDisponibile : '');
     return Semantics(
       button: p != null,

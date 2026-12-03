@@ -164,7 +164,10 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
           precedenteMsg.autore != msg.autore ||
           (msg.inviatoIl != null &&
               precedenteMsg.inviatoIl != null &&
-              !FormatiData.stessoGiorno(msg.inviatoIl!, precedenteMsg.inviatoIl!));
+              !FormatiData.stessoGiorno(
+                msg.inviatoIl!,
+                precedenteMsg.inviatoIl!,
+              ));
       if (widget.nomiSopraLeBolle && !msg.mio(widget.me) && inizioGruppo) {
         righe.add(_nomeAutore(widget.nomeAutore(msg.autore), msg.id));
       }
@@ -192,7 +195,11 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
     return ExcludeSemantics(
       child: Padding(
         key: Key('autore_$id'),
-        padding: const EdgeInsets.only(top: SpaziatureApp.s, left: 4, bottom: 2),
+        padding: const EdgeInsets.only(
+          top: SpaziatureApp.s,
+          left: 4,
+          bottom: 2,
+        ),
         child: Text(
           nome,
           style: tema.textTheme.labelMedium?.copyWith(

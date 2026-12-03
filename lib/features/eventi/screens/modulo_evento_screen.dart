@@ -69,7 +69,9 @@ class _ModuloEventoScreenState extends ConsumerState<ModuloEventoScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(widget.id == null ? Percorsi.eventi : Percorsi.eventoDi(widget.id!));
+      context.go(
+        widget.id == null ? Percorsi.eventi : Percorsi.eventoDi(widget.id!),
+      );
     }
   }
 
@@ -111,7 +113,9 @@ class _ModuloEventoScreenState extends ConsumerState<ModuloEventoScreen> {
     final modulo = ref.read(moduloEventoProvider(widget.id).notifier);
     final tema = Theme.of(context);
     final modifica = widget.id != null;
-    final titolo = modifica ? TestiEventi.modificaTitolo : TestiEventi.creaEvento;
+    final titolo = modifica
+        ? TestiEventi.modificaTitolo
+        : TestiEventi.creaEvento;
     final ultimo = stato.passo == PassoEvento.riepilogo;
     final n = stato.passo.index + 1;
     return PopScope(
@@ -182,14 +186,21 @@ class _ModuloEventoScreenState extends ConsumerState<ModuloEventoScreen> {
                               SpaziatureApp.margineSchermata,
                             ),
                             child: switch (stato.passo) {
-                              PassoEvento.cosa => PassoCosa(moduloId: widget.id),
-                              PassoEvento.quando =>
-                                PassoQuando(moduloId: widget.id),
-                              PassoEvento.dove => PassoDove(moduloId: widget.id),
-                              PassoEvento.partecipanti =>
-                                PassoPartecipanti(moduloId: widget.id),
-                              PassoEvento.riepilogo =>
-                                PassoRiepilogo(moduloId: widget.id),
+                              PassoEvento.cosa => PassoCosa(
+                                moduloId: widget.id,
+                              ),
+                              PassoEvento.quando => PassoQuando(
+                                moduloId: widget.id,
+                              ),
+                              PassoEvento.dove => PassoDove(
+                                moduloId: widget.id,
+                              ),
+                              PassoEvento.partecipanti => PassoPartecipanti(
+                                moduloId: widget.id,
+                              ),
+                              PassoEvento.riepilogo => PassoRiepilogo(
+                                moduloId: widget.id,
+                              ),
                             },
                           ),
                         ),

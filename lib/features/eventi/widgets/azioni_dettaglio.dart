@@ -164,10 +164,7 @@ class AzioniDettaglio extends ConsumerWidget {
         ),
       ],
       AzioneEvento.inCorso => [
-        disattivato(
-          TestiEventi.eventoInCorso,
-          const Key('dettaglio_in_corso'),
-        ),
+        disattivato(TestiEventi.eventoInCorso, const Key('dettaglio_in_corso')),
         leggiChat(),
       ],
       AzioneEvento.concluso => [

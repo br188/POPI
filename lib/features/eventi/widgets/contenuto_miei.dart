@@ -25,9 +25,7 @@ List<Widget> righeMiei(
     return [
       Semantics(
         label: TestiEventi.caricamento,
-        child: const Column(
-          children: [ScheletroEvento(), ScheletroEvento()],
-        ),
+        child: const Column(children: [ScheletroEvento(), ScheletroEvento()]),
       ),
     ];
   }

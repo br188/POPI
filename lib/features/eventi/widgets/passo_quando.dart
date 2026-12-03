@@ -65,13 +65,7 @@ class _PassoQuandoState extends ConsumerState<PassoQuando> {
     final minuti = ((ora.minute / passo).round() * passo);
     modulo.aggiorna(
       (b) => b.copia(
-        inizio: DateTime(
-          base.year,
-          base.month,
-          base.day,
-          ora.hour,
-          minuti,
-        ),
+        inizio: DateTime(base.year, base.month, base.day, ora.hour, minuti),
       ),
     );
   }
@@ -85,7 +79,8 @@ class _PassoQuandoState extends ConsumerState<PassoQuando> {
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
     final durata = b.durata;
-    final stepper = _altro ||
+    final stepper =
+        _altro ||
         (durata != null && !CostantiEventi.durateProposte.contains(durata));
     final erroreInizio = errori[CampoEvento.inizio];
     return Column(
@@ -116,9 +111,7 @@ class _PassoQuandoState extends ConsumerState<PassoQuando> {
               child: Text(
                 TestiEventi.orarioNonValido,
                 key: const Key('errore_orario'),
-                style: tema.textTheme.bodyMedium?.copyWith(
-                  color: colori.error,
-                ),
+                style: tema.textTheme.bodyMedium?.copyWith(color: colori.error),
               ),
             ),
           ),
@@ -151,12 +144,11 @@ class _PassoQuandoState extends ConsumerState<PassoQuando> {
               selected: stepper,
               onSelected: (_) {
                 setState(() => _altro = true);
-                if (durata == null || CostantiEventi.durateProposte.contains(durata)) {
+                if (durata == null ||
+                    CostantiEventi.durateProposte.contains(durata)) {
                   final base = durata ?? const Duration(hours: 1);
                   modulo.aggiorna(
-                    (x) => x.copia(
-                      durata: base + CostantiEventi.passoDurata,
-                    ),
+                    (x) => x.copia(durata: base + CostantiEventi.passoDurata),
                   );
                 }
               },
@@ -249,10 +241,7 @@ class _CampoSelezione extends StatelessWidget {
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 24),
-            child: Text(
-              valore ?? '',
-              style: tema.textTheme.bodyLarge,
-            ),
+            child: Text(valore ?? '', style: tema.textTheme.bodyLarge),
           ),
         ),
       ),

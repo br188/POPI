@@ -44,10 +44,7 @@ Future<bool> confermaPartecipazione(BuildContext context, Evento e) async {
               TestiEventi.quandoDettaglio(e.inizio, e.fine),
               style: tema.textTheme.bodyLarge,
             ),
-            Text(
-              TestiEventi.luogoComune(e),
-              style: tema.textTheme.bodyLarge,
-            ),
+            Text(TestiEventi.luogoComune(e), style: tema.textTheme.bodyLarge),
             const SizedBox(height: SpaziatureApp.m),
             Text(
               TestiEventi.confermaRicorda,

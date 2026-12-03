@@ -49,37 +49,39 @@ class BarraFiltriEventi extends ConsumerWidget {
 
     return SizedBox(
       height: SpaziatureApp.areaMinima,
-      child: ListView(
+      // Riga con tutti i chip sempre costruiti (lettore di schermo).
+      child: SingleChildScrollView(
         key: const Key('eventi_filtri'),
         scrollDirection: Axis.horizontal,
-        children: [
-          for (final p in PeriodoEventi.values)
-            chip(
-              chiave: Key('filtro_${p.name}'),
-              testo: TestiEventi.periodo(p),
-              attivo: filtri.periodo == p,
-              onTap: () => notificatore.imposta(filtri.copia(periodo: p)),
-            ),
-          chip(
-            chiave: const Key('filtro_gratis'),
-            testo: TestiEventi.gratis,
-            attivo: filtri.gratis,
-            onTap: () => notificatore.imposta(
-              filtri.copia(gratis: !filtri.gratis),
-            ),
-          ),
-          for (final t in TipoEventi.values)
-            chip(
-              chiave: Key('filtro_${t.name}'),
-              testo: TestiEventi.tipo(t),
-              attivo: filtri.tipo == t,
-              onTap: () => notificatore.imposta(
-                filtri.tipo == t
-                    ? filtri.copia(togliTipo: true)
-                    : filtri.copia(tipo: t),
+        child: Row(
+          children: [
+            for (final p in PeriodoEventi.values)
+              chip(
+                chiave: Key('filtro_${p.name}'),
+                testo: TestiEventi.periodo(p),
+                attivo: filtri.periodo == p,
+                onTap: () => notificatore.imposta(filtri.copia(periodo: p)),
               ),
+            chip(
+              chiave: const Key('filtro_gratis'),
+              testo: TestiEventi.gratis,
+              attivo: filtri.gratis,
+              onTap: () =>
+                  notificatore.imposta(filtri.copia(gratis: !filtri.gratis)),
             ),
-        ],
+            for (final t in TipoEventi.values)
+              chip(
+                chiave: Key('filtro_${t.name}'),
+                testo: TestiEventi.tipo(t),
+                attivo: filtri.tipo == t,
+                onTap: () => notificatore.imposta(
+                  filtri.tipo == t
+                      ? filtri.copia(togliTipo: true)
+                      : filtri.copia(tipo: t),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

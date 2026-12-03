@@ -205,7 +205,8 @@ class TestiEventi {
       'Ricorda: è un incontro in un luogo pubblico; se qualcosa non va puoi '
       'segnalarlo.';
   static const String partecipo = 'Partecipo';
-  static const String sonoDentro = 'Ci sei! Trovi gli altri nella chat '
+  static const String sonoDentro =
+      'Ci sei! Trovi gli altri nella chat '
       'dell\'evento.';
   static const String ultimoPostoPreso =
       'Ci dispiace, l\'ultimo posto è appena stato preso.';
@@ -258,7 +259,8 @@ class TestiEventi {
   static const String chiudi = 'Chiudi';
   static const String uscireTitolo = 'Vuoi uscire?';
   static const String uscireTesto = 'L\'evento non verrà salvato.';
-  static const String uscireModificaTesto = 'Le modifiche non verranno salvate.';
+  static const String uscireModificaTesto =
+      'Le modifiche non verranno salvate.';
   static String passo(int n) => 'Passo $n di 5';
   static const String indietro = 'Indietro';
   static const String avanti = 'Avanti';

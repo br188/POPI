@@ -273,7 +273,11 @@ class BannerAvvisoPubblico extends StatelessWidget {
 }
 
 class _Avviso extends StatelessWidget {
-  const _Avviso({required this.chiave, required this.testo, this.errore = false});
+  const _Avviso({
+    required this.chiave,
+    required this.testo,
+    this.errore = false,
+  });
 
   final Key chiave;
   final String testo;

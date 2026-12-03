@@ -50,22 +50,23 @@ class DettaglioEventoScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: switch (stato.azione) {
-          AzioneEvento.attesa when stato.evento == null => stato.errore == null
-              ? Semantics(
-                  label: TestiEventi.caricamentoDettaglio,
-                  child: const Center(child: CircularProgressIndicator()),
-                )
-              : _Messaggio(
-                  icona: Icons.cloud_off_outlined,
-                  testo: stato.errore == ErroreEventi.nessunaRete
-                      ? TestiEventi.erroreRete
-                      : TestiEventi.erroreGenerico,
-                  azione: FilledButton(
-                    key: const Key('dettaglio_riprova'),
-                    onPressed: () => ref.invalidate(eventoProvider(id)),
-                    child: const Text(TestiEventi.riprova),
+          AzioneEvento.attesa when stato.evento == null =>
+            stato.errore == null
+                ? Semantics(
+                    label: TestiEventi.caricamentoDettaglio,
+                    child: const Center(child: CircularProgressIndicator()),
+                  )
+                : _Messaggio(
+                    icona: Icons.cloud_off_outlined,
+                    testo: stato.errore == ErroreEventi.nessunaRete
+                        ? TestiEventi.erroreRete
+                        : TestiEventi.erroreGenerico,
+                    azione: FilledButton(
+                      key: const Key('dettaglio_riprova'),
+                      onPressed: () => ref.invalidate(eventoProvider(id)),
+                      child: const Text(TestiEventi.riprova),
+                    ),
                   ),
-                ),
           AzioneEvento.nonDisponibile => _Messaggio(
             icona: Icons.event_busy_outlined,
             testo: stato.tolto

@@ -160,9 +160,7 @@ class _ConversazioneEventoScreenState
             children: [
               if (stato.daCache)
                 const Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: SpaziatureApp.m,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: SpaziatureApp.m),
                   child: BannerInfo(
                     icona: Icons.cloud_off_outlined,
                     testo: TestiChat.offline,
@@ -237,7 +235,9 @@ class _IntestazioneEvento extends StatelessWidget {
         borderRadius: BorderRadius.circular(SpaziatureApp.raggio),
         onTap: () => context.push(Percorsi.eventoDi(evento.id)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: SpaziatureApp.areaMinima),
+          constraints: const BoxConstraints(
+            minHeight: SpaziatureApp.areaMinima,
+          ),
           child: Row(
             children: [
               Container(
@@ -357,7 +357,11 @@ class _ChatVuota extends StatelessWidget {
 
 /// Barra di scrittura o, a sola lettura, "La chat è chiusa." (§3.8).
 class _Piede extends StatelessWidget {
-  const _Piede({required this.stato, required this.onInvia, required this.tema});
+  const _Piede({
+    required this.stato,
+    required this.onInvia,
+    required this.tema,
+  });
 
   final StatoConversazioneEvento stato;
   final ErroreTestoMessaggio? Function(String) onInvia;

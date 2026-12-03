@@ -128,7 +128,9 @@ class PassoRiepilogo extends ConsumerWidget {
           if (b.comune.isNotEmpty) riga(b.comune, secondaria: true),
         ]),
         sezione(PassoEvento.partecipanti, [
-          riga(TestiEventi.postiOccupati(b.partecipantiAttuali, b.maxPartecipanti)),
+          riga(
+            TestiEventi.postiOccupati(b.partecipantiAttuali, b.maxPartecipanti),
+          ),
           riga(
             b.gratuito
                 ? TestiEventi.gratis
