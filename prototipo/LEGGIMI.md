@@ -14,11 +14,14 @@ Una sola pagina, `index.html`, senza librerie né immagini esterne (solo i font 
 | Gruppo | Schermate | Stato |
 |---|---|---|
 | Accesso (M0) | Benvenuto, Registrati, Verifica email, Accedi, Recupero password | realizzate |
-| Profilo (M1) | Onboarding in 5 passi, Il mio profilo (con "Come crescere"), Modifica profilo | realizzate |
+| Profilo (M1) | Onboarding in 4 passi (senza città), Il mio profilo (con "Come crescere"), Modifica profilo, Zona di casa | realizzate |
 | Papà vicini (M2) | Elenco con raggio 5/10/25 km, filtri, scheda di un papà, elenco vuoto | anteprima, da realizzare |
-| Eventi (M5) | Elenco eventi | anteprima futura |
+| Città (P5.0) | Barra della città in Papà vicini ed Eventi, foglio "Dove cerchi?", "Dove vuoi cercare papà?", invito alla zona di casa | anteprima |
+| Eventi (M5) | Elenco con filtri e mappa finta, "Crea evento" in 5 passi, dettaglio (partecipa, non vengo più, completo, annullato, vista organizzatore, modifica, annulla, segnala), chat dell'evento, righe evento in Messaggi | anteprima |
 
 Cosa si può provare: errori dei moduli, conto alla rovescia della verifica email, dialoghi "Esci" e "Esci senza salvare", interruttore di visibilità del profilo (la Home mostra il banner), cambio del raggio (con scheletri di caricamento), filtri per età dei figli e interessi, stato "nessun risultato".
+
+Provare la città e gli eventi: "Entra con l'account di prova" (Marco ha la zona Brera). Nella barra della città scrivi due lettere ("ro", "cal", "monz"): i comuni sono finti ma realistici; "Calliano" mostra i due omonimi con la sigla. Roma, Torino e Bologna hanno papà ed eventi finti, le altre città mostrano lo stato vuoto. Per creare un evento: Eventi, "Crea evento", 5 passi; compare in Eventi (Vicino e I miei), dove puoi aprirlo, modificarlo, annullarlo e scrivere nella sua chat. Partecipa a un evento esistente (ad esempio "Giochi e merenda al parco Sempione") per leggere la sua chat. Il percorso "Accedi" porta all'onboarding a 4 passi, dopo il quale Papà vicini chiede dove cercare.
 
 ## Note
 
