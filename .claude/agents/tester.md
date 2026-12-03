@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Usalo per verificare che le funzionalità di POPI funzionino: controlla i criteri di accettazione delle specifiche, scrive ed esegue test unitari, widget e di integrazione, verifica regole di sicurezza e privacy, e segnala i bug. Non corregge il codice dell'app.
+description: Usalo per verificare che le funzionalità di POPI funzionino: controlla i criteri di accettazione delle specifiche, scrive ed esegue test unitari, widget e di integrazione, verifica regole di sicurezza e privacy, esegue attacchi simulati sugli emulatori per trovare vulnerabilità, e segnala i bug. Non corregge il codice dell'app.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
@@ -21,6 +21,28 @@ Leggi sempre `CLAUDE.md` e la specifica della funzionalità in `docs/specifiche/
 - Controlli di **privacy e sicurezza**: la posizione esatta non deve mai essere leggibile da
   altri utenti, un utente non deve poter leggere chat altrui o modificare dati altrui,
   blocco e segnalazione devono funzionare.
+
+## Attacchi simulati
+
+Con l'agente `sicurezza`, che prepara il piano e valuta la gravità, provi a "rompere" l'app
+come farebbe un utente malintenzionato. **Solo** sulla Firebase Emulator Suite e su build
+locali, mai sul progetto reale, su servizi di terzi o su dati di persone vere.
+- **Client manomesso:** chiamate dirette alle API REST di Firestore/Storage dell'emulatore,
+  saltando l'app, per leggere o scrivere dati di altri utenti, cambiare campi protetti
+  (ruolo, livello di affidabilità, contatori, autore di un messaggio), creare documenti con
+  campi in più o di tipo sbagliato.
+- **Accesso non autorizzato:** richieste senza login, con token scaduti o di un altro utente,
+  con email non verificata; lettura di chat, contatti, segnalazioni o blocchi altrui.
+- **Aggiramento delle protezioni:** scrivere a chi ti ha bloccato, superare i limiti
+  (richieste al giorno, lunghezza dei testi), ripetere richieste in parallelo (race
+  condition), scoprire la posizione esatta di un utente incrociando più query di vicinanza.
+- **Input ostili:** testi lunghissimi, caratteri di controllo, HTML/script, link e numeri
+  di telefono nascosti, emoji composte, nomi di file pericolosi nei caricamenti.
+- **Enumerazione:** scoprire se un'email è registrata, elencare utenti o uid.
+
+Ogni vulnerabilità trovata va in `docs/BUG.md` con gravità almeno Alta se espone dati o
+permette azioni non consentite, e va segnalata all'agente `sicurezza`. Descrivi come
+riprodurla sull'emulatore; gli script d'attacco stanno solo in `test/`.
 
 ## Segnalazione dei bug
 
