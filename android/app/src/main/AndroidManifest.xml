@@ -11,10 +11,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <!-- SEC-010: niente backup Android dei dati dell'app (sessione e cache):
+         allowBackup per Android 11 e precedenti, dataExtractionRules per
+         Android 12 e successivi (backup su cloud e passaggio a un nuovo
+         telefono). -->
     <application
         android:label="popi"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/regole_estrazione_dati">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -92,9 +92,11 @@ service cloud.firestore {
     // §8.2). RP23 (resto): niente posizioneConsentita, lat, filtri...
     // M3 (contatti.md §5.2): `richiesteGiorno` e `richiesteNelGiorno`, il
     // contatore privato delle nuove richieste di contatto (RC16, RC17).
+    // BUG-008: `ultimaRichiesta`, l'id della coppia dell'ultima richiesta
+    // contata (vedi contatoreAumentato).
     function campiUtenteAmmessi() {
       return campiUtente().concat(['cittaManuale', 'raggioKm',
-        'richiesteGiorno', 'richiesteNelGiorno']);
+        'richiesteGiorno', 'richiesteNelGiorno', 'ultimaRichiesta']);
     }
 
     // Massimo di nuove richieste di contatto al giorno UTC
@@ -155,7 +157,11 @@ service cloud.firestore {
         && dati.creatoIl is timestamp
         && dati.aggiornatoIl is timestamp
         && (!('cittaManuale' in dati) || dati.cittaManuale is bool)
-        && (!('raggioKm' in dati) || raggioValido(dati.raggioKm));
+        && (!('raggioKm' in dati) || raggioValido(dati.raggioKm))
+        && (!('ultimaRichiesta' in dati)
+          || (dati.ultimaRichiesta is string
+            && dati.ultimaRichiesta.size() >= 3
+            && dati.ultimaRichiesta.size() <= 300));
     }
 
     // In aggiornamento un campo data può restare com'era oppure diventare
@@ -187,7 +193,8 @@ service cloud.firestore {
         && request.resource.data.terminiAccettatiIl == request.time
         && request.resource.data.creatoIl == request.time
         && request.resource.data.aggiornatoIl == request.time
-        && !request.resource.data.keys().hasAny(['richiesteGiorno', 'richiesteNelGiorno']);
+        && !request.resource.data.keys().hasAny(['richiesteGiorno', 'richiesteNelGiorno',
+          'ultimaRichiesta']);
 
       // R11, RP22, RV11, RC16 (contatore) consentiti; RC17 negati; R2, R12, R13, RP23, RV12–RV14 negati.
       allow update: if proprietario(uid)
@@ -233,10 +240,55 @@ service cloud.firestore {
       return ['inArrivo', '0-2', '3-5', '6-10', '11-14', '15-17'];
     }
 
-    // Email (@), link (http, www) o 6+ cifre consecutive (RP38).
+    // Email (@), link (http, www) o 6+ cifre (RP38), anche camuffati
+    // (BUG-010): ＠ e ﹫, "chiocciola", "(at)", "h t t p", "ｈｔｔｐ",
+    // "punto com", "dot it", cifre separate da spazi/trattini/punti/parentesi,
+    // cifre a larghezza piena o scritte a parole. Stessa espressione di
+    // `contieneContattoOCamuffato` in lib/core/validazione/testo_sicuro.dart.
     // (?s): il punto vale anche per l'a capo; (?i): maiuscole indifferenti.
     function contenutoVietato(testo) {
-      return testo.matches('(?si).*(@|http|www|[0-9]{6}).*');
+      return testo.matches('(?si).*('
+        + '[@\\x{FF20}\\x{FE6B}]'
+        + '|\\bchiocciola\\b'
+        + '|[(\\[][\\s\\p{Z}]*at[\\s\\p{Z}]*[)\\]]'
+        + '|[h\\x{FF48}\\x{FF28}][\\s\\p{Z}().-]*[t\\x{FF54}\\x{FF34}][\\s\\p{Z}().-]*[t\\x{FF54}\\x{FF34}][\\s\\p{Z}().-]*[p\\x{FF50}\\x{FF30}]'
+        + '|[w\\x{FF57}\\x{FF37}][\\s\\p{Z}().-]*[w\\x{FF57}\\x{FF37}][\\s\\p{Z}().-]*[w\\x{FF57}\\x{FF37}]'
+        + '|\\b(?:punto|dot)[\\s\\p{Z}().-]*(?:com|it|net|org|eu|info)\\b'
+        + '|(?:[0-9\\x{FF10}-\\x{FF19}]|\\b(?:zero|uno|due|tre|quattro|cinque|sei|sette|otto|nove)\\b)'
+        + '(?:[\\s\\p{Z}().-]*(?:[0-9\\x{FF10}-\\x{FF19}]|\\b(?:zero|uno|due|tre|quattro|cinque|sei|sette|otto|nove)\\b)){5}'
+        + ').*');
+    }
+
+    // BUG-010: caratteri vietati in ogni testo libero (stessa lista di
+    // `_caratteriVietati` in lib/core/validazione/testo_sicuro.dart):
+    // controllo tranne l'a capo (anche tab e ritorno carrello), direzione del
+    // testo (RLO, LRO, RLI... che ribaltano l'ordine delle lettere) e
+    // invisibili (U+200B, BOM...). ZWJ e ZWNJ (U+200C, U+200D) restano
+    // ammessi: servono alle emoji composte e ad alcune lingue.
+    function caratteriVietati(testo) {
+      return testo.matches('(?s).*['
+        + '\\x{0000}-\\x{0009}\\x{000B}-\\x{001F}\\x{007F}-\\x{009F}'
+        + '\\x{00AD}\\x{034F}\\x{061C}\\x{115F}\\x{1160}\\x{17B4}\\x{17B5}\\x{180E}'
+        + '\\x{200B}\\x{200E}\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{2064}'
+        + '\\x{2066}-\\x{206F}\\x{3164}\\x{FEFF}\\x{FFA0}\\x{FFF9}-\\x{FFFB}'
+        + '].*');
+    }
+
+    // BUG-010: un tag HTML (`<` seguito da lettera, `/`, `!` o `?`).
+    // "<3" resta ammesso.
+    function tagHtml(testo) {
+      return testo.matches('(?s).*<[a-zA-Z/!?].*');
+    }
+
+    // BUG-010: almeno un carattere visibile (non spazi di nessun tipo, non
+    // ZWJ/ZWNJ, non selettori di variante). Per i messaggi.
+    function haContenutoVisibile(testo) {
+      return testo.matches('(?s).*[^\\s\\p{Z}\\x{200C}\\x{200D}\\x{FE0E}\\x{FE0F}].*');
+    }
+
+    // Testo libero di min–max caratteri senza caratteri vietati (BUG-010).
+    function testoPulito(valore, minimo, massimo) {
+      return testo(valore, minimo, massimo) && !caratteriVietati(valore);
     }
 
     // Almeno una lettera di qualsiasi alfabeto (RP38): classe Unicode \p{L}
@@ -262,18 +314,20 @@ service cloud.firestore {
     function profiloValido(d) {
       return d.keys().hasOnly(campiProfilo())
         && d.keys().hasAll(campiProfilo())
-        && testo(d.nomeVisualizzato, 2, 30)
+        && testoPulito(d.nomeVisualizzato, 2, 30)
         && haUnaLettera(d.nomeVisualizzato)
         && !contenutoVietato(d.nomeVisualizzato)
+        && !d.nomeVisualizzato.matches('(?s).*[<>\\n].*')
         && (d.fotoAggiornataIl == null || d.fotoAggiornataIl is timestamp)
-        && testo(d.presentazione, 0, 300)
+        && testoPulito(d.presentazione, 0, 300)
         && !contenutoVietato(d.presentazione)
+        && !tagHtml(d.presentazione)
         && listaValida(d.interessi, interessiAmmessi(), 1, 10)
         && (d.figliNumero == null
             || (d.figliNumero is int && d.figliNumero >= 0 && d.figliNumero <= 10))
         && listaValida(d.figliFasce, fasceAmmesse(), 0, 6)
-        && testo(d.citta, 1, 60)
-        && (d.quartiere == null || testo(d.quartiere, 1, 60))
+        && testoPulito(d.citta, 1, 60)
+        && (d.quartiere == null || testoPulito(d.quartiere, 1, 60))
         && d.paese is string && d.paese.matches('[A-Z]{2}')
         && d.geohash is string && d.geohash.matches('[0-9b-hjkmnp-z]{5}')
         && d.visibile is bool
@@ -287,6 +341,71 @@ service cloud.firestore {
     // Un profilo che gli altri possono vedere (RP4, RP25–RP27).
     function profiloVisibile(d) {
       return d.completo == true && d.visibile == true && d.sospeso == false;
+    }
+
+    // ---------- Vicinanza tra celle (SEC-001, papa-vicini.md §4) ----------
+
+    // Per ogni carattere del geohash (alfabeto base32 di 32 simboli) i 5 bit
+    // si dividono tra longitudine e latitudine, alternati. Il primo numero è
+    // il valore dei 3 bit nelle posizioni 4, 2, 0 del simbolo, il secondo
+    // quello dei 2 bit nelle posizioni 3, 1. Nei caratteri in posizione pari
+    // (0, 2, 4) i 3 bit sono della longitudine, in quelli dispari della
+    // latitudine. Tabella generata e verificata in
+    // test/services/regole_vicinanza_test.dart.
+    function bitGeohash() {
+      return {'0': [0, 0], '1': [1, 0], '2': [0, 1], '3': [1, 1],
+        '4': [2, 0], '5': [3, 0], '6': [2, 1], '7': [3, 1],
+        '8': [0, 2], '9': [1, 2], 'b': [0, 3], 'c': [1, 3],
+        'd': [2, 2], 'e': [3, 2], 'f': [2, 3], 'g': [3, 3],
+        'h': [4, 0], 'j': [5, 0], 'k': [4, 1], 'm': [5, 1],
+        'n': [6, 0], 'p': [7, 0], 'q': [6, 1], 'r': [7, 1],
+        's': [4, 2], 't': [5, 2], 'u': [4, 3], 'v': [5, 3],
+        'w': [6, 2], 'x': [7, 2], 'y': [6, 3], 'z': [7, 3]};
+    }
+
+    // Indici (colonna, riga) di una cella di 5 caratteri nella griglia
+    // 8192 × 4096: colonna = longitudine (13 bit), riga = latitudine (12 bit).
+    // Ogni cella misura 180/4096 gradi in entrambe le direzioni.
+    function indiciCella(g) {
+      let t = bitGeohash();
+      let a = t[g[0:1]];
+      let b = t[g[1:2]];
+      let c = t[g[2:3]];
+      let d = t[g[3:4]];
+      let e = t[g[4:5]];
+      return [a[0] * 1024 + b[1] * 256 + c[0] * 32 + d[1] * 8 + e[0],
+        a[1] * 1024 + b[0] * 128 + c[1] * 32 + d[0] * 4 + e[1]];
+    }
+
+    // Coseno con la serie di Taylor fino a x^10 (le regole non hanno
+    // funzioni trigonometriche): errore < 1e-6 per |x| <= pi/2.
+    function coseno(x) {
+      let x2 = x * x;
+      return 1 - x2 / 2 * (1 - x2 / 12 * (1 - x2 / 30 * (1 - x2 / 56 * (1 - x2 / 90))));
+    }
+
+    // Quadrato della distanza in km tra i CENTRI di due celle date come
+    // indici (approssimazione equirettangolare alla latitudine media: a
+    // 25 km differisce dalla haversine del telefono per meno di 1 m).
+    // La differenza di colonna si "avvolge" sull'antimeridiano.
+    function distanzaQuadra(i, j) {
+      let passo = 180.0 / 4096;
+      let kmPerGrado = 111.19492664455873;
+      let dc = math.abs(i[0] - j[0]);
+      let colonne = dc > 4096 ? 8192 - dc : dc;
+      let latMedia = ((i[1] + j[1] + 1) / 2.0 * passo - 90) * 0.017453292519943295;
+      let dy = (i[1] - j[1]) * passo * kmPerGrado;
+      let dx = colonne * passo * kmPerGrado * coseno(latMedia);
+      return dx * dx + dy * dy;
+    }
+
+    // La cella [g] ha il centro entro 26 km dal centro della cella del MIO
+    // profilo: il raggio massimo (25 km, CostantiVicini.raggiAmmessiKm) più
+    // 1 km di tolleranza. Le celle che il telefono interroga (celleEntroRaggio)
+    // sono sempre comprese. Senza il mio profilo (o senza geohash) è negato.
+    function cellaVicinaAllaMia(g) {
+      let mia = get(/databases/$(database)/documents/profili/$(request.auth.uid)).data.geohash;
+      return distanzaQuadra(indiciCella(g), indiciCella(mia)) <= 26 * 26;
     }
 
     // Limite di 24 ore su nome e zona (RP35, RP36, RP39): se cambiano nome,
@@ -322,9 +441,14 @@ service cloud.firestore {
       // Negate: senza filtri (RP28, RV3), da non verificati (RV4), senza
       // limit o con limit > 50 (RV5: senza limit il valore è null e il
       // confronto fallisce, quindi la query è negata).
+      // SEC-001 (docs/SICUREZZA.md): la query deve anche filtrare
+      // `geohash in [...]` con celle entro il raggio massimo dalla PROPRIA
+      // cella (celleVicine). Senza filtro sul geohash, o con celle lontane,
+      // la query è negata: non si possono più sfogliare i profili d'Italia.
       allow list: if verificato()
         && profiloVisibile(resource.data)
-        && request.query.limit <= 50;
+        && request.query.limit <= 50
+        && cellaVicinaAllaMia(resource.data.geohash);
 
       // RP7, RP16, RP31 consentiti; RP8–RP18, RP32, RP33, RP38, RV15 negati.
       allow create: if verificato()
@@ -362,19 +486,30 @@ service cloud.firestore {
         'creataIl', 'aggiornataIl', 'chiusaDa', 'chiusaIl'];
     }
 
-    // Saluto: stringa di 0–200 caratteri senza email, link o 6+ cifre (RC5).
+    // Saluto: stringa di 0–200 caratteri senza email, link o 6+ cifre (RC5),
+    // senza caratteri vietati né HTML (BUG-010).
     function salutoValido(saluto) {
-      return testo(saluto, 0, 200) && !contenutoVietato(saluto);
+      return testoPulito(saluto, 0, 200) && !contenutoVietato(saluto)
+        && !tagHtml(saluto);
     }
 
     // Il contatore di utenti/{me} è aumentato di 1 NELLA STESSA scrittura
     // (RC16): si confronta il documento dopo (getAfter) con quello prima
     // (get). Le regole di utenti garantiscono il resto (giorno, massimo 20).
-    function contatoreAumentato(me) {
+    //
+    // BUG-008: il +1 da solo non basta, perché in un batch si potevano
+    // creare più richieste con un solo +1 (ognuna vedeva lo stesso
+    // documento "dopo"). Ora la scrittura del contatore dice ANCHE quale
+    // richiesta sta contando: `ultimaRichiesta` deve essere l'id di questa
+    // coppia. Un documento ha un solo valore per campo, quindi in una
+    // scrittura atomica una sola richiesta può corrispondere: ogni richiesta
+    // costa esattamente un +1.
+    function contatoreAumentato(me, id) {
       let percorso = /databases/$(database)/documents/utenti/$(me);
       let dopo = getAfter(percorso).data;
       return dopo.get('richiesteGiorno', null) == request.time.date()
-        && dopo.get('richiesteNelGiorno', null) == richiesteFatteOggi(get(percorso).data) + 1;
+        && dopo.get('richiesteNelGiorno', null) == richiesteFatteOggi(get(percorso).data) + 1
+        && dopo.get('ultimaRichiesta', null) == id;
     }
 
     // Una nuova richiesta valida (T1 alla creazione, T5 alla riapertura):
@@ -405,7 +540,7 @@ service cloud.firestore {
         && profiloDisponibile(me)
         && profiloDisponibile(d.destinatario)
         && !bloccoTra(me, d.destinatario)
-        && contatoreAumentato(me);
+        && contatoreAumentato(me, id);
     }
 
     // T5: riapertura di una relazione chiusa dopo l'attesa (RC15): 24 ore
@@ -537,7 +672,7 @@ service cloud.firestore {
 
     // Nota di 0–500 caratteri; con "altro" almeno un carattere non spazio (RG2).
     function notaValida(nota, motivo) {
-      return testo(nota, 0, 500)
+      return testoPulito(nota, 0, 500)
         && (motivo != 'altro' || nota.matches('(?s).*\\S.*'));
     }
 
@@ -638,7 +773,8 @@ service cloud.firestore {
       return d.keys().hasOnly(['autore', 'testo', 'inviatoIl'])
         && d.keys().hasAll(['autore', 'testo', 'inviatoIl'])
         && d.autore == request.auth.uid
-        && testo(d.testo, 1, 1000)
+        && testoPulito(d.testo, 1, 1000)
+        && haContenutoVisibile(d.testo)
         && d.testo == d.testo.trim()
         && d.inviatoIl == request.time;
     }

@@ -2,6 +2,7 @@
 // messaggio (chat.md §5.2, §8). Stessa logica delle regole di Firestore:
 // il telefono non deve mai inviare ciò che le regole rifiuterebbero.
 
+import '../core/validazione/testo_sicuro.dart';
 import '../core/validazione/validatori_profilo.dart'
     show contieneContenutoVietato, pulisciPresentazione;
 import 'costanti_chat.dart';
@@ -16,14 +17,15 @@ enum ErroreSaluto {
   /// Oltre 200 caratteri (il campo non dovrebbe permetterlo).
   troppoLungo,
 
-  /// Email, link o 6+ cifre: "Niente email, link o numeri di telefono nel
-  /// saluto." (stessa funzione `contenutoVietato` del profilo, RP38).
+  /// Email, link o 6+ cifre, anche camuffati, oppure un tag HTML: "Niente
+  /// email, link o numeri di telefono nel saluto." (stessa funzione
+  /// `contenutoVietato` del profilo, RP38, BUG-010).
   contenutoVietato,
 }
 
-/// Ripulisce il saluto prima dell'invio: toglie i caratteri di controllo
-/// (l'a capo resta) e gli spazi iniziali e finali. Una riga di soli spazi
-/// diventa `''` (saluto vuoto, ammesso).
+/// Ripulisce il saluto prima dell'invio: toglie i caratteri di controllo, di
+/// direzione e invisibili (l'a capo resta, BUG-010) e gli spazi iniziali e
+/// finali. Una riga di soli spazi diventa `''` (saluto vuoto, ammesso).
 String pulisciSaluto(String saluto) => pulisciPresentazione(saluto);
 
 /// Valida il saluto GIÀ ripulito. `null` = valido (anche vuoto).
@@ -31,7 +33,11 @@ ErroreSaluto? validaSaluto(String saluto) {
   if (saluto.length > CostantiContatti.salutoMassimo) {
     return ErroreSaluto.troppoLungo;
   }
-  if (contieneContenutoVietato(saluto)) return ErroreSaluto.contenutoVietato;
+  if (contieneContenutoVietato(saluto) ||
+      contieneTagHtml(saluto) ||
+      contieneCaratteriVietati(saluto)) {
+    return ErroreSaluto.contenutoVietato;
+  }
   return null;
 }
 
@@ -48,15 +54,28 @@ enum ErroreTestoMessaggio {
   troppoLungo,
 }
 
-/// Ripulisce il testo: toglie spazi e a capo iniziali e finali; gli a capo
-/// interni restano (le regole chiedono `testo == testo.trim()`).
-String pulisciTestoMessaggio(String testo) => testo.trim();
+/// Ripulisce il testo: toglie i caratteri di controllo, di direzione e
+/// invisibili (BUG-010), poi spazi e a capo iniziali e finali; gli a capo
+/// interni restano (le regole chiedono `testo == testo.trim()`). Un testo
+/// fatto solo di spazi o invisibili diventa `''`.
+/// Nei messaggi link e HTML restano ammessi: Flutter li mostra come testo
+/// semplice, senza interpretarli.
+String pulisciTestoMessaggio(String testo) {
+  final pulito = togliCaratteriVietati(testo).trim();
+  return haContenutoVisibile(pulito) ? pulito : '';
+}
 
 /// Valida il testo GIÀ ripulito. `null` = si può inviare.
 /// La lunghezza è in unità UTF-16 (`String.length`), più severa del
 /// conteggio delle regole: nessun falso rifiuto (chat.md §10).
+/// Vuoto anche se contiene caratteri vietati o nessun carattere visibile
+/// (le regole lo rifiuterebbero, BUG-010).
 ErroreTestoMessaggio? validaTestoMessaggio(String testo) {
-  if (testo.isEmpty) return ErroreTestoMessaggio.vuoto;
+  if (testo.isEmpty ||
+      contieneCaratteriVietati(testo) ||
+      !haContenutoVisibile(testo)) {
+    return ErroreTestoMessaggio.vuoto;
+  }
   if (testo.length > CostantiChat.testoMassimo) {
     return ErroreTestoMessaggio.troppoLungo;
   }

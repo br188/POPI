@@ -45,13 +45,18 @@ Map<String, Object?> datiNuovaRichiesta({
 /// Aggiornamento di `utenti/{me}` con il contatore giornaliero (§5.2),
 /// insieme ad `aggiornatoIl` come ogni scrittura di `utenti`.
 /// [giorno] è la mezzanotte UTC (passata come `Timestamp` dal repository).
+/// [idRichiesta] è l'id della coppia (`contatti/{idCoppia}`) della richiesta
+/// che si sta contando: le regole lo confrontano con l'id della richiesta
+/// scritta nello stesso batch, così un +1 vale una sola richiesta (BUG-008).
 Map<String, Object> datiContatore({
   required Object giorno,
   required int numero,
+  required String idRichiesta,
   required Object oraServer,
 }) => {
   DocumentoUtente.campoRichiesteGiorno: giorno,
   DocumentoUtente.campoRichiesteNelGiorno: numero,
+  DocumentoUtente.campoUltimaRichiesta: idRichiesta,
   DocumentoUtente.campoAggiornatoIl: oraServer,
 };
 

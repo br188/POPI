@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:popi/core/geo/geohash.dart';
 import 'package:popi/core/geo/vicinanza.dart';
 
 import 'emulatore.dart';
@@ -355,6 +356,8 @@ void definisciRegoleProfilo() {
     ('visibile', true),
     ('sospeso', false),
   ];
+  // SEC-001: i tre filtri più la cella (la stessa del profilo di A).
+  const filtriVicini = [...filtriVisibili, ('geohash', 'u0nd9')];
 
   group('Lettura', () {
     caso('RP1', 'non autenticato legge profili/B visibile', false, () async {
@@ -382,7 +385,20 @@ void definisciRegoleProfilo() {
         return _leggi('profili/$_b', _tA);
       },
     );
-    caso('RP6', 'query con completo, visibile, sospeso', true, () async {
+    // SEC-001: la query deve filtrare anche il geohash vicino alla cella
+    // del profilo di chi cerca (A ha quindi un profilo in u0nd9).
+    caso(
+      'RP6',
+      'query con completo, visibile, sospeso e geohash',
+      true,
+      () async {
+        await _profiloAdmin(_a);
+        await _profiloAdmin(_b);
+        return _interroga(filtriVicini, _tA);
+      },
+    );
+    caso('SEC-001', 'query con i tre filtri ma senza geohash', false, () async {
+      await _profiloAdmin(_a);
       await _profiloAdmin(_b);
       return _interroga(filtriVisibili, _tA);
     });
@@ -420,16 +436,18 @@ void definisciRegoleProfilo() {
       'query filtrata con un profilo nascosto: nessun errore',
       true,
       () async {
+        await _profiloAdmin(_a);
         await _profiloAdmin(_b, {'visibile': false});
-        return _interroga(filtriVisibili, _tA);
+        return _interroga(filtriVicini, _tA);
       },
     );
     test(
       'CP39: la query filtrata non restituisce il profilo nascosto',
       () async {
         if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+        await _profiloAdmin(_a);
         await _profiloAdmin(_b, {'visibile': false});
-        final r = await _interrogaTesto(filtriVisibili, _tA);
+        final r = await _interrogaTesto(filtriVicini, _tA);
         expect(r.$1, 200);
         expect(r.$2.contains('profili/$_b'), isFalse);
       },
@@ -902,11 +920,15 @@ void definisciRegoleProfilo() {
   group('Storage', () {
     const foto = 'profili/$_a/foto.jpg';
     const fotoB = 'profili/$_b/foto.jpg';
-    Future<void> fotoDiB() async => expect(
-      _permesso(await _carica(fotoB, _tB)),
-      isTrue,
-      reason: 'preparazione foto B',
-    );
+    // SEC-008: la foto di B è leggibile solo se B ha un profilo visibile.
+    Future<void> fotoDiB() async {
+      await _profiloAdmin(_b);
+      expect(
+        _permesso(await _carica(fotoB, _tB)),
+        isTrue,
+        reason: 'preparazione foto B',
+      );
+    }
 
     caso(
       'RS1',
@@ -1114,6 +1136,9 @@ void definisciRegoleVicini() {
     await _profiloAdmin('pn', {'geohash': mia, 'visibile': false});
     await _profiloAdmin('ps', {'geohash': mia, 'sospeso': true});
     await _profiloAdmin('pi', {'geohash': mia, 'completo': false});
+    // SEC-001: la query è ammessa solo vicino alla cella del PROPRIO
+    // profilo, quindi A deve averne uno (nascosto, per non comparire).
+    await _profiloAdmin(_a, {'geohash': mia, 'visibile': false});
   }
 
   Future<int> vicini(
@@ -1189,8 +1214,14 @@ void definisciRegoleVicini() {
     caso('RV5', 'limit 51', false, () => vicini(cinque, limite: 51));
     caso('RV5b', 'senza limit', false, () => vicini(cinque, limite: null));
     caso('RV5c', 'limit 1000', false, () => vicini(cinque, limite: 1000));
-    caso('RV6', 'limit 50', true, () => vicini(cinque, limite: 50));
-    caso('RV6b', 'limit 1', true, () => vicini(cinque, limite: 1));
+    caso('RV6', 'limit 50', true, () async {
+      await semina();
+      return vicini(cinque, limite: 50);
+    });
+    caso('RV6b', 'limit 1', true, () async {
+      await semina();
+      return vicini(cinque, limite: 1);
+    });
 
     test(
       'RV7: nascosto, sospeso e incompleto non compaiono nei risultati',
@@ -1277,6 +1308,91 @@ void definisciRegoleVicini() {
         }
       },
     );
+  });
+
+  // SEC-001 (docs/SICUREZZA.md): la query è ammessa solo su celle il cui
+  // centro è entro 26 km (25 + 1 di tolleranza) dalla cella del PROPRIO
+  // profilo. Le regole calcolano la distanza: qui si prova che i gruppi del
+  // telefono passano ovunque nel mondo e che le celle lontane no.
+  group('Zona della query (SEC-001)', () {
+    // Cella spostata di [righe] righe verso nord rispetto a [cella].
+    String aNord(String cella, int righe) {
+      final c = centroGeohash(cella);
+      return codificaGeohash(
+        Punto(c.latitudine + righe * latoCellaGradi, c.longitudine),
+        5,
+      );
+    }
+
+    caso(
+      'SEC-001',
+      'cella lontana (Roma) con profilo a Milano',
+      false,
+      () async {
+        await semina();
+        return vicini(['sr2yk']);
+      },
+    );
+    test('SEC-001: cella a 6 righe (circa 29 km) -> negato', () async {
+      if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+      await semina();
+      final lontana = aNord(mia, 6);
+      expect(distanzaTraCelleKm(mia, lontana), greaterThan(26));
+      final r = await _viciniTesto([lontana], _tA);
+      expect(_permesso(r.$1), isFalse, reason: 'HTTP ${r.$1}');
+    });
+    test('SEC-001: cella a 5 righe (circa 24 km) -> consentito', () async {
+      if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+      await semina();
+      final vicina = aNord(mia, 5);
+      expect(tutte, contains(vicina));
+      final r = await _viciniTesto([vicina], _tA);
+      expect(_permesso(r.$1), isTrue, reason: 'HTTP ${r.$1} ${r.$2}');
+    });
+    caso('SEC-001', '5 celle vicine più una lontana', false, () async {
+      await semina();
+      return vicini([...cinque, 'sr2yk']);
+    });
+    caso('SEC-001', 'chi cerca non ha un profilo', false, () async {
+      for (final e in celleProva.entries) {
+        await _profiloAdmin(e.key, {'geohash': e.value});
+      }
+      return vicini(cinque);
+    });
+    caso(
+      'SEC-001',
+      'profilo di chi cerca a Roma, celle di Milano',
+      false,
+      () async {
+        for (final e in celleProva.entries) {
+          await _profiloAdmin(e.key, {'geohash': e.value});
+        }
+        await _profiloAdmin(_a, {'geohash': 'sr2yk', 'visibile': false});
+        return vicini(cinque);
+      },
+    );
+    // Il calcolo delle regole (coseno, antimeridiano, latitudini alte) deve
+    // ammettere TUTTI i gruppi a 25 km del telefono, anche lontano da Milano.
+    for (final (luogo, punto) in [
+      ('Oslo (60° N)', const Punto(59.91, 10.75)),
+      ('Rovaniemi (66° N)', const Punto(66.5, 25.7)),
+      ('Quito (equatore)', const Punto(-0.18, -78.47)),
+      ('Figi (antimeridiano)', const Punto(-17.0, 179.99)),
+      ('Auckland (36° S)', const Punto(-36.85, 174.76)),
+    ]) {
+      test('SEC-001: a $luogo tutti i gruppi a 25 km -> consentiti', () async {
+        if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+        final cella = codificaGeohash(punto, 5);
+        await _profiloAdmin(_a, {'geohash': cella, 'visibile': false});
+        for (final g in pianoQuery(cella, 25)) {
+          final r = await _viciniTesto(g.celle, _tA);
+          expect(r.$1, 200, reason: '$luogo ${g.celle}: ${r.$2}');
+        }
+        final fuori = aNord(cella, 6);
+        final r = await _viciniTesto([fuori], _tA);
+        expect(_permesso(r.$1), isFalse, reason: '$luogo: cella a 29 km');
+      });
+    }
   });
 
   group('Scheda e utenti', () {

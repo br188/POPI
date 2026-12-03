@@ -51,6 +51,8 @@ List<Scr> _richiesta({
       Scr.aggiorna('utenti/$me', {
         'richiesteGiorno': giorno ?? oggiUtc(),
         'richiesteNelGiorno': conteggio,
+        // BUG-008: il contatore dice quale richiesta sta contando.
+        'ultimaRichiesta': id ?? idCoppia(me, altro),
         'aggiornatoIl': server,
       }),
   ];
@@ -649,6 +651,7 @@ void definisciRegoleContatti() {
           Scr.aggiorna('utenti/$uidB', {
             'richiesteGiorno': oggiUtc(),
             'richiesteNelGiorno': 1,
+            'ultimaRichiesta': coppiaAB,
             'aggiornatoIl': server,
           }),
         ], tA);
