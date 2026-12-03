@@ -125,7 +125,10 @@ passi, branch, modelli, prompt e modifiche al prototipo in
 | P5.4 | Schermate eventi: voce Eventi, elenco/mappa, Crea evento, dettaglio, chat dell'evento | designer | Alta | Da fare | P5.2 (‖ P5.3) |
 | P5.5 | Verifica CE1–CE33 e regressione | tester | Alta | Da fare | P5.3, P5.4 |
 | P5.6 | Chiusura di M5 (senza M5b). Modello: haiku | project-manager | Alta | Da fare | P5.5 |
-| P5-R1 | Scegliere il fornitore di tile con piano gratuito per la beta (policy OpenStreetMap) e aggiornare l'attribuzione | Bruno + project-manager | Media | Da fare | Prima di M7 |
+| P5-R1 | Scegliere il fornitore di tile con piano gratuito per la beta (policy OpenStreetMap) e aggiornare l'attribuzione | Bruno + project-manager | Media | Fatto (scelta: OpenFreeMap, DECISIONI 2026-12-03; resta P5-R3, P5-R4) | Prima di M7 |
+| P5-R3 | Sostituire le tile OSM con OpenFreeMap in `mappa_eventi.dart` (plugin `vector_map_tiles`, stile `liberty`), attribuzione sempre visibile e pagina Licenze | designer (+ sviluppatore per la dipendenza in `pubspec.yaml`) | Alta | Da fare | P5-R1 |
+| P5-R4 | Informativa `2027-02-eventi-mappe-provvisoria`: copiare i testi di `informativa-P5.md` in `testi_legali.dart` e aggiornare `VersioniConsensi`; verifica dei criteri 1-5 | designer, sviluppatore, tester | Alta | Da fare | informativa-P5.md |
+| P5-R5 | Rileggere le condizioni di openfreemap.org (limiti, attribuzione) e valutare il ripiego prima del lancio pubblico | Bruno + project-manager | Media | Da fare | Prima di M7 |
 | P5-R2 | Aggiornare `profilo.md` e `papa-vicini.md` con i rimandi a `citta-ricerca.md` alla chiusura di P5.0 | project-manager | Bassa | Da fare | P5.0d |
 
 ### Affidabilità (trasversale)
