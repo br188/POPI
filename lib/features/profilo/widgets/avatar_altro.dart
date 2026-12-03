@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/profilo.dart';
 import '../../../providers/profilo_provider.dart';
-import '../../profilo/widgets/avatar_profilo.dart';
+import 'avatar_profilo.dart';
 
 /// Foto o iniziale di un altro papà a partire dal suo profilo letto con
 /// `profiloPapaProvider`. Profilo non disponibile o in lettura: iniziale

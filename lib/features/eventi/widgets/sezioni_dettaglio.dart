@@ -10,7 +10,7 @@ import '../../../models/affidabilita.dart';
 import '../../../models/evento.dart';
 import '../../../providers/eventi_provider.dart';
 import '../../../providers/servizi_provider.dart';
-import '../../contatti/widgets/avatar_altro.dart';
+import '../../profilo/widgets/avatar_altro.dart';
 import '../../sicurezza/widgets/dialoghi_sicurezza.dart';
 import '../../vicini/widgets/chip_livello.dart';
 import 'fogli_evento.dart';
