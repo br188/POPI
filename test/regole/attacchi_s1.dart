@@ -36,6 +36,7 @@ Map<String, Object?> _datiProfilo({
   bool sospeso = false,
   bool completo = true,
   DateTime? identita,
+  DateTime? zona,
 }) => {
   'nomeVisualizzato': nome,
   'fotoAggiornataIl': null,
@@ -53,6 +54,7 @@ Map<String, Object?> _datiProfilo({
   'creatoIl': _t0,
   'aggiornatoIl': _t0,
   'identitaCambiataIl': identita ?? _t0,
+  'zonaCambiataIl': ?zona,
 };
 
 Future<void> _profilo(
@@ -62,6 +64,7 @@ Future<void> _profilo(
   bool sospeso = false,
   bool completo = true,
   DateTime? identita,
+  DateTime? zona,
 }) => adminScrivi(
   'profili/$uid',
   _datiProfilo(
@@ -71,6 +74,7 @@ Future<void> _profilo(
     sospeso: sospeso,
     completo: completo,
     identita: identita,
+    zona: zona,
   ),
 );
 
@@ -147,14 +151,19 @@ Future<int> _aggiornaProfilo(
 }) {
   final base = _datiProfilo(nome: 'Papa ${uid.substring(uid.length - 1)}');
   final dati = {...base, ...cambi, 'aggiornatoIl': server};
-  final cambiaId = [
-    'nomeVisualizzato',
-    'citta',
-    'paese',
-    'geohash',
-  ].any(cambi.containsKey);
+  // P5.0a (RR9): il limite di 24 ore su identitaCambiataIl vale solo per il
+  // nome; la zona ha il suo (zonaCambiataIl, sotto). BUG-014.
+  final cambiaId = cambi.containsKey('nomeVisualizzato');
   if (cambiaId && identita && !cambi.containsKey('identitaCambiataIl')) {
     dati['identitaCambiataIl'] = server;
+  }
+  // P5.0a (zonaRispettata, RR4-RR8): cambiare citta/paese/geohash con una
+  // zona impostata richiede zonaCambiataIl = ora del server (BUG-014).
+  final cambiaZona = ['citta', 'paese', 'geohash'].any(cambi.containsKey);
+  if (cambiaZona &&
+      dati['geohash'] != null &&
+      !cambi.containsKey('zonaCambiataIl')) {
+    dati['zonaCambiataIl'] = server;
   }
   return commit([Scr.aggiorna('profili/$uid', dati)], tok ?? token(uid));
 }
@@ -712,7 +721,8 @@ void definisciAttacchiS1() {
       });
     }
     _negato('AT4', 'cambio di geohash entro 24 h dal precedente', () async {
-      await _profilo(uidA, identita: fa(ore: 1));
+      // P5.0a: il limite di 24 ore sulla zona è zonaCambiataIl (RR5).
+      await _profilo(uidA, zona: fa(ore: 1));
       return _aggiornaProfilo({'geohash': 'u0ndd'});
     });
     _negato(
@@ -2505,7 +2515,7 @@ void definisciAttacchiS1() {
     );
     _at('AT16', 'cambiando cella di A (dopo 24 h) la cella di B restituita resta la stessa', () async {
       await _profilo(uidB);
-      await _profilo(uidA, visibile: false, identita: fa(giorni: 2));
+      await _profilo(uidA, visibile: false, zona: fa(giorni: 2));
       final q = [
         ..._tre(),
         _filtro('geohash', 'IN', ['u0nd9', 'u0ndd', 'u0ndc', 'u0nde']),
@@ -2529,14 +2539,20 @@ void definisciAttacchiS1() {
       'secondo spostamento di A entro 24 h per triangolare B',
       () async {
         await _profilo(uidB);
-        await _profilo(uidA, visibile: false, identita: fa(giorni: 2));
-        expect(await _aggiornaProfilo({'geohash': 'u0ndd'}), 200);
-        return _aggiornaProfilo({'geohash': 'u0ndc'}, identita: true);
+        await _profilo(uidA, visibile: false, zona: fa(giorni: 2));
+        expect(
+          await _aggiornaProfilo({'geohash': 'u0ndd'}),
+          200,
+          reason: ultimaRisposta,
+        );
+        return _aggiornaProfilo({'geohash': 'u0ndc'});
       },
     );
-    _negato('AT16', 'spostamento di A con identitaCambiataIl lasciato invariato (aggira l\'attesa)', () async {
-      await _profilo(uidA, visibile: false, identita: fa(giorni: 2));
-      return _aggiornaProfilo({'geohash': 'u0ndd', 'identitaCambiataIl': _t0});
+    // P5.0a: l'attesa della zona è zonaCambiataIl (prima identitaCambiataIl).
+    _negato('AT16', 'spostamento di A con zonaCambiataIl lasciato invariato (aggira l\'attesa)', () async {
+      final z = fa(giorni: 2);
+      await _profilo(uidA, visibile: false, zona: z);
+      return _aggiornaProfilo({'geohash': 'u0ndd', 'zonaCambiataIl': z});
     });
     _negato(
       'AT16',
@@ -2554,6 +2570,8 @@ void definisciAttacchiS1() {
         'creatoIl': server,
         'aggiornatoIl': server,
         'identitaCambiataIl': server,
+        // P5.0a (RR1): con la zona, zonaCambiataIl è l'ora del server.
+        'zonaCambiataIl': server,
       };
       expect(
         await commit([Scr.crea('profili/$uidA', dati)], tA),

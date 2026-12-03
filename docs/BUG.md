@@ -132,6 +132,7 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso: negato in modo pulito (403), senza errore di valutazione. Ottenuto: `EvaluationException: storage.rules line [32], column [15]. Null value error` (`firestore.get(...).data` è `null`, poi `p.completo`).
 - Area/agente: `storage.rules`, funzione `profiloLeggibile`: controllare `firestore.exists` prima di leggere `.data`, **sviluppatore**.
 - Verifica: 2 occorrenze nel log della suite completa del 2026-12-03; tutti i test di negazione passano.
+- Ricontrollo (tester, 2026-12-03, main 19aa74e): ancora presente, 2 `EvaluationException` nel log di `test/regole` (riga 32 di `storage.rules` invariata).
 - Stato: Aperto
 
 ## BUG-013 — Test con etichetta "BUG-008" disattivato: un import chat -> contatti non è vietato
@@ -140,4 +141,16 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi: `flutter test test/flussi/controlli_codice_verifica_contatti_chat_test.dart`; il caso con `skip: 'BUG-008: importa avatar_altro.dart da features/contatti'` è saltato.
 - Atteso: il controllo "i widget della chat non importano da `contatti/`" è attivo. Ottenuto: il controllo è saltato; l'etichetta "BUG-008" è riusata e non si riferisce alla richiesta di contatto (BUG-008 di questo file). Gli import reali esistono in `lib/features/chat/screens/conversazione_screen.dart` e `lib/features/chat/widgets/riga_conversazione.dart`.
 - Area/agente: `lib/features/chat/` (importare il widget avatar da un'area condivisa), **designer**; poi riattivare il test (rimuovere lo skip) e rinumerare l'etichetta nel test, a cura del tester.
+- Ricontrollo (tester, 2026-12-03, main 19aa74e): ancora presente; oltre a `avatar_altro.dart`, `messaggi_screen.dart` importa `scheda_richiesta.dart` e `scheletro_riga.dart` da `contatti/widgets/` (se l'import è voluto, va corretto il test). Ora è competenza del **front-end**.
 - Stato: Aperto
+
+## BUG-014 — Test AT16 rossi su main dopo P5.0a: i test usavano il vecchio limite di 24 ore sulla zona
+
+- Gravità: Bassa (solo test; le regole si comportano come la specifica P5.0a, RR1–RR10)
+- Passi: su `main` (19aa74e) `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`.
+- Atteso: suite verde. Ottenuto: 890 superati, 1 saltato, **3 falliti** (AT16 "cambiando cella di A…", "secondo spostamento di A entro 24 h…", "un profilo NUOVO nasce in una cella arbitraria"): HTTP 403 dove il test si aspettava 200.
+- Causa: P5.0a ha spostato il limite di 24 ore della zona da `identitaCambiataIl` a `zonaCambiataIl` (`identitaRispettata` solo per il nome, `zonaRispettata` per città/paese/geohash; alla creazione con zona `zonaCambiataIl` = ora del server). Gli aiuti di `test/regole/attacchi_s1.dart` (scritti in S1) mettevano ancora `identitaCambiataIl` sul cambio di geohash e non `zonaCambiataIl`. P5.0a e S1 sono stati uniti senza rieseguire insieme la suite sugli emulatori.
+- Area/agente: `test/regole/attacchi_s1.dart`, **tester**.
+- Correzione (tester, branch `test/verifica-main`): `_aggiornaProfilo` aggiorna `identitaCambiataIl` solo se cambia il nome e mette `zonaCambiataIl` = ora del server se cambia la zona; `_profilo`/`_datiProfilo` accettano `zona`; AT4 "cambio di geohash entro 24 h" e AT16 ora provano il limite su `zonaCambiataIl` (il caso "identitaCambiataIl lasciato invariato" diventa "zonaCambiataIl lasciato invariato", sempre negato).
+- Verifica (tester, 2026-12-03): `test/regole` sugli emulatori `demo-popi`: 893 superati, 1 saltato (BUG-009), 0 falliti.
+- Stato: Verificato
