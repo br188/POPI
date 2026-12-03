@@ -80,6 +80,19 @@ class FirestoreRepositoryVicini implements RepositoryVicini {
   }
 
   @override
+  Future<void> impostaAreaRicerca(String uid, String cella) {
+    if (!RegExp(r'^[0-9b-hjkmnp-z]{5}$').hasMatch(cella)) {
+      throw ArgumentError.value(cella, 'cella', 'geohash di 5 caratteri');
+    }
+    return eseguiProtettoProfilo('impostaAreaRicerca', () async {
+      await _db.collection(collezioneUtenti).doc(uid).update({
+        campoAreaRicerca: cella,
+        DocumentoUtente.campoAggiornatoIl: FieldValue.serverTimestamp(),
+      });
+    }, timeout: _timeout);
+  }
+
+  @override
   Future<void> salvaRaggio(String uid, int raggioKm) {
     if (!CostantiVicini.raggiAmmessiKm.contains(raggioKm)) {
       throw ArgumentError.value(raggioKm, 'raggioKm', 'ammessi: 5, 10, 25');
@@ -96,6 +109,11 @@ class FirestoreRepositoryVicini implements RepositoryVicini {
 /// Controlla i limiti di una pagina: 1–24 celle (vedi
 /// [CostantiVicini.celleMassimePerQuery]) e
 /// `limit` 1–50 (regole). Lancia [ArgumentError] se non sono rispettati.
+/// BUG-014: campo privato di `utenti/{uid}` con il centro dell'area di
+/// ricerca dei vicini (cella di 5 caratteri). Si sovrascrive a ogni cambio:
+/// resta solo l'ultima area.
+const String campoAreaRicerca = 'areaRicerca';
+
 void controllaRichiestaPagina({
   required List<String> celle,
   required int limite,

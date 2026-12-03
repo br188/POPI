@@ -102,7 +102,7 @@ service cloud.firestore {
       // richieste, con l'id dell'ultimo evento contato).
       return campiUtente().concat(['cittaManuale', 'raggioKm',
         'richiesteGiorno', 'richiesteNelGiorno', 'ultimaRichiesta',
-        'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento']);
+        'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento', 'areaRicerca']);
     }
 
     // Massimo di nuove richieste di contatto al giorno UTC
@@ -197,6 +197,9 @@ service cloud.firestore {
           || (dati.ultimaRichiesta is string
             && dati.ultimaRichiesta.size() >= 3
             && dati.ultimaRichiesta.size() <= 300))
+        && (!('areaRicerca' in dati)
+          || (dati.areaRicerca is string
+            && dati.areaRicerca.matches('^[0-9b-hjkmnp-z]{5}$')))
         && (!('ultimoEvento' in dati)
           || (dati.ultimoEvento is string
             && dati.ultimoEvento.size() >= 1
@@ -465,13 +468,38 @@ service cloud.firestore {
       return dx * dx + dy * dy;
     }
 
-    // La cella [g] ha il centro entro 26 km dal centro della cella del MIO
-    // profilo: il raggio massimo (25 km, CostantiVicini.raggiAmmessiKm) più
-    // 1 km di tolleranza. Le celle che il telefono interroga (celleEntroRaggio)
-    // sono sempre comprese. Senza il mio profilo (o senza geohash) è negato.
-    function cellaVicinaAllaMia(g) {
-      let mia = get(/databases/$(database)/documents/profili/$(request.auth.uid)).data.geohash;
-      return distanzaQuadra(indiciCella(g), indiciCella(mia)) <= 26 * 26;
+    // Centro dell'area di ricerca (BUG-014): la cella `areaRicerca` del mio
+    // documento privato utenti/{me}, che il telefono scrive con il centro
+    // del luogo attivo (barra della città) prima di cercare; se manca, la
+    // cella del mio profilo (comportamento di SEC-001, per le versioni
+    // dell'app che non la scrivono).
+    function centroRicerca() {
+      let utente = /databases/$(database)/documents/utenti/$(request.auth.uid);
+      let profilo = /databases/$(database)/documents/profili/$(request.auth.uid);
+      return (exists(utente) && get(utente).data.get('areaRicerca', null) is string)
+        ? get(utente).data.areaRicerca
+        : get(profilo).data.geohash;
+    }
+
+    // SEC-001 corretto da BUG-014 (decisione del coordinatore in vece di
+    // Bruno): la query dei vicini è ammessa ovunque in Italia a chi ha il
+    // profilo completo (anche senza zona di casa, anche guardando un'altra
+    // città), purché TUTTE le celle richieste stiano in una sola area: centro
+    // entro 29 km dal centro dell'area di ricerca. 29 = 25 km di raggio
+    // massimo + 3,5 km (il punto di partenza sta dentro la cella del centro,
+    // a non più di mezza diagonale dal suo centro) + tolleranza.
+    // Perché un centro dichiarato e non "celle vicine tra loro": in una query
+    // `geohash in [...]` le regole controllano ogni valore da solo e non
+    // possono confrontare i valori tra loro. Con il centro, due celle della
+    // stessa query distano al più 58 km: un'area coerente, mai l'Italia.
+    // Rischio residuo dichiarato: cambiando `areaRicerca` si esplorano le
+    // aree una alla volta (si vede solo la zona approssimata di chi è
+    // visibile; il profilo si può nascondere; nessuna coordinata).
+    function cellaNellAreaDiRicerca(g) {
+      let mio = /databases/$(database)/documents/profili/$(request.auth.uid);
+      return exists(mio)
+        && get(mio).data.completo == true
+        && distanzaQuadra(indiciCella(g), indiciCella(centroRicerca())) <= 29 * 29;
     }
 
     // Il cambio della zona usa zonaRispettata; qui si limita solo il nome.
@@ -531,7 +559,7 @@ service cloud.firestore {
       allow list: if verificato()
         && profiloVisibile(resource.data)
         && request.query.limit <= 50
-        && cellaVicinaAllaMia(resource.data.geohash);
+        && cellaNellAreaDiRicerca(resource.data.geohash);
 
       // RP7, RP16, RP31 consentiti; RP8–RP18, RP32, RP33, RP38, RV15 negati.
       // P5.0 (RR1): senza zona zonaCambiataIl è null; con la zona (dati di

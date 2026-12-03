@@ -14,12 +14,14 @@ import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/geo/geohash.dart';
 import '../core/geo/vicinanza.dart';
 import '../models/costanti_vicini.dart';
 import '../models/errore_profilo.dart';
 import '../models/filtri_vicini.dart';
 import '../models/papa_vicino.dart';
 import '../models/relazione_contatto.dart';
+import '../services/repository_vicini.dart';
 import 'citta_provider.dart';
 import 'contatti_provider.dart' show documentoContattoProvider;
 import 'profilo_provider.dart';
@@ -311,6 +313,13 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
   /// Gruppi di celle da interrogare, in ordine di fascia.
   List<GruppoCelle> _piano = const [];
 
+  /// BUG-014: centro dell'area di ricerca (cella di 5 caratteri del punto
+  /// di partenza) da dichiarare in `utenti/{me}.areaRicerca` prima della
+  /// prima query, e l'ultimo dichiarato con successo in questa sessione.
+  String? _areaDaDichiarare;
+  String? _areaDichiarata;
+  String? _uidArea;
+
   /// Gruppo in corso e cursore (`startAfter`) dentro il gruppo.
   int _gruppo = 0;
   String? _cursore;
@@ -391,6 +400,14 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
     }
     try {
       _piano = pianoQueryDa(luogo.puntoDiPartenza, raggio);
+      _areaDaDichiarare = codificaGeohash(
+        luogo.puntoDiPartenza,
+        CostantiVicini.precisioneCelle,
+      );
+      if (_uidArea != uid) {
+        _uidArea = uid;
+        _areaDichiarata = null;
+      }
     } on FormatException catch (e) {
       _registra('pianoQuery', e);
       return iniziale.copia(
@@ -403,6 +420,23 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
     // Si parte dopo `build` (non si può cambiare lo stato durante build).
     Future.microtask(() => _carica(generazione));
     return iniziale;
+  }
+
+  /// BUG-014: le regole ammettono la query solo con celle entro l'area
+  /// dichiarata in `utenti/{me}.areaRicerca`. Si scrive solo quando cambia.
+  /// Se la scrittura fallisce (es. offline) si prova comunque la query:
+  /// offline risponde la cache; online, se il server la nega, l'elenco
+  /// mostra l'errore con "Riprova", che ritenta anche la dichiarazione.
+  Future<void> _dichiaraArea(RepositoryVicini repository) async {
+    final area = _areaDaDichiarare;
+    final uid = _uidArea;
+    if (area == null || uid == null || area == _areaDichiarata) return;
+    try {
+      await repository.impostaAreaRicerca(uid, area);
+      _areaDichiarata = area;
+    } catch (e) {
+      _registra('impostaAreaRicerca', e);
+    }
   }
 
   /// Carica altre pagine (scorrimento o "Carica altri").
@@ -474,6 +508,8 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
         togliErrore: true,
       );
       final repository = ref.read(repositoryViciniProvider);
+      await _dichiaraArea(repository);
+      if (generazione != _generazione) return;
       while (_gruppo < _piano.length &&
           state.papa.length - primeVisibili <
               CostantiVicini.schedeMinimePerCaricamento &&

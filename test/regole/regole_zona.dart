@@ -125,6 +125,19 @@ Map<String, dynamic> _scrittura(
   };
 }
 
+/// BUG-014: A dichiara il centro dell'area di ricerca nel proprio
+/// documento privato utenti/A (come fa il telefono prima di cercare).
+Future<void> _areaRicerca(String cella) async {
+  await _utenteAdmin(_a);
+  final s = await _scrivi(
+    'utenti/$_a',
+    {'areaRicerca': cella, 'aggiornatoIl': _server},
+    _tA,
+    aggiornamento: true,
+  );
+  expect(s, 200, reason: 'area di ricerca');
+}
+
 Future<int> _scrivi(
   String percorso,
   Map<String, Object?> campi,
@@ -650,11 +663,12 @@ void definisciRegoleZona() {
         if (motivoSalto != null) return markTestSkipped(motivoSalto!);
         await _profiloAdmin(_a, {..._nessunaZona, 'zonaCambiataIl': null});
         await _profiloAdmin('r1', _roma);
+        // BUG-014: il telefono dichiara prima il centro dell'area di ricerca.
+        await _areaRicerca('sr2yk');
         final r = await _vicini(celleRoma, _tA);
         expect(_ok(r.$1), isTrue, reason: 'HTTP ${r.$1} ${r.$2}');
         expect(_id(r.$2), ['r1']);
       },
-      skip: 'BUG-014: cellaVicinaAllaMia (SEC-001) nega la query a chi non ha zona',
     );
     test(
       'CR5: A con zona a Milano esegue la query di Roma (cercare altrove)',
@@ -662,11 +676,57 @@ void definisciRegoleZona() {
         if (motivoSalto != null) return markTestSkipped(motivoSalto!);
         await _profiloAdmin(_a);
         await _profiloAdmin('r1', _roma);
+        await _areaRicerca('sr2yk');
         final r = await _vicini(celleRoma, _tA);
         expect(_ok(r.$1), isTrue, reason: 'HTTP ${r.$1} ${r.$2}');
         expect(_id(r.$2), ['r1']);
       },
-      skip: 'BUG-014: cellaVicinaAllaMia (SEC-001) nega le query lontane dalla propria cella',
+    );
+    test(
+      'BUG-014: A con area di ricerca a Milano non può interrogare Roma',
+      () async {
+        if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+        await _profiloAdmin(_a, {..._nessunaZona, 'zonaCambiataIl': null});
+        await _profiloAdmin('r1', _roma);
+        await _areaRicerca('u0nd9');
+        final r = await _vicini(celleRoma, _tA);
+        expect(r.$1, 403, reason: r.$2);
+      },
+    );
+    test(
+      'BUG-014: celle sparse (Milano e Roma nella stessa query) negate',
+      () async {
+        if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+        await _profiloAdmin(_a);
+        await _areaRicerca('sr2yk');
+        final r = await _vicini(['sr2yk', 'u0nd9'], _tA);
+        expect(r.$1, 403, reason: r.$2);
+      },
+    );
+    test(
+      'BUG-014: senza zona e senza area di ricerca la query è negata',
+      () async {
+        if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+        await _profiloAdmin(_a, {..._nessunaZona, 'zonaCambiataIl': null});
+        await _profiloAdmin('r1', _roma);
+        await _utenteAdmin(_a);
+        final r = await _vicini(celleRoma, _tA);
+        expect(r.$1, 403, reason: r.$2);
+      },
+    );
+    test(
+      'BUG-014: area di ricerca con un geohash di 7 caratteri negata',
+      () async {
+        if (motivoSalto != null) return markTestSkipped(motivoSalto!);
+        await _utenteAdmin(_a);
+        final s = await _scrivi(
+          'utenti/$_a',
+          {'areaRicerca': 'sr2yk12', 'aggiornatoIl': _server},
+          _tA,
+          aggiornamento: true,
+        );
+        expect(s, 403);
+      },
     );
     test(
       'RR13: il profilo di A senza zona non è nei risultati di Milano',

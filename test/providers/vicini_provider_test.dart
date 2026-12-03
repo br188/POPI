@@ -113,6 +113,21 @@ void main() {
       },
     );
 
+    test(
+      'BUG-014: prima della query dichiara l\'area di ricerca, una volta sola',
+      () async {
+        c = crea();
+        await fine();
+        expect(repo.areeDichiarate, hasLength(1));
+        final (chi, cella) = repo.areeDichiarate.single;
+        expect(chi, _io);
+        expect(cella, hasLength(5));
+        c.read(elencoViciniProvider.notifier).ricomincia();
+        await fine();
+        expect(repo.areeDichiarate, hasLength(1)); // area invariata
+      },
+    );
+
     test('CV20: un uid in uidEsclusi non compare', () async {
       c = crea(esclusi: {_io, 'P1'});
       expect(uid(await fine()), ['P0', 'P2', 'P3', 'P4']);

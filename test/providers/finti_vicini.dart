@@ -185,4 +185,12 @@ class RepositoryViciniFinto implements RepositoryVicini {
     if (errore != null) throw EccezioneProfilo(errore);
     raggiSalvati.add((uid, raggioKm));
   }
+
+  /// BUG-014: aree di ricerca dichiarate (uid, cella), in ordine.
+  final List<(String, String)> areeDichiarate = [];
+
+  @override
+  Future<void> impostaAreaRicerca(String uid, String cella) async {
+    areeDichiarate.add((uid, cella));
+  }
 }

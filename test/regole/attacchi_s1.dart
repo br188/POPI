@@ -418,6 +418,51 @@ void definisciAttacchiS1() {
       ], tA);
       expect(r.$1, 403);
     });
+
+    // BUG-014: la ricerca vale in un'area dichiarata (utenti/A.areaRicerca),
+    // non più solo intorno alla propria cella. Restano negate le celle
+    // sparse o troppo distanti tra loro.
+    Future<void> area(String cella) async {
+      await utenteAdmin(uidA);
+      expect(
+        await commit([
+          Scr.aggiorna('utenti/$uidA', {
+            'areaRicerca': cella,
+            'aggiornatoIl': server,
+          }),
+        ], tA),
+        200,
+        reason: ultimaRisposta,
+      );
+    }
+
+    _at('AT1', 'BUG-014: area di ricerca a Roma, query di Roma -> consentito (rischio residuo: un\'area alla volta)', () async {
+      await semina();
+      await area('sr2yk');
+      final r = await _runQuery([
+        ..._tre(),
+        _filtro('geohash', 'IN', ['sr2yk', 'sr2ym']),
+      ], tA);
+      expect(r.$1, 200, reason: r.$2);
+    });
+    _at('AT1', 'BUG-014: area a Roma, celle sparse Roma + Napoli -> negato', () async {
+      await semina();
+      await area('sr2yk');
+      final r = await _runQuery([
+        ..._tre(),
+        _filtro('geohash', 'IN', ['sr2yk', 'sf8hk']),
+      ], tA);
+      expect(r.$1, 403);
+    });
+    _at('AT1', 'BUG-014: area a Roma, celle di Milano -> negato', () async {
+      await semina();
+      await area('sr2yk');
+      final r = await _runQuery([
+        ..._tre(),
+        _filtro('geohash', 'IN', ['u0nd9']),
+      ], tA);
+      expect(r.$1, 403);
+    });
     _at(
       'AT1',
       'intervallo di geohash che copre mezza Italia -> negato',
@@ -2614,7 +2659,7 @@ void definisciAttacchiS1() {
       expect(r.$1, 200);
       expect(_idProfili(r.$2), contains(uidB));
     });
-    _at('AT16', 'celle di profili visibili ma lontane da A (oltre 26 km) restano invisibili anche a celle adiacenti', () async {
+    _at('AT16', 'celle di profili visibili ma lontane dall\'area di A (oltre 29 km, BUG-014) restano invisibili anche a celle adiacenti', () async {
       await _profilo(uidA, visibile: false);
       await _profilo(uidB, geohash: 'u0nj9'); // circa 50 km
       final r = await _runQuery([
