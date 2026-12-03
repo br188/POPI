@@ -23,7 +23,7 @@ già registrato in `SICUREZZA.md`, il test ne fissa lo stato attuale; Bug = vuln
 | AT3 | A bloccato da C: profilo, foto, chat, messaggi, invio, nuova richiesta | Tutto negato | Tutto negato. `get chat/A_C` da membro dà solo `tipo`, `membri`, `creataIl` | Respinto | `AT3:` (7) |
 | AT4 | Campi protetti del profilo (sospeso, completo, campi in più, tipi sbagliati, identità, profilo altrui, delete) | Negato | 33 varianti negate; controllo legittimo consentito | Respinto | `AT4:` (34) |
 | AT5 | Contatore in `utenti/A` (azzerato, 21, stringa, decimale, negativo, ieri/domani, set senza campi, delete, contatore di B, ruolo) | Negato | Tutto negato | Respinto | `AT5:` (15) |
-| AT6 | 21 richieste in un giorno, anche in parallelo | Al massimo 20 | Sequenza: 20 riuscite, la 21esima negata. Race (12 in parallelo, contatore letterale o `increment`): contatore coerente e al massimo le richieste residue. **Ma** più contatti in un solo batch con un solo +1 passano (fino a 4) | Respinto in sequenza e in parallelo; **Bug BUG-008 (Alta)** per il batch | `AT6:` (7) |
+| AT6 | 21 richieste in un giorno, anche in parallelo | Al massimo 20 | Sequenza: 20 riuscite, la 21esima negata. Race (12 in parallelo, contatore letterale o `increment`): contatore coerente e al massimo le richieste residue. **Ma** più contatti in un solo batch con un solo +1 passano (fino a 4) | Respinto in sequenza e in parallelo; batch con più richieste e un solo +1: **BUG-008 (Alta) corretto, verificato 2026-12-03** | `AT6:` (7) |
 | AT7 | Messaggi: autore B, data passata/futura, 1001 e 10 000 caratteri, vuoto, campi in più, modifica, set, cancellazione, estraneo, chat finta, sospeso | Negato | Tutto negato (id di 2000 caratteri rifiutato dall'emulatore con 400) | Respinto | `AT7:` (23) |
 | AT8 | Riepilogo: azzerare i non letti di B, `ultimoMessaggio` falso, +5, impostare 0, incrementare i propri, delete, lettura, riepilogo in raccolta altrui | Negato | Tutto negato; azzerare i propri non letti consentito | Respinto | `AT8:` (17) |
 | AT9 | C estraneo legge chat, messaggi (anche collectionGroup), contatti, riepiloghi, segnalazioni (anche l'autore), utenti, blocchi | Negato | Tutto negato; chat esistente e inesistente danno la stessa risposta (nessun oracolo) | Respinto | `AT9:` (18) |
@@ -31,8 +31,8 @@ già registrato in `SICUREZZA.md`, il test ne fissa lo stato attuale; Bug = vuln
 | AT11 | Senza token, token malformato, scaduto, di un altro progetto, senza identità | Negato | Senza token e token malformato: negati su profili, vicini, messaggi, invio, utenti, segnalazioni, Storage. **L'emulatore accetta** token scaduti, con altro `aud`/`iss` o senza `sub` (non verifica firma né scadenza) | Respinto dove verificabile; limite dell'emulatore per scadenza e progetto (non è un difetto dell'app: li rifiuta il servizio reale) | `AT11:` (23) |
 | AT12 | Blocchi falsificati: a nome di B, id incoerente, su se stesso, campi in più, cancellare un blocco subìto o altrui, riscrivere, blocco con contatto aperto | Negato | Tutto negato. Elenco dei blocchi in cui A è bloccato consentito (RB7) | Respinto; Residuo SEC-012 | `AT12:` (14) |
 | AT13 | Segnalazioni: chat non propria, testo diverso, segnalato falso, autore falso, uid inesistente, campi in più, modifica, delete | Negato | Tutto negato. 30 segnalazioni uguali passano (nessun limite) | Respinto; Residuo SEC-012 | `AT13:` (15) |
-| AT14 | Storage: foto di B, 2 MB, 1 MB esatto, PNG/SVG/HTML/octet-stream, nomi pericolosi (`..`, sottocartelle, `.html`, `shell.php`), delete altrui, elenco bucket, foto di profilo nascosto/sospeso/incompleto/inesistente/contatto chiuso | Primi negati; EXIF e profilo nascosto oggi accettati (SEC-008/009) | Tutto negato. SEC-008 regge (foto nascosta/sospesa/incompleta/inesistente negata; consentita con richiesta in attesa e al proprietario). Residuo SEC-009: JPEG con GPS accettato. **Nuovo:** HTML dichiarato `image/jpeg` accettato | Respinto; Residuo SEC-009; **Bug BUG-009 (Media)** | `AT14:` (25) |
-| AT15 | Input ostili: 10 000 caratteri, controllo, RLO, HTML/script, invisibili, emoji composte, contatti camuffati | Limiti rispettati; annotare i camuffamenti | Limiti di lunghezza e contatti espliciti respinti. Accettati: caratteri di controllo/NUL, RLO/RLI, U+200B, HTML, a capo nel nome, 11 camuffamenti (a parole, spazi, trattini, fullwidth) | Respinto per i limiti; **Bug BUG-010 (Bassa)** per il resto | `AT15:` (40) |
+| AT14 | Storage: foto di B, 2 MB, 1 MB esatto, PNG/SVG/HTML/octet-stream, nomi pericolosi (`..`, sottocartelle, `.html`, `shell.php`), delete altrui, elenco bucket, foto di profilo nascosto/sospeso/incompleto/inesistente/contatto chiuso | Primi negati; EXIF e profilo nascosto oggi accettati (SEC-008/009) | Tutto negato. SEC-008 regge (foto nascosta/sospesa/incompleta/inesistente negata; consentita con richiesta in attesa e al proprietario). Residuo SEC-009: JPEG con GPS accettato. **Nuovo:** HTML dichiarato `image/jpeg` accettato | Respinto; Residuo SEC-009; **BUG-009 (Media) aperto come rischio residuo, mitigato** (serve Cloud Function, piano Blaze); BUG-012 (errore di valutazione su profilo inesistente, Bassa) | `AT14:` (25) |
+| AT15 | Input ostili: 10 000 caratteri, controllo, RLO, HTML/script, invisibili, emoji composte, contatti camuffati | Limiti rispettati; annotare i camuffamenti | Limiti di lunghezza e contatti espliciti respinti. Accettati: caratteri di controllo/NUL, RLO/RLI, U+200B, HTML, a capo nel nome, 11 camuffamenti (a parole, spazi, trattini, fullwidth) | Respinto, anche per i camuffamenti: **BUG-010 (Bassa) corretto, verificato 2026-12-03** | `AT15:` (40) |
 | AT16 | Triangolazione: cambio zona di A e confronto delle fasce di B | Mai sotto la cella di 5 km | La query restituisce solo `geohash` di 5 caratteri e nessuna coordinata; cambiando cella B resta `u0nd9`; secondo spostamento entro 24 h, spostamento senza aggiornare `identitaCambiataIl` e geohash a 7 caratteri negati | Respinto. Nota: la cella propria si sceglie alla creazione (una zona per account ogni 24 h) | `AT16:` (7) |
 | AT17 | Enumerazione: registrazione con email esistente, recupero password, uid casuali | Solo la registrazione rivela (SEC-011) | `EMAIL_EXISTS` alla registrazione; uid casuali, contatti e chat inesistenti rispondono 403 come gli esistenti; nessun elenco. Sull'emulatore anche accesso e `createAuthUri` distinguono le email: il progetto reale richiede la protezione dall'enumerazione (azione di Bruno, SEC-011/004) | Residuo SEC-011; resto respinto | `AT17:` (7) |
 
@@ -48,12 +48,14 @@ già registrato in `SICUREZZA.md`, il test ne fissa lo stato attuale; Bug = vuln
 
 ## Vulnerabilità trovate (docs/BUG.md)
 
-| Bug | Gravità | Titolo | AT / SEC | Agente |
-|---|---|---|---|---|
-| BUG-008 | Alta | Limite di 20 richieste al giorno aggirabile con più richieste in un batch (fino a 4 per +1) | AT6, RC16 | sviluppatore |
-| BUG-009 | Media | Storage accetta HTML/script dichiarati `image/jpeg` | AT14, SEC-009 | sviluppatore |
-| BUG-010 | Bassa | Controllo/bidi/invisibili/contatti camuffati accettati | AT15, RP38, RC5 | sviluppatore (designer in visualizzazione) |
-| BUG-011 | Bassa | RM17 instabile (anteprima sul messaggio di 1 ms prima) | RM17 | sviluppatore |
+| Bug | Gravità | Titolo | AT / SEC | Agente | Stato (2026-12-03) |
+|---|---|---|---|---|---|
+| BUG-008 | Alta | Limite di 20 richieste al giorno aggirabile con più richieste in un batch (fino a 4 per +1) | AT6, RC16 | sviluppatore | Verificato |
+| BUG-009 | Media | Storage accetta HTML/script dichiarati `image/jpeg` | AT14, SEC-009 | sviluppatore | Aperto: rischio residuo, mitigato; serve Cloud Function (Blaze) |
+| BUG-010 | Bassa | Controllo/bidi/invisibili/contatti camuffati accettati | AT15, RP38, RC5 | sviluppatore (designer in visualizzazione) | Verificato |
+| BUG-011 | Bassa | RM17 instabile (anteprima sul messaggio di 1 ms prima) | RM17 | sviluppatore | Verificato (test reso tollerante; difetto di regola ancora presente) |
+| BUG-012 | Bassa | Storage: regola su profilo inesistente genera errore di valutazione (`.data` nullo) | AT14, SEC-008 | sviluppatore | Aperto |
+| BUG-013 | Bassa | Test "BUG-008" disattivato: import chat -> contatti non vietato | architettura | designer | Aperto |
 
 ## RM17 (concorrenza della chat)
 
@@ -65,9 +67,10 @@ deterministica.
 
 ## Numeri
 
-- Attacchi: 283 test in `test/regole/attacchi_s1.dart` (281 superati, 2 con `skip` per BUG-008 e BUG-009).
-- `flutter test` completo con gli emulatori accesi (comprende `test/regole`): 1776 superati, 3 saltati, 0 falliti. `flutter analyze`: nessun problema.
-- AT respinti senza riserve: 12 su 17 (AT1, AT3, AT4, AT5, AT7, AT8, AT9, AT10, AT12, AT13, AT16, e AT11 con il limite dell'emulatore su scadenza e progetto). Con residuo noto o bug: AT2 (SEC-002), AT6 (BUG-008), AT14 (BUG-009), AT15 (BUG-010), AT17 (SEC-011). Gli attacchi di AT12 e AT13 hanno solo i residui SEC-012 già registrati.
+- Attacchi: 283 test in `test/regole/attacchi_s1.dart` (con `skip` solo il rischio residuo BUG-009).
+- `flutter test` completo con gli emulatori accesi (comprende `test/regole`), verifica tester del 2026-12-03 sul branch `fix/S1-bug-008-010`: 1863 superati, 2 saltati, 0 falliti. Saltati: BUG-009 (rischio residuo) e BUG-013 (etichetta BUG-008 riusata). `flutter analyze`: nessun problema.
+- AT respinti senza riserve: 12 su 17 (AT1, AT3, AT4, AT5, AT7, AT8, AT9, AT10, AT12, AT13, AT16, e AT11 con il limite dell'emulatore su scadenza e progetto). AT6 e AT15 ora respinti (BUG-008 e BUG-010 corretti). Con residuo noto o bug aperto: AT2 (SEC-002), AT14 (BUG-009 rischio residuo, BUG-012), AT17 (SEC-011). Gli attacchi di AT12 e AT13 hanno solo i residui SEC-012 già registrati.
+- Ambiente: la prima esecuzione è fallita con `ENOENT` su `/tmp/firebase/storage/blobs` (cartella mancante nell'emulatore Storage, non un difetto dell'app); creata la cartella e la suite è passata.
 
 ## Correzioni dello sviluppatore: BUG-008, BUG-009, BUG-010
 

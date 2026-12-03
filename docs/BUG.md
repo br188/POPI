@@ -85,8 +85,10 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso: negato (una richiesta = un incremento del contatore). Ottenuto: HTTP 200, 4 contatti creati con il contatore a 1. Con 5 o più scritture il batch è negato solo perché supera il limite di accessi ai documenti delle regole (20 per batch), non per una protezione voluta. Il tetto vale per batch: ripetendo il batch (contatore da 1 a 20) si superano le 20 richieste.
 - Causa: `contatoreAumentato(me)` in `firestore.rules` confronta `getAfter(utenti/me)` con `get(...) + 1` ma non conta quanti contatti si creano nello stesso batch.
 - Area/agente: `firestore.rules`, regola `contatti` `allow create` / `contatoreAumentato`, **sviluppatore**. Idea di correzione: legare ogni richiesta a un documento segnaposto con id univoco per giorno e numero (`utenti/{uid}/richieste/{giorno}_{n}`, `!exists` prima, `existsAfter` dopo, `n == getAfter(contatore)`), così due creazioni nello stesso batch si scontrano sullo stesso id.
-- Test: `test/regole/attacchi_s1.dart`, AT6: `BUG-008: due richieste in un solo batch...` (comportamento sicuro, **skip** finché aperto) e `BUG-008 (stato attuale)` (misura il massimo, oggi 4; fallisce quando il bug è risolto: allora togliere lo skip dell'altro).
-- Stato: Aperto
+- Test: `test/regole/attacchi_s1.dart`, AT6: `BUG-008: due richieste in un solo batch...` (ora attivo, senza skip, passa) e `BUG-008 (corretto): nessun batch con 2..30 richieste e un solo +1 passa` (passa).
+- Correzione: branch `fix/S1-bug-008-010` (`contatoreAumentato(me, id)` in `firestore.rules`: `utenti/{me}.ultimaRichiesta` deve coincidere con l'id del contatto creato o riaperto nello stesso batch).
+- Verifica (2026-12-03, emulatori `demo-popi`): suite completa superata, nessun test saltato per BUG-008.
+- Stato: Verificato (2026-12-03, branch fix/S1-bug-008-010)
 
 ## BUG-009 — Storage accetta qualunque contenuto dichiarato `image/jpeg` (HTML, script, PNG)
 
@@ -95,8 +97,11 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi (solo emulatori): `POST /v0/b/demo-popi.appspot.com/o?name=profili/utenteA/foto.jpg` con `Content-Type: image/jpeg` e corpo `<html><script>alert(document.cookie)</script></html>`; poi leggerlo con il token di B.
 - Atteso: negato (non è un JPEG). Ottenuto: HTTP 200 per il caricamento; B scarica gli stessi byte con tipo `image/jpeg`.
 - Area/agente: `storage.rules` non può leggere i byte: serve una Cloud Function che ricodifica o scarta le foto caricate (come per SEC-009), **sviluppatore**.
-- Test: `test/regole/attacchi_s1.dart`, AT14: `BUG-009: un PNG, un HTML...` (**skip**) e `BUG-009 (stato attuale)`.
-- Stato: Aperto
+- Test: `test/regole/attacchi_s1.dart`, AT14: `BUG-009: un PNG, un HTML...` (**skip**, motivo: rischio residuo) e `BUG-009 (stato attuale)` (fissa il comportamento attuale).
+- Mitigazioni fatte (branch `fix/S1-bug-008-010`): `storage.rules` `fotoAmmessa()` con `contentType` esatto `image/jpeg`, 0 < dimensione < 1 MB, niente `contentEncoding` (solo assente o `identity`), `contentDisposition` assente o `inline`, nessun metadato personalizzato (solo `firebaseStorageDownloadTokens`), nome fisso `foto.jpg`; lato client `fotoPronta()` (magic byte JPEG, niente APP1/APP13) obbligatoria in `caricaFoto` dopo la ricodifica di `elaboraFoto`. Test nuovi negati in AT14 e `test/services/foto_pronta_test.dart`.
+- Rischio residuo: le regole di Storage non leggono i byte. Chi usa l'API direttamente può caricare come propria foto un file non JPEG (max 1 MB, `image/jpeg`). Impatto basso: l'app lo decodifica come immagine. Rimedio completo: Cloud Function `onObjectFinalized` che controlla i magic byte e ricodifica o cancella (richiede piano Blaze, decisione di Bruno).
+- Verifica (2026-12-03): suite completa superata; il test AT14 "rischio residuo" resta `skip` con questo motivo.
+- Stato: Aperto (Media, rischio residuo accettato in attesa del piano Blaze; mitigazioni attive)
 
 ## BUG-010 — Caratteri di controllo, testo bidirezionale, invisibili e contatti camuffati sono accettati da profilo e messaggi
 
@@ -105,8 +110,10 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi (solo emulatori): aggiornare `profili/A` con `nomeVisualizzato` = `Mario‮issor` (RLO), `Mario\u0007Rossi`, `Ma​rio`, `<script>alert(1)</script>`; `presentazione` = `mario chiocciola gmail punto com`, `scrivimi 333 123 45 67`, `333-123-4567`, `h t t p s : / / x . it`, `ｈｔｔｐ://x.it`, `mario＠gmail.com`; inviare un messaggio fatto solo di `​`.
 - Atteso: almeno caratteri di controllo e bidi rifiutati o ripuliti; il filtro dei contatti (`@`, `http`, `www`, 6 cifre) è "best-effort" noto. Ottenuto: tutti accettati (HTTP 200). Respinti correttamente: 10 000 caratteri, nome di 31, soli spazi, email/URL/6 cifre espliciti, saluto e nota oltre il limite.
 - Area/agente: `firestore.rules` (`contenutoVietato`, `haUnaLettera`, `testo`) e validatori in `lib/` (normalizzazione prima dell'invio), **sviluppatore**; il designer può isolare la direzione del testo in visualizzazione (U+2068..U+2069).
-- Test: `test/regole/attacchi_s1.dart`, AT15 (casi "ACCETTATO", che documentano lo stato attuale).
-- Stato: Aperto
+- Test: `test/regole/attacchi_s1.dart`, AT15 (i casi "ACCETTATO" sono diventati negati, con controlli contro i falsi positivi).
+- Correzione: branch `fix/S1-bug-008-010`, validatore condiviso `lib/core/validazione/testo_sicuro.dart` e stesse espressioni in `firestore.rules`. Confronto automatico Dart/regole in `test/core/testo_sicuro_test.dart`.
+- Verifica (2026-12-03): tutti gli 11 camuffamenti e i caratteri ostili negati; suite completa superata.
+- Stato: Verificato (2026-12-03, branch fix/S1-bug-008-010)
 
 ## BUG-011 — RM17 instabile: l'anteprima della conversazione può puntare al messaggio più vecchio di 1 ms
 
@@ -115,4 +122,22 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso (RM17): il riepilogo mostra il messaggio con `inviatoIl` maggiore. Ottenuto: due invii simultanei prendono `request.time` prima della serializzazione dei commit; il commit con ora minore può essere applicato per ultimo e sovrascrive `ultimoMessaggio`.
 - Area/agente: `firestore.rules` (`aggiornamentoDiInvio` non confronta `inviatoIl` con quello dell'anteprima precedente), **sviluppatore** (facoltativo: `d.ultimoMessaggio.inviatoIl >= p.ultimoMessaggio.inviatoIl`, con attenzione alle chat senza anteprima).
 - Test: `test/regole/regole_chat.dart` RM17: ora tollera un'inversione entro 5 ms (commento con il numero del bug) e richiede ancora riepiloghi coerenti e non letti esatti, così la suite è deterministica.
+- Nota del tester (2026-12-03): la regola `aggiornamentoDiInvio` non è cambiata. Il test è reso tollerante per renderlo deterministico, quindi "Verificato" vale per il test, non per il difetto di regola, che resta una scelta facoltativa dello sviluppatore.
+- Stato: Verificato (2026-12-03, branch fix/S1-bug-008-010; test reso tollerante, difetto di regola ancora presente)
+
+## BUG-012 — Storage: regola di lettura su profilo inesistente genera un errore di valutazione
+
+- Gravità: Bassa (la lettura resta negata, nessun dato esposto; errore 500 e rumore nei log dell'emulatore)
+- Passi (solo emulatori): con B senza documento `profili/B`, chiedere a A la foto `profili/B/foto.jpg` con token valido ed email verificata. Oppure eseguire `firebase emulators:exec ... "flutter test test/regole"` e leggere il log.
+- Atteso: negato in modo pulito (403), senza errore di valutazione. Ottenuto: `EvaluationException: storage.rules line [32], column [15]. Null value error` (`firestore.get(...).data` è `null`, poi `p.completo`).
+- Area/agente: `storage.rules`, funzione `profiloLeggibile`: controllare `firestore.exists` prima di leggere `.data`, **sviluppatore**.
+- Verifica: 2 occorrenze nel log della suite completa del 2026-12-03; tutti i test di negazione passano.
+- Stato: Aperto
+
+## BUG-013 — Test con etichetta "BUG-008" disattivato: un import chat -> contatti non è vietato
+
+- Gravità: Bassa (solo architettura, nessun dato esposto)
+- Passi: `flutter test test/flussi/controlli_codice_verifica_contatti_chat_test.dart`; il caso con `skip: 'BUG-008: importa avatar_altro.dart da features/contatti'` è saltato.
+- Atteso: il controllo "i widget della chat non importano da `contatti/`" è attivo. Ottenuto: il controllo è saltato; l'etichetta "BUG-008" è riusata e non si riferisce alla richiesta di contatto (BUG-008 di questo file). Gli import reali esistono in `lib/features/chat/screens/conversazione_screen.dart` e `lib/features/chat/widgets/riga_conversazione.dart`.
+- Area/agente: `lib/features/chat/` (importare il widget avatar da un'area condivisa), **designer**; poi riattivare il test (rimuovere lo skip) e rinumerare l'etichetta nel test, a cura del tester.
 - Stato: Aperto
