@@ -16,7 +16,8 @@ abstract final class Percorsi {
   static const String home = '/home';
 
   // M1 (profilo.md §2).
-  /// Onboarding in 5 passi (S4). I passi sono stati interni della schermata.
+  /// Onboarding in 4 passi (S4, P5.0 senza la zona). I passi sono stati
+  /// interni della schermata.
   static const String onboarding = '/onboarding';
 
   /// Il mio profilo (S5).
@@ -57,4 +58,10 @@ abstract final class Percorsi {
 
   /// Percorso concreto di una conversazione (es. `/chat/uidA_uidB`).
   static String chatDi(String chatId) => '/chat/${Uri.encodeComponent(chatId)}';
+
+  // P5.0 (citta-ricerca.md §3.5). La GoRoute e la schermata sono del designer.
+  /// Zona di casa: da Il mio profilo, Modifica profilo e dall'invito in
+  /// Papà vicini. Al termine si torna alla schermata di provenienza
+  /// (`context.pop()`).
+  static const String zonaCasa = '/zona-casa';
 }

@@ -143,7 +143,7 @@ void main() {
         profilo: profiloVicino(geohash: 'u0ndd'),
         fascia: FasciaDistanza.entro5,
       );
-      expect(p.profilo.geohash, isEmpty);
+      expect(p.profilo.geohash, isNull);
       expect(p.toString(), isNot(contains('x')));
       expect(p.toString(), isNot(contains('u0ndd')));
     });

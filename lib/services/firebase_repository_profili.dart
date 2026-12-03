@@ -9,6 +9,7 @@ import '../models/bozza_profilo.dart';
 import '../models/documento_utente.dart';
 import '../models/errore_profilo.dart';
 import '../models/profilo.dart';
+import '../models/zona.dart';
 import 'firestore_repository_utenti.dart';
 import 'repository_profili.dart';
 import 'traduzione_errori.dart' show timeoutOperazioni;
@@ -94,14 +95,11 @@ class FirebaseRepositoryProfili implements RepositoryProfili {
     String uid,
     DatiProfilo dati, {
     required bool conFoto,
-    required bool cittaManuale,
   }) {
     return eseguiProtettoProfilo('creaProfilo', () async {
       final ora = FieldValue.serverTimestamp();
-      final batch = _db.batch()
-        ..set(_profilo(uid), datiCreazioneProfilo(dati, ora, conFoto: conFoto))
-        ..update(_utente(uid), datiCittaManuale(cittaManuale, ora));
-      await batch.commit();
+      await _profilo(uid)
+          .set(datiCreazioneProfilo(dati, ora, conFoto: conFoto));
     }, timeout: _timeout);
   }
 
@@ -111,26 +109,53 @@ class FirebaseRepositoryProfili implements RepositoryProfili {
     required Profilo originale,
     required DatiProfilo nuovi,
     CambioFoto foto = CambioFoto.invariata,
-    bool? cittaManuale,
   }) {
     return eseguiProtettoProfilo('aggiornaProfilo', () async {
+      final ora = FieldValue.serverTimestamp();
+      await _profilo(uid).update(
+        datiAggiornamentoProfilo(originale, nuovi, ora, foto: foto),
+      );
+    }, timeout: _timeout);
+  }
+
+  @override
+  Future<void> impostaZona(
+    String uid,
+    Zona zona, {
+    required bool mostraQuartiere,
+  }) {
+    return eseguiProtettoProfilo('impostaZona', () async {
       final ora = FieldValue.serverTimestamp();
       final batch = _db.batch()
         ..update(
           _profilo(uid),
-          datiAggiornamentoProfilo(originale, nuovi, ora, foto: foto),
-        );
-      if (cittaManuale != null) {
-        batch.update(_utente(uid), datiCittaManuale(cittaManuale, ora));
-      }
+          datiImpostaZona(zona, ora, mostraQuartiere: mostraQuartiere),
+        )
+        ..update(_utente(uid), datiCittaManuale(zona.manuale, ora));
+      await batch.commit();
+    }, timeout: _timeout);
+  }
+
+  @override
+  Future<void> togliZona(String uid) {
+    return eseguiProtettoProfilo('togliZona', () async {
+      final ora = FieldValue.serverTimestamp();
+      final batch = _db.batch()
+        ..update(_profilo(uid), datiTogliZona(ora))
+        ..update(_utente(uid), {
+          campoCittaManuale: FieldValue.delete(),
+          DocumentoUtente.campoAggiornatoIl: ora,
+        });
       await batch.commit();
     }, timeout: _timeout);
   }
 }
 
-/// Mappa per CREARE `profili/{uid}` (§5.5): tutti e soli i 16 campi, con
+/// Mappa per CREARE `profili/{uid}` (§5.5): tutti e soli i 17 campi, con
 /// `completo: true`, `sospeso: false` e le date uguali a [oraServer]
 /// (in produzione `FieldValue.serverTimestamp()`). Nessuna coordinata.
+/// P5.0: il profilo nasce SENZA zona di casa (citta-ricerca.md §6.1, RR1):
+/// città, paese, geohash, quartiere e `zonaCambiataIl` sono `null`.
 Map<String, Object?> datiCreazioneProfilo(
   DatiProfilo dati,
   Object oraServer, {
@@ -143,27 +168,55 @@ Map<String, Object?> datiCreazioneProfilo(
     Profilo.campoInteressi: List<String>.of(dati.interessi),
     Profilo.campoFigliNumero: dati.figliNumero,
     Profilo.campoFigliFasce: List<String>.of(dati.figliFasce),
-    Profilo.campoCitta: dati.citta,
-    Profilo.campoQuartiere: dati.quartiere,
-    Profilo.campoPaese: dati.paese,
-    Profilo.campoGeohash: dati.geohash,
+    Profilo.campoCitta: null,
+    Profilo.campoQuartiere: null,
+    Profilo.campoPaese: null,
+    Profilo.campoGeohash: null,
     Profilo.campoVisibile: dati.visibile,
     Profilo.campoSospeso: false,
     Profilo.campoCompleto: true,
     Profilo.campoCreatoIl: oraServer,
     Profilo.campoAggiornatoIl: oraServer,
     Profilo.campoIdentitaCambiataIl: oraServer,
+    Profilo.campoZonaCambiataIl: null,
   };
 }
 
-/// `true` se tra [originale] e [nuovi] cambiano nome o zona (città, paese,
-/// geohash): sono i cambi soggetti al limite di 24 ore (§7.8).
-/// Il quartiere NON conta (RP39).
+/// Aggiornamento di `profili/{uid}` che IMPOSTA o CAMBIA la zona di casa
+/// (citta-ricerca.md §6.1, RR4): i tre campi, il quartiere (solo se la zona
+/// viene dalla posizione e [mostraQuartiere] è acceso), `zonaCambiataIl` e
+/// `aggiornatoIl` all'ora del server. `identitaCambiataIl` non si tocca (RR9).
+Map<String, Object?> datiImpostaZona(
+  Zona zona,
+  Object oraServer, {
+  required bool mostraQuartiere,
+}) =>
+    {
+      Profilo.campoCitta: zona.citta,
+      Profilo.campoPaese: zona.paese,
+      Profilo.campoGeohash: zona.geohash,
+      Profilo.campoQuartiere:
+          !zona.manuale && mostraQuartiere ? zona.quartiere : null,
+      Profilo.campoZonaCambiataIl: oraServer,
+      Profilo.campoAggiornatoIl: oraServer,
+    };
+
+/// Aggiornamento di `profili/{uid}` che TOGLIE la zona di casa (RR6): tutti
+/// i campi della zona a `null`, `zonaCambiataIl` invariato (così togliere e
+/// rimettere non aggira le 24 ore).
+Map<String, Object?> datiTogliZona(Object oraServer) => {
+      Profilo.campoCitta: null,
+      Profilo.campoPaese: null,
+      Profilo.campoGeohash: null,
+      Profilo.campoQuartiere: null,
+      Profilo.campoAggiornatoIl: oraServer,
+    };
+
+/// `true` se tra [originale] e [nuovi] cambia il nome: è il cambio soggetto
+/// al limite di 24 ore (§7.8). Da P5.0 la zona ha un limite suo
+/// (`zonaCambiataIl`) e non passa da qui.
 bool identitaCambiata(Profilo originale, DatiProfilo nuovi) =>
-    originale.nomeVisualizzato != nuovi.nomeVisualizzato ||
-    originale.citta != nuovi.citta ||
-    originale.paese != nuovi.paese ||
-    originale.geohash != nuovi.geohash;
+    originale.nomeVisualizzato != nuovi.nomeVisualizzato;
 
 bool _listeUguali(List<String> a, List<String> b) {
   if (a.length != b.length) return false;
@@ -174,7 +227,7 @@ bool _listeUguali(List<String> a, List<String> b) {
 }
 
 /// Mappa per AGGIORNARE il profilo: solo i campi cambiati, più
-/// `aggiornatoIl` e, se cambiano nome o zona, `identitaCambiataIl`.
+/// `aggiornatoIl` e, se cambia il nome, `identitaCambiataIl`.
 /// Restituisce solo `aggiornatoIl` se non cambia nulla (chi chiama deve
 /// evitarlo: vedi [modificheProfilo]).
 Map<String, Object?> datiAggiornamentoProfilo(
@@ -220,11 +273,6 @@ Map<String, Object?> modificheProfilo(
       nuovi.figliNumero);
   se(!_listeUguali(originale.figliFasce, nuovi.figliFasce),
       Profilo.campoFigliFasce, List<String>.of(nuovi.figliFasce));
-  se(originale.citta != nuovi.citta, Profilo.campoCitta, nuovi.citta);
-  se(originale.quartiere != nuovi.quartiere, Profilo.campoQuartiere,
-      nuovi.quartiere);
-  se(originale.paese != nuovi.paese, Profilo.campoPaese, nuovi.paese);
-  se(originale.geohash != nuovi.geohash, Profilo.campoGeohash, nuovi.geohash);
   se(originale.visibile != nuovi.visibile, Profilo.campoVisibile,
       nuovi.visibile);
   switch (foto) {

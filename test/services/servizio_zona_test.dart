@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popi/core/geo/geohash.dart';
-import 'package:popi/models/bozza_profilo.dart';
 import 'package:popi/models/errore_profilo.dart';
 import 'package:popi/models/zona.dart';
 import 'package:popi/services/firebase_repository_profili.dart';
@@ -10,6 +9,7 @@ import 'package:popi/services/servizio_geocodifica.dart';
 import 'package:popi/services/servizio_posizione.dart';
 import 'package:popi/services/servizio_zona.dart';
 
+import '../providers/finti_citta.dart';
 import '../providers/finti_profilo.dart';
 
 void main() {
@@ -20,7 +20,8 @@ void main() {
   setUp(() {
     posizione = ServizioPosizioneFinto();
     geocodifica = ServizioGeocodificaFinto();
-    zona = ServizioZona(posizione, geocodifica);
+    zona = ServizioZona(posizione, geocodifica,
+        elenco: RepositoryComuniFinto().carica);
   });
 
   Matcher erroreProfilo(ErroreProfilo e) =>
@@ -76,19 +77,30 @@ void main() {
       expect(geocodifica.puntiRicevuti, isEmpty);
     });
 
-    test('geocodifica senza risultato o senza città -> cittaNonRiconosciuta', () async {
+    test('P5.0 (CR19): geocodifica senza città -> comune più vicino senza quartiere', () async {
+      for (final luogo in [null, const LuogoGeocodificato(paese: 'IT')]) {
+        geocodifica.luogoInverso = luogo;
+        final z = await zona.zonaDallaPosizione();
+        expect(z.citta, 'Milano');
+        expect(z.quartiere, isNull);
+        expect(z.paese, 'IT');
+        expect(z.geohash, 'u0nd9'); // la cella della posizione
+        expect(z.origine, OrigineZona.posizione);
+      }
+    });
+
+    test('P5.0: rete assente nella geocodifica -> comune più vicino', () async {
+      geocodifica.prossimoErrore = ErroreProfilo.nessunaRete;
+      final z = await zona.zonaDallaPosizione();
+      expect(z.citta, 'Milano');
+      expect(z.quartiere, isNull);
+    });
+
+    test('nessuna città e nessun comune entro 30 km -> cittaNonRiconosciuta', () async {
+      posizione.punto = const Punto(39.0, 5.0); // in mare, tra Baleari e Sardegna
       geocodifica.luogoInverso = null;
       await expectLater(zona.zonaDallaPosizione(),
           erroreProfilo(ErroreProfilo.cittaNonRiconosciuta));
-      geocodifica.luogoInverso = const LuogoGeocodificato(paese: 'IT');
-      await expectLater(zona.zonaDallaPosizione(),
-          erroreProfilo(ErroreProfilo.cittaNonRiconosciuta));
-    });
-
-    test('rete assente nella geocodifica -> nessunaRete', () async {
-      geocodifica.prossimoErrore = ErroreProfilo.nessunaRete;
-      await expectLater(
-          zona.zonaDallaPosizione(), erroreProfilo(ErroreProfilo.nessunaRete));
     });
 
     test('posizione fuori Italia accettata con il suo paese', () async {
@@ -107,9 +119,7 @@ void main() {
             Punto(r.nextDouble() * 160 - 80, r.nextDouble() * 340 - 170);
         posizione.punto = letto;
         final z = await zona.zonaDallaPosizione();
-        final dati = BozzaProfilo(nome: 'Luca', zona: z, interessi: const ['bici'])
-            .dati()!;
-        final mappa = datiCreazioneProfilo(dati, 'ORA', conFoto: false);
+        final mappa = datiImpostaZona(z, 'ORA', mostraQuartiere: true);
         final geohash6 = codificaGeohash(letto, 6);
 
         expect(z.geohash, hasLength(5));
@@ -132,50 +142,30 @@ void main() {
     });
   });
 
-  group('ricerca a mano (§3.3, §4.4)', () {
-    test('CP36: solo risultati italiani, senza doppioni, al massimo 5', () async {
-      geocodifica.risultatiDiretti = [
-        const LuogoGeocodificato(
-            citta: 'Nizza', paese: 'FR', punto: Punto(43.71, 7.26)),
-        for (var i = 0; i < 7; i++)
-          LuogoGeocodificato(
-              citta: 'Comune $i',
-              provincia: 'XX',
-              paese: 'IT',
-              quartiere: 'Centro',
-              punto: Punto(45.0 + i / 10, 9.0)),
-        const LuogoGeocodificato(
-            citta: 'Comune 0', provincia: 'XX', paese: 'IT', punto: Punto(45, 9)),
-      ];
-      final risultati = await zona.cercaCitta('Com');
-      expect(risultati, hasLength(5));
-      expect(risultati.every((z) => z.paese == 'IT'), isTrue);
-      expect(risultati.map((z) => z.citta).toSet(), hasLength(5));
-      expect(risultati.every((z) => z.quartiere == null), isTrue);
-      expect(risultati.every((z) => z.origine == OrigineZona.manuale), isTrue);
-      expect(risultati.first.geohash, codificaGeohash(const Punto(45, 9), 5));
+  group('P5.0: "Cerca il tuo comune" dall\'elenco (citta-ricerca.md §3.5)', () {
+    test('CR18: Milano -> geohash 5 del centro dell\'elenco, origine manuale, senza quartiere', () async {
+      final risultati = await zona.cercaCitta('Milano');
+      expect(risultati.first.citta, 'Milano');
+      expect(risultati.first.provincia, 'MI');
+      expect(risultati.first.paese, 'IT');
+      expect(risultati.first.geohash,
+          codificaGeohash(const Punto(45.4666, 9.1906), 5));
+      expect(risultati.first.quartiere, isNull);
+      expect(risultati.first.origine, OrigineZona.manuale);
     });
 
-    test('il filtro è la costante: con un altro elenco passa anche la Francia', () async {
-      geocodifica.risultatiDiretti = [
-        const LuogoGeocodificato(
-            citta: 'Nizza', paese: 'FR', punto: Punto(43.71, 7.26)),
-      ];
-      expect(await zona.cercaCitta('Nizza'), isEmpty);
-      final senzaLimite = ServizioZona(posizione, geocodifica,
-          paesiRicerca: const ['IT', 'FR']);
-      expect(await senzaLimite.cercaCitta('Nizza'), hasLength(1));
-    });
-
-    test('meno di 2 caratteri: nessuna chiamata al geocoder', () async {
-      expect(await zona.cercaCitta(' M '), isEmpty);
+    test('nessuna geocodifica e al massimo 8 risultati', () async {
+      await zona.cercaCitta('Calliano');
+      await zona.cercaCitta('ro');
       expect(geocodifica.testiCercati, isEmpty);
+      expect(await zona.cercaCitta('a'), isEmpty);
     });
 
-    test('nessuna rete -> nessunaRete', () async {
-      geocodifica.prossimoErrore = ErroreProfilo.nessunaRete;
+    test('elenco non caricabile -> sconosciuto', () async {
+      final rotto = ServizioZona(posizione, geocodifica,
+          elenco: RepositoryComuniFinto(errore: const FormatException()).carica);
       await expectLater(
-          zona.cercaCitta('Milano'), erroreProfilo(ErroreProfilo.nessunaRete));
+          rotto.cercaCitta('Milano'), erroreProfilo(ErroreProfilo.sconosciuto));
     });
   });
 

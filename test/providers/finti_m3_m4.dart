@@ -11,9 +11,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:popi/providers/servizi_provider.dart';
 
 import 'finti_chat.dart';
+import 'finti_citta.dart';
 import 'finti_contatti.dart';
 
 export 'finti_chat.dart';
+export 'finti_citta.dart';
 export 'finti_contatti.dart';
 
 /// I finti di M3–M4 collegati tra loro (il blocco chiude il contatto).
@@ -32,10 +34,18 @@ class FintiM3M4 {
   late final RepositorySicurezzaFinto sicurezza;
   late final RepositoryChatFinto chat;
 
+  /// P5.0 (adattamento dello sviluppatore, P5.0a): elenco dei comuni piccolo
+  /// e preferenze in memoria, così nessun test legge l'asset vero o il
+  /// plugin `shared_preferences`.
+  final RepositoryComuniFinto comuni = RepositoryComuniFinto();
+  final PreferenzeLocaliFinte preferenze = PreferenzeLocaliFinte();
+
   List<Override> get override => [
     repositoryContattiProvider.overrideWithValue(contatti),
     repositorySicurezzaProvider.overrideWithValue(sicurezza),
     repositoryChatProvider.overrideWithValue(chat),
+    repositoryComuniProvider.overrideWithValue(comuni),
+    preferenzeLocaliProvider.overrideWithValue(preferenze),
   ];
 }
 

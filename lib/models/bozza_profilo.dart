@@ -10,6 +10,10 @@ import 'zona.dart';
 ///
 /// Li produce [BozzaProfilo.dati]; il repository li trasforma nella mappa
 /// di Firestore aggiungendo date e campi di stato.
+///
+/// P5.0 (citta-ricerca.md §3.6–§3.7): la zona di casa NON fa parte dei dati
+/// del profilo: si imposta e si toglie dalla schermata Zona di casa
+/// (`zonaCasaProvider`). Il profilo si crea sempre senza zona.
 class DatiProfilo {
   const DatiProfilo({
     required this.nomeVisualizzato,
@@ -17,10 +21,6 @@ class DatiProfilo {
     required this.interessi,
     required this.figliNumero,
     required this.figliFasce,
-    required this.citta,
-    required this.quartiere,
-    required this.paese,
-    required this.geohash,
     required this.visibile,
   });
 
@@ -29,17 +29,13 @@ class DatiProfilo {
   final List<String> interessi;
   final int? figliNumero;
   final List<String> figliFasce;
-  final String citta;
-  final String? quartiere;
-  final String paese;
-  final String geohash;
   final bool visibile;
 
   @override
-  String toString() => 'DatiProfilo($nomeVisualizzato, $citta)';
+  String toString() => 'DatiProfilo($nomeVisualizzato)';
 }
 
-/// Bozza del profilo in memoria: usata dall'onboarding (passi 1–5) e dalla
+/// Bozza del profilo in memoria: usata dall'onboarding (passi 1–4) e dalla
 /// Modifica profilo. Immutabile: ogni modifica crea una nuova bozza
 /// (metodo [copia]). Nulla viene salvato finché non si chiama "Completa" o
 /// "Salva".
@@ -61,15 +57,21 @@ class BozzaProfilo {
   ///
   /// [cittaManuale] è il campo privato `utenti/{uid}.cittaManuale`.
   factory BozzaProfilo.daProfilo(Profilo profilo, {required bool cittaManuale}) {
+    final citta = profilo.cittaCasa;
+    final paese = profilo.paese;
+    final geohash = profilo.geohash;
     return BozzaProfilo(
       nome: profilo.nomeVisualizzato,
-      zona: Zona(
-        citta: profilo.citta,
-        quartiere: profilo.quartiere,
-        paese: profilo.paese,
-        geohash: profilo.geohash,
-        origine: cittaManuale ? OrigineZona.manuale : OrigineZona.posizione,
-      ),
+      zona: citta == null || paese == null || geohash == null
+          ? null
+          : Zona(
+              citta: citta,
+              quartiere: profilo.quartiere,
+              paese: paese,
+              geohash: geohash,
+              origine:
+                  cittaManuale ? OrigineZona.manuale : OrigineZona.posizione,
+            ),
       mostraQuartiere: profilo.quartiere != null,
       interessi: profilo.interessi,
       figliNumero: profilo.figliNumero,
@@ -88,10 +90,14 @@ class BozzaProfilo {
   /// Solo in Modifica: `true` se il papà ha toccato "Rimuovi foto".
   final bool rimuoviFoto;
 
-  /// Zona scelta (dalla posizione o a mano), oppure `null` se non ancora scelta.
+  /// Zona di casa attuale (solo da mostrare), oppure `null`.
+  ///
+  /// P5.0: NON si salva con il profilo ([dati] la ignora). Resta per le
+  /// schermate di M1 finché il designer non le aggiorna (P5.0c); la zona si
+  /// imposta con `zonaCasaProvider`.
   final Zona? zona;
 
-  /// Interruttore "Mostra il mio quartiere".
+  /// Interruttore "Mostra il mio quartiere" (come [zona]: non si salva qui).
   final bool mostraQuartiere;
 
   final List<String> interessi;
@@ -125,44 +131,36 @@ class BozzaProfilo {
   /// Passo 1: nome valido (la foto è facoltativa).
   ErroreCampoProfilo? get erroreNome => validaNome(nome);
 
-  /// Passo 2: zona scelta e valida.
+  /// Zona valida (solo per le schermate di M1: non conta più per [valida]).
   ErroreCampoProfilo? get erroreZona => validaZona(zona);
 
-  /// Passo 3: 1–10 interessi.
+  /// Passo 2: 1–10 interessi.
   ErroreCampoProfilo? get erroreInteressi => validaInteressi(interessi);
 
-  /// Passo 4: figli (facoltativi).
+  /// Passo 3: figli (facoltativi).
   ErroreCampoProfilo? get erroreFigli =>
       validaFigliNumero(figliNumero) ?? validaFasce(figliFasce);
 
-  /// Passo 5: presentazione (facoltativa).
+  /// Passo 4: presentazione (facoltativa).
   ErroreCampoProfilo? get errorePresentazione =>
       validaPresentazione(presentazione);
 
-  /// Primo errore della bozza, oppure `null` se tutto è valido.
+  /// Primo errore della bozza, oppure `null` se tutto è valido. La zona non
+  /// conta (P5.0: è facoltativa e fuori dall'onboarding).
   ErroreCampoProfilo? get primoErrore =>
-      erroreNome ??
-      erroreZona ??
-      erroreInteressi ??
-      erroreFigli ??
-      errorePresentazione;
+      erroreNome ?? erroreInteressi ?? erroreFigli ?? errorePresentazione;
 
   bool get valida => primoErrore == null;
 
   /// Valori puliti pronti per la scrittura, oppure `null` se la bozza non è valida.
   DatiProfilo? dati() {
     if (!valida) return null;
-    final z = zona!;
     return DatiProfilo(
       nomeVisualizzato: pulisciNome(nome),
       presentazione: pulisciPresentazione(presentazione),
       interessi: List.unmodifiable(interessi),
       figliNumero: figliNumero,
       figliFasce: List.unmodifiable(figliFasce),
-      citta: z.citta,
-      quartiere: quartiereDaSalvare,
-      paese: z.paese,
-      geohash: z.geohash,
       visibile: visibile,
     );
   }

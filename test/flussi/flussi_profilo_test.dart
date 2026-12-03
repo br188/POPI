@@ -134,9 +134,13 @@ void main() {
       expect(m['fotoAggiornataIl'], isNull); // foto facoltativa
       expect(m['figliNumero'], isNull);
       expect(m['figliFasce'], isEmpty);
-      expect((m['geohash'] as String).length, 5);
+      // P5.0 (adattamento dello sviluppatore, CR15): il profilo nasce senza
+      // zona anche se l'onboarding di M1 mostra ancora il passo (lo toglie
+      // il designer in P5.0c).
+      expect(m['geohash'], isNull);
+      expect(m['citta'], isNull);
       expect(a.profili.foto, isEmpty);
-      expect(a.profili.ultimaCittaManuale, false);
+      expect(a.profili.ultimaCittaManuale, isNull);
       // CP13 lato app: nessuna coordinata nella mappa scritta
       for (final v in m.values) {
         expect(v is double, isFalse);
@@ -144,7 +148,7 @@ void main() {
       expect(m.keys.any((k) => ['lat', 'lng', 'latitudine', 'longitudine', 'posizione'].contains(k)), isFalse);
     });
 
-    testWidgets('CP17: con "Mostra il mio quartiere" acceso il profilo ha il quartiere',
+    testWidgets('CP17 (P5.0): anche con "Mostra il mio quartiere" acceso il profilo nasce senza zona',
         (t) async {
       final a = AmbienteProfilo();
       await avviaProfilo(t, a);
@@ -155,7 +159,8 @@ void main() {
       await t.pumpAndSettle();
       await tocca(t, 'onboarding_completa');
       await t.pumpAndSettle();
-      expect(a.profili.ultimaCreazione!['quartiere'], 'Brera');
+      expect(a.profili.ultimaCreazione!['quartiere'], isNull);
+      expect(a.profili.ultimaCreazione!['citta'], isNull);
     });
 
     testWidgets('CP25: figli = 2 e fasce 3-5 e 6-10 vengono salvati; "Preferisco non dirlo" salva null',
@@ -226,12 +231,13 @@ void main() {
       await t.pumpAndSettle();
       await tocca(t, 'onboarding_completa');
       await t.pumpAndSettle();
+      // P5.0: la ricerca usa l'elenco dei comuni; il profilo nasce senza zona.
       final m = a.profili.ultimaCreazione!;
-      expect(m['citta'], 'Milano');
+      expect(m['citta'], isNull);
       expect(m['quartiere'], isNull);
-      expect(m['paese'], 'IT');
-      expect((m['geohash'] as String).length, 5);
-      expect(a.profili.ultimaCittaManuale, true);
+      expect(m['paese'], isNull);
+      expect(m['geohash'], isNull);
+      expect(a.profili.ultimaCittaManuale, isNull);
       expect(a.posizione.letture, 0);
     });
 
@@ -608,42 +614,17 @@ void main() {
       expect(a.profili.ultimoAggiornamento!.containsKey('identitaCambiataIl'), isTrue);
     });
 
-    testWidgets('CP29: "Inserisci la città a mano" in Modifica salva la nuova città, quartiere null e cittaManuale true',
+    testWidgets('P5.0 (CR22): la città scelta in Modifica non si salva più (la sezione si toglie in P5.0c)',
         (t) async {
       final a = await conProfilo(t, _vecchio());
-      a.geocoder.risultatiDiretti = const [
-        LuogoGeocodificato(
-            citta: 'Torino', provincia: 'TO', paese: 'IT', punto: Punto(45.07, 7.69)),
-      ];
       await apriProfilo(t);
       await apriModifica(t);
       await tocca(t, 'modifica_zona_mano');
       await t.pumpAndSettle();
       await sceltaCitta(t, testo: 'Torino', risultato: 'citta_Torino_TO');
-      await tocca(t, 'modifica_salva');
-      await t.pumpAndSettle();
-      expect(a.profili.ultimaCittaManuale, true);
-      expect(a.profili.ultimoAggiornamento!['quartiere'], isNull);
-      expect(a.profili.ultimoAggiornamento!['citta'], 'Torino');
-      expect(a.profili.cittaManuale[a.uid], true);
-    });
-
-    testWidgets('CP29: "Aggiorna dalla posizione" riporta cittaManuale a false',
-        (t) async {
-      final a = await conProfilo(t, _vecchio());
-      a.profili.cittaManuale[a.uid] = true;
-      a.geocoder.luogoInverso = const LuogoGeocodificato(
-          citta: 'Torino', quartiere: 'Centro', provincia: 'TO', paese: 'IT');
-      await apriProfilo(t);
-      await apriModifica(t);
-      await tocca(t, 'modifica_zona_posizione');
-      await t.pumpAndSettle();
-      await tocca(t, 'zona_conferma');
-      await t.pumpAndSettle();
-      await tocca(t, 'modifica_salva');
-      await t.pumpAndSettle();
-      expect(a.profili.ultimaCittaManuale, false);
-      expect(a.profili.ultimoAggiornamento!['citta'], 'Torino');
+      final salva = (t.widget(chiave('modifica_salva')) as dynamic);
+      expect(salva.onPressed, isNull);
+      expect(a.profili.chiamate, isNot(contains('aggiornaProfilo')));
     });
 
     testWidgets('CP22: "Rimuovi foto" in Modifica elimina il file e mette fotoAggiornataIl a null; il profilo mostra l\'iniziale',

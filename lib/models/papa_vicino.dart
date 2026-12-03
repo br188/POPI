@@ -6,7 +6,7 @@ import 'profilo.dart';
 /// Un papà mostrato nell'elenco o nella scheda (papa-vicini.md §3, §10.1).
 ///
 /// Privacy per costruzione: il [profilo] che arriva all'interfaccia ha il
-/// `geohash` SVUOTATO (stringa vuota) e la distanza è solo la [fascia].
+/// `geohash` TOLTO (`null`) e la distanza è solo la [fascia].
 /// Così nessun widget può mostrare per sbaglio la cella o i chilometri.
 class PapaVicino {
   /// Crea il papà togliendo il geohash da [profilo].
@@ -16,9 +16,9 @@ class PapaVicino {
     required this.fascia,
   }) : profilo = _senzaGeohash(profilo);
 
-  static Profilo _senzaGeohash(Profilo p) => p.geohash.isEmpty
+  static Profilo _senzaGeohash(Profilo p) => p.geohash == null
       ? p
-      : Profilo.fromMap({...p.toMap(), Profilo.campoGeohash: ''});
+      : Profilo.fromMap({...p.toMap(), Profilo.campoGeohash: null});
 
   /// Identificativo del papà: chiave stabile della scheda (niente
   /// duplicati) e parametro del percorso `/papa/:uid`. Non mostrarlo.

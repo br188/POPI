@@ -19,7 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/errore_accesso.dart';
 import '../models/stato_operazione.dart';
+import 'citta_provider.dart' show cancellaPreferenzeCitta;
 import 'servizi_provider.dart';
+import 'stato_accesso_provider.dart';
 
 /// Base comune: gestisce "in corso", errori e doppio tocco.
 abstract class OperazioneAccessoNotifier extends Notifier<StatoOperazione> {
@@ -108,10 +110,18 @@ class AccessoNotifier extends OperazioneAccessoNotifier {
 }
 
 /// Uscita dall'account (Verifica email, Consensi, Home).
+///
+/// P5.0 (citta-ricerca.md §4.3): prima di uscire cancella dal telefono luogo
+/// attivo e comuni recenti di questo account (CR8).
 class UscitaNotifier extends OperazioneAccessoNotifier {
   Future<bool> esci() {
     final servizio = ref.read(servizioAccessoProvider);
-    return esegui('esci', servizio.esci);
+    final uid = ref.read(statoAccessoProvider).uid;
+    final preferenze = ref.read(preferenzeLocaliProvider);
+    return esegui('esci', () async {
+      if (uid != null) await cancellaPreferenzeCitta(preferenze, uid);
+      await servizio.esci();
+    });
   }
 }
 
