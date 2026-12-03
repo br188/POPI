@@ -57,9 +57,9 @@ void main() {
   });
 
   test('CP19: nessun log contiene coordinate (latitudine/longitudine)', () {
-    final modello = RegExp(
-        r'(print|debugPrint|developer\.log|log)\s*\(([^;]*\n?)*?\);',
-        multiLine: true);
+    // Regex lineare: una sola classe di caratteri senza quantificatori annidati
+    // (la versione precedente con ([^;]*\n?)*? andava in backtracking catastrofico).
+    final modello = RegExp(r'(print|debugPrint|developer\.log|log)\s*\([^;]*\);');
     for (final f in _file('lib')) {
       for (final m in modello.allMatches(f.readAsStringSync())) {
         final chiamata = m.group(0)!.toLowerCase();
