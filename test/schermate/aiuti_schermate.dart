@@ -9,6 +9,7 @@ import 'package:popi/providers/servizi_provider.dart';
 
 import '../providers/finti_accesso.dart';
 import '../providers/finti_profilo.dart';
+import '../providers/finti_vicini.dart';
 
 export '../providers/finti_accesso.dart';
 
@@ -52,6 +53,7 @@ Future<void> avviaApp(
         repositoryUtentiProvider.overrideWithValue(repository),
         // M1 (adattamento dello sviluppatore, P1.2): profilo completo per
         // tutti, così i flussi di M0 che arrivano a Home restano validi.
+        repositoryViciniProvider.overrideWithValue(RepositoryViciniFinto()),
         repositoryProfiliProvider
             .overrideWithValue(RepositoryProfiliFinto(profiloPerChiunque: true)),
       ],

@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
 import '../../../core/testi/testi_auth.dart';
+import '../../../core/testi/testi_errori.dart';
 import '../../../core/testi/testi_profilo.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../models/profilo.dart';
+import '../../../providers/azioni_accesso_provider.dart';
 import '../../../providers/profilo_provider.dart';
 import '../../auth/widgets/messaggio_errore.dart';
 import '../../auth/widgets/pulsante_con_indicatore.dart';
@@ -81,13 +83,38 @@ class _Errore extends StatelessWidget {
   }
 }
 
-class _Corpo extends StatelessWidget {
+class _Corpo extends ConsumerWidget {
   const _Corpo({required this.profilo});
 
   final Profilo profilo;
 
+  Future<void> _esci(BuildContext context, WidgetRef ref) async {
+    final conferma = await showDialog<bool>(
+      context: context,
+      builder: (contesto) => AlertDialog(
+        title: const Text(TestiAuth.esciTitolo),
+        actions: [
+          TextButton(
+            key: const Key('home_esci_annulla'),
+            onPressed: () => Navigator.of(contesto).pop(false),
+            child: const Text(TestiAuth.annulla),
+          ),
+          FilledButton(
+            key: const Key('home_esci_conferma'),
+            onPressed: () => Navigator.of(contesto).pop(true),
+            child: const Text(TestiAuth.esciConferma),
+          ),
+        ],
+      ),
+    );
+    if (conferma == true) {
+      await ref.read(uscitaProvider.notifier).esci();
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uscita = ref.watch(uscitaProvider);
     final tema = Theme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
@@ -132,6 +159,18 @@ class _Corpo extends StatelessWidget {
                 chiave: const Key('profilo_modifica'),
                 etichetta: TestiProfilo.modificaProfilo,
                 onPressed: () => context.push(Percorsi.profiloModifica),
+              ),
+              if (uscita.errore != null) ...[
+                const SizedBox(height: SpaziatureApp.m),
+                MessaggioAuth(testo: TestiErrori.perAccesso(uscita.errore!)),
+              ],
+              const SizedBox(height: SpaziatureApp.s),
+              PulsanteConIndicatore(
+                chiave: const Key('home_esci'),
+                etichetta: TestiAuth.esci,
+                secondario: true,
+                inCorso: uscita.inCorso,
+                onPressed: () => _esci(context, ref),
               ),
             ],
           ),

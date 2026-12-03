@@ -16,7 +16,7 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 |---|---|---|---|
 | M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso in `integrazione/M1`, non chiusa: mancano P0.4, P0.8, P0.14 e la prova su dispositivo) |
 | M1 | Profilo e posizione | M0 | Completata in `integrazione/M1`, in attesa di merge; resta la prova su dispositivo |
-| M2 | Papà vicini | M1 | Da fare (specifica pronta: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
+| M2 | Papà vicini | M1 | Completata in `integrazione/M2`, in attesa di merge (specifica: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
 | M3 | Contatti e sicurezza tra utenti | M2 | Da fare |
 | M4 | Chat 1:1 | M3 | Da fare |
 | M5 | Eventi e chat dell'evento | M1 (eventi), M4 (chat evento) | Da fare |
@@ -142,6 +142,14 @@ Specifica: [papa-vicini.md](specifiche/papa-vicini.md) (P1.7, criteri CV1–CV32
 **Passi:** P2.1 backend (sviluppatore) → P2.2 test di regole e logica (tester) ‖ P2.3
 schermate (designer) → P2.4 verifica completa (tester) → P2.5 chiusura (PM); in parallelo
 P2.6 specifiche `contatti.md` e `sicurezza.md`.
+
+**Stato (2026-12-02, `integrazione/M2`, in attesa di merge):** M2 è completata in integrazione,
+in attesa di merge. Esito: 31 criteri CV su 32 superati; CV31 (indici sul progetto reale)
+non verificabile sull'emulatore e da provare su `popi-dev` (bloccato da P0.4 e P0.14).
+BUG-004 e BUG-006 verificati; BUG-005 corretto nella specifica (il chip dell'elenco non è
+toccabile, si apre dalla scheda del papà). Suite: 656 test verdi, 197 regole verdi sugli
+emulatori. Restano la prova su dispositivo (P2.5-R1). Esito dettagliato in
+`docs/consegne/M2-papa-vicini.md`, sezione "Chiusura M2".
 
 ---
 

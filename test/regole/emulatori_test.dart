@@ -15,5 +15,6 @@ void main() {
   setUpAll(preparaSalto);
   group('Regole Firestore R1-R16', definisciRegoleFirestore);
   group('Regole profilo RP/RS', definisciRegoleProfilo);
+  group('Regole papà vicini RV1-RV15', definisciRegoleVicini);
   group('Auth sull\'emulatore', definisciProveAuth);
 }

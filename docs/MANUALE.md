@@ -322,12 +322,12 @@ proprietario con `request.resource.size < 1024 * 1024` e `contentType == 'image/
 flutter analyze
 flutter test
 flutter build web --no-web-resources-cdn
-firebase emulators:exec --project demo-popi --only auth,firestore,storage \
-  "python3 -I tool/prova_regole_profilo.py"     # 124 casi RP/RS
 firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"
 ```
-Lo script usa token JWT non firmati (l'emulatore li accetta) e l'amministratore (`Bearer owner`)
-per preparare documenti con date nel passato, così si provano i limiti di 10 s e 24 ore.
+In P1.2 c'era anche uno script Python di prova delle regole (`tool/prova_regole_profilo.py`):
+è stato tolto in P2.1 perché i casi RP/RS sono ormai nei test Dart di `test/regole/`. I test
+usano token JWT non firmati (l'emulatore li accetta) e l'amministratore (`Bearer owner`) per
+preparare documenti con date nel passato, così si provano i limiti di 10 s e 24 ore.
 ## P0.10 — Design system
 
 Obiettivo: trasformare la direzione visiva scelta (A "Focolare") in un tema Flutter riutilizzabile,
@@ -388,3 +388,183 @@ dello sviluppatore (P1.2), senza chiamare Firebase dalle schermate e senza mostr
 10. **Scheda "Come crescere".** Widget `SchedaComeCrescere` sotto la scheda profilo: calcola i giorni da
     `profilo.creatoIl` e conta quanti elementi tra foto, presentazione e figli sono presenti (ne bastano 2).
     È privata, solo informativa, testi in `TestiCrescere`. Il livello vero arriverà in M2 dal backend.
+
+## P2.1 — Papà vicini: backend
+
+Obiettivo: mostrare i papà della propria zona **senza conoscere la posizione di nessuno**.
+Specifica: [papa-vicini.md](specifiche/papa-vicini.md). Nessuna dipendenza nuova.
+
+### 1. L'idea: distanze tra celle, non tra persone
+Ogni profilo ha solo un geohash di 5 caratteri (una cella di circa 4,9 × 3,5 km). La
+"distanza" tra due papà è quella tra i **centri** delle due celle, calcolata con la formula
+dell'emisenoverso (haversine) e raggio terrestre 6371 km. Siccome nel database non esiste una
+posizione più precisa, nessuna combinazione di distanze può rivelare più della cella.
+All'utente arriva solo una **fascia**: meno di 5 km, 5–10 km, 10–25 km (`FasciaDistanza`).
+
+### 2. Le costanti in un file
+`lib/models/costanti_vicini.dart`: raggi 5/10/25 (predefinito 10), soglie delle fasce, raggio
+terrestre, celle per query, pagina da 20, 10 schede o 100 letture per caricamento, `limit` ≤ 50
+delle regole, attesa di 15 s; in `CostantiAffidabilita` le soglie del livello (14 giorni, 2 su 3).
+
+### 3. Funzioni pure (`lib/core/geo/vicinanza.dart`)
+1. `distanzaHaversineKm(a, b)` e `distanzaTraCelleKm(c1, c2)`: la formula, scritta per esteso.
+2. `fasciaPerDistanza(km)`: `< 5` → `entro5`, `< 10` → `da5a10`, `≤ 25` → `da10a25`, oltre `null`.
+3. `celleEntroRaggio(cella, raggio)`: tutte le celle di 5 caratteri hanno lo stesso lato in
+   gradi (180/4096 = 0,0439°). Partendo dal centro della mia cella si sposta il punto di `i`
+   righe e `j` colonne, si misura la distanza dal centro e la si tiene se è entro il raggio;
+   il codice della cella si ottiene codificando il punto spostato (`codificaGeohash`). Lungo
+   una riga la distanza cresce allontanandosi dal centro, quindi ci si ferma al primo centro
+   fuori raggio. Risultato per Milano (`u0nd9`): 5, 17 e 117 celle.
+4. `pianoQuery(cella, raggio)`: le celle raggruppate per fascia, a gruppi di massimo 24.
+
+**Perché 24 e non 30.** L'operatore `in` ammette 30 valori, ma Firestore trasforma la query in
+"forma normale disgiuntiva": per ogni cella un ramo `completo AND visibile AND sospeso AND
+geohash == cella`, cioè 4 filtri per cella, più l'ordinamento. Il totale non può superare 100:
+con 25 celle sono 101 e l'emulatore risponde HTTP 400. Con 24 celle sono 97. A 25 km le query
+sono quindi 7 (5, 12, 24, 24, 24, 24, 4 celle) invece delle 6 previste.
+
+### 4. Il livello di affidabilità come funzione pura
+`lib/models/affidabilita.dart`: `livelloAffidabilita(profilo, ora)` restituisce `nuovo` o
+`attivo` (almeno 14 giorni da `creatoIl` e 2 su 3 tra foto, presentazione non vuota, figli
+indicati con numero o fasce). `ora` è un parametro: nei test si simula l'orologio. La scheda
+"Come crescere" usa la stessa funzione: nessuna soglia ripetuta nei widget.
+
+### 5. Modelli
+- `PapaVicino`: uid, profilo e fascia. Il costruttore **svuota il geohash** del profilo: così
+  un widget non può mostrarlo nemmeno per errore. `toString` non contiene l'uid (log puliti).
+- `FiltriVicini`: insiemi di fasce d'età e interessi; `passa(profilo)` applica "OR dentro la
+  categoria, AND tra le categorie"; con le fasce attive chi non le ha indicate è escluso.
+- `filtraPapaVicini(papa, filtri:, uidEsclusi:)`: toglie gli esclusi e applica i filtri.
+- `DocumentoUtente.raggioKm` e `raggioKmEffettivo` (valori non ammessi → 10).
+
+### 6. Il repository (`RepositoryVicini` → `FirestoreRepositoryVicini`)
+```dart
+_db.collection('profili')
+    .where('completo', isEqualTo: true)
+    .where('visibile', isEqualTo: true)
+    .where('sospeso', isEqualTo: false)
+    .where('geohash', whereIn: celle)        // al massimo 24
+    .orderBy(FieldPath.documentId)            // ordine stabile per uid
+    .limit(20)
+    .startAfter([ultimoUid])                  // solo dalla seconda pagina
+    .get();                                   // una tantum, non in tempo reale
+```
+- I tre filtri sono obbligatori: le regole negano una query che potrebbe restituire profili
+  nascosti, sospesi o incompleti.
+- `get()` legge dal server o, senza rete, dalla cache: `metadata.isFromCache` diventa
+  `PaginaVicini.daCache` (banner "Sei offline").
+- `PaginaVicini.letti` e `ultimoUid` sono calcolati **prima** del doppio controllo sul telefono,
+  così la paginazione non salta documenti.
+- `leggiProfilo(uid)`: `get` della scheda; `permission-denied` (profilo nascosto/sospeso)
+  diventa `null` = "non più disponibile".
+- `salvaRaggio(uid, km)`: `update` di `raggioKm` con `aggiornatoIl` = ora del server.
+- Errori: sempre `EccezioneProfilo` (`nessunaRete` anche dopo 15 s, `sconosciuto` per il resto);
+  nel log solo il tipo di errore, mai celle, uid o filtri.
+
+### 7. I provider (`lib/providers/vicini_provider.dart`)
+1. `raggioViciniProvider`: parte da `utenti/{uid}.raggioKm`; `imposta(km)` cambia subito il
+   raggio e salva; se il salvataggio fallisce la ricerca usa comunque il nuovo raggio.
+2. `filtriViciniProvider`: solo in memoria (si azzerano al riavvio, mai in Firestore).
+3. `uidEsclusiProvider`: oggi solo il proprio uid; in M3 conterrà i bloccati.
+4. `elencoViciniProvider`: il cuore. In `build` legge utente, cella del proprio profilo,
+   raggio; azzera tutto e calcola il piano delle query. Poi `_carica` interroga un gruppo alla
+   volta: se una pagina ha meno di 20 documenti il gruppo è finito e si passa al successivo
+   (fasce sempre in ordine), altrimenti si prosegue con `startAfter`. Un caricamento si ferma
+   quando ha mostrato 10 nuove schede o letto 100 documenti: in quel caso `serveCaricaAltri`
+   chiede un tocco esplicito. Filtri ed esclusioni si applicano **prima** di aggiornare lo stato.
+   Un numero di "generazione" scarta le risposte di ricerche superate (cambi rapidi di raggio).
+   Cambiare i filtri rifiltra le pagine in memoria senza rileggerle.
+5. `schedaPapaProvider(uid)`: rilegge il profilo; se non è più visibile restituisce `null` e
+   lo toglie dall'elenco. Nessun nuovo tentativo automatico (`retry: null`): decide il papà.
+
+### 8. Regole (`firestore.rules`)
+```
+function raggioValido(valore) { return valore is int && valore in [5, 10, 25]; }
+// utenti: campi ammessi + 'raggioKm', controllato con raggioValido (RV11, RV12)
+allow list: if verificato() && profiloVisibile(resource.data)
+  && request.query.limit <= 50;   // senza limit il valore è null: negata (RV5)
+```
+`is int` serve perché `10.5` e `"10"` non devono passare. Nessun indice composto: la query usa
+solo uguaglianze e l'ordine per documento (da confermare sul progetto reale, CV31).
+
+### 9. Dati di prova e verifica
+```bash
+flutter analyze
+flutter test
+flutter build web --no-web-resources-cdn
+firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"
+# Dati di §12.1 nell'emulatore acceso (accesso: cercatore@prova.it / Password1):
+dart run tool/dati_prova_vicini.dart            # aggiungere --molti per 45 papà nella stessa cella
+```
+I test unitari sono in `test/core/vicinanza_test.dart` (celle e fasce), `test/models/
+vicini_modelli_test.dart` (livello, filtri, raggio) e `test/providers/vicini_provider_test.dart`
+(paginazione, tetto di letture, esclusioni, errori), con il finto `test/providers/finti_vicini.dart`.
+
+## P2.3 — Papà vicini: schermate
+
+Questo capitolo spiega come costruire, partendo dai provider di P2.1, le tre schermate di
+"Papà vicini": l'elenco (Home), la scheda di un papà e "Come funziona l'affidabilità". Il
+riferimento visivo è l'anteprima M2 del prototipo; il comportamento è quello di
+`docs/specifiche/papa-vicini.md`. Anteprima: `docs/design/screenshot-vicini.png`.
+
+### 1. Regola d'oro: le schermate non conoscono Firebase
+Le schermate usano solo `ref.watch` e `ref.read` sui provider di `lib/providers/vicini_provider.dart`
+(`elencoViciniProvider`, `raggioViciniProvider`, `filtriViciniProvider`, `schedaPapaProvider`).
+Nessun `import` di Firestore, `geolocator` o del geocoder. Il widget riceve da `PapaVicino` solo la
+**fascia** di distanza (mai i chilometri) e il profilo senza geohash: la privacy è garantita dal tipo.
+
+### 2. I testi in un solo file
+`lib/core/testi/testi_vicini.dart` raccoglie ogni frase (titoli, fasce, stati vuoti, errori). Le frasi
+parametriche sono funzioni (`TestiVicini.vuotoSenzaFiltri(10)`, `TestiVicini.interessiInComune(2)`).
+Così la futura localizzazione tocca un file solo e le schermate restano pulite.
+
+### 3. Piccoli widget (`lib/features/vicini/widgets/`)
+- `chip_livello.dart`: "Nuovo" / "Attivo" con testo e icona, non solo colore; con `onTap` apre la pagina
+  dell'affidabilità (area toccabile 48 dp).
+- `etichetta_interesse.dart`: interesse normale o "in comune" (colore, spunta e grassetto).
+- `avatar_papa.dart`: foto da `urlFotoProfiloProvider` oppure l'iniziale (riusa `AvatarProfilo`).
+- `scheda_papa_vicino.dart`: la card dell'elenco. Interessi in comune per primi, al massimo 3, poi "+N".
+  `Semantics` con la frase del lettore di schermo di §9 ("Luca, Attivo, Milano Brera, meno di 5 chilometri…").
+- `selettore_raggio.dart`: `SegmentedButton` 5/10/25 km.
+- `foglio_distanze.dart`: riga sulla privacy e foglio "Come calcoliamo le distanze".
+- `barra_filtri.dart` e `foglio_filtri.dart`: pulsante "Filtri · N", chip rimovibili e foglio con
+  "Applica" / "Azzera" / "I miei interessi". Il foglio lavora su una copia locale e scrive nel provider
+  solo con "Applica".
+- `stati_elenco.dart`: scheletro, messaggio (vuoto o errore) e banner (offline, profilo nascosto).
+- `intestazione_vicini.dart`: titolo, zona (tocco → Modifica profilo), "Il mio profilo", raggio e filtri.
+- `elenco_vicini.dart`: l'elenco scorrevole.
+
+### 4. L'elenco
+`elenco_vicini.dart` è un `CustomScrollView` dentro un `RefreshIndicator` (trascinando si chiama
+`ricomincia()`). Il corpo dipende dallo stato, nell'ordine: scheletri (`caricamentoIniziale`), errore a
+schermo intero (`erroreSchermoIntero`: "Nessuna connessione…" oppure "Qualcosa è andato storto…" con
+"Riprova"), vuoto (con filtri / senza filtri, con "Cerca entro 25 km" se `puoAllargare`), poi le sezioni per
+fascia con le schede e la coda (indicatore, errore in coda, "Carica altri" al tetto di letture, "Hai visto
+tutti i papà entro N km."). Un `NotificationListener<ScrollNotification>` chiama `caricaAltri()` quando
+mancano meno di 600 px alla fine. I banner "Sei offline…" e "Il tuo profilo è nascosto…" stanno
+nell'intestazione.
+
+### 5. La scheda e la pagina dell'affidabilità
+`SchedaPapaScreen(uid)` osserva `schedaPapaProvider(uid)`: mentre carica mostra subito i dati già presenti
+nell'elenco; `AsyncData(null)` mostra "Questo profilo non è più disponibile." con "Torna all'elenco";
+l'errore ha "Riprova" (`ref.invalidate`). Se `fascia` è `null` la riga della distanza non compare. Sotto il
+contenuto non ci sono pulsanti: lo spazio è per le azioni di M3. `AffidabilitaScreen` è solo testo, senza
+numeri oltre alle soglie.
+
+### 6. Router
+In `router_app.dart` due nuove `GoRoute`: `Percorsi.papa` (con `redirect` che porta il proprio uid a
+`/profilo`, prima di ogni lettura) e `Percorsi.affidabilita`. In `reindirizzamento.dart` il percorso
+`/papa/<uid>` è consentito solo con profilo completo. "Esci", che prima stava nella Home segnaposto, ora
+è in fondo a "Il mio profilo" (stessi tasti).
+
+### 7. Informativa
+`TestiLegali.informativa` ha le frasi di §8.4 (raggio come preferenza privata, livello informativo, "solo se
+rientri nel loro raggio"). La versione `2026-12-vicini-provvisoria` era già in `versioni_consensi.dart`:
+ora testo e versione coincidono.
+
+### 8. Come verificare
+`flutter analyze`, `flutter test`, `flutter build web --no-web-resources-cdn`. Per l'aspetto: un entry point
+temporaneo con provider finti (`overrideWith` su `elencoViciniProvider`, `profiloUtenteProvider`,
+`schedaPapaProvider`), poi nessun overflow a 360×640 con testo al 130%, in tema chiaro e scuro. Gli
+screenshot si ottengono con `flutter build web -t <entry point>` e Chrome senza interfaccia
+(`--screenshot --force-device-scale-factor=2`).

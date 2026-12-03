@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'emulatore.dart';
 
 void definisciRegoleFirestore() {
-  
   setUp(() async {
     if (motivoSalto == null) await pulisci();
   });
@@ -34,8 +33,11 @@ void definisciRegoleFirestore() {
     expect(r.stato, 403);
     final a = await creaUtente('a@test.it');
     await creaDocumentoConAmministratore(a.uid);
-    final agg = await scrivi('utenti/${a.uid}', {'aggiornatoIl': 'SERVER'},
-        maschera: ['aggiornatoIl']);
+    final agg = await scrivi(
+      'utenti/${a.uid}',
+      {'aggiornatoIl': 'SERVER'},
+      maschera: ['aggiornatoIl'],
+    );
     expect(agg.stato, 403);
   });
 
@@ -53,10 +55,13 @@ void definisciRegoleFirestore() {
     expect((await leggi('utenti/${b.uid}', token: a.token)).stato, 403);
   });
 
-  provaR('R5: A crea utenti/A valido con date del server (anche email non verificata)',
-      () async {
+  provaR('R5: A crea utenti/A valido con date del server (anche email non verificata)', () async {
     final a = await creaUtente('a@test.it'); // email non verificata
-    final r = await scrivi('utenti/${a.uid}', campiUtenteValidi(), token: a.token);
+    final r = await scrivi(
+      'utenti/${a.uid}',
+      campiUtenteValidi(),
+      token: a.token,
+    );
     expect(r.stato, 200, reason: '$r');
     final letto = await leggi('utenti/${a.uid}', token: a.token);
     expect(letto.stato, 200);
@@ -68,7 +73,14 @@ void definisciRegoleFirestore() {
   provaR('R6: A non crea utenti/B', () async {
     final a = await creaUtente('a@test.it');
     final b = await creaUtente('b@test.it');
-    expect((await scrivi('utenti/${b.uid}', campiUtenteValidi(), token: a.token)).stato, 403);
+    expect(
+      (await scrivi(
+        'utenti/${b.uid}',
+        campiUtenteValidi(),
+        token: a.token,
+      )).stato,
+      403,
+    );
   });
 
   provaR('R7: A non crea utenti/A con maggiorenne false', () async {
@@ -83,23 +95,31 @@ void definisciRegoleFirestore() {
     expect((await scrivi('utenti/${a.uid}', campi, token: a.token)).stato, 403);
   });
 
-  provaR('R9: A non crea utenti/A senza un campo obbligatorio (ognuno degli 8)', () async {
-    final a = await creaUtente('a@test.it');
-    for (final campo in campiUtenteValidi().keys) {
-      final campi = campiUtenteValidi()..remove(campo);
-      final r = await scrivi('utenti/${a.uid}', campi, token: a.token);
-      expect(r.stato, 403, reason: 'senza $campo: $r');
-    }
-  });
+  provaR(
+    'R9: A non crea utenti/A senza un campo obbligatorio (ognuno degli 8)',
+    () async {
+      final a = await creaUtente('a@test.it');
+      for (final campo in campiUtenteValidi().keys) {
+        final campi = campiUtenteValidi()..remove(campo);
+        final r = await scrivi('utenti/${a.uid}', campi, token: a.token);
+        expect(r.stato, 403, reason: 'senza $campo: $r');
+      }
+    },
+  );
 
-  provaR('R10: A non crea utenti/A con una data diversa dall\'ora del server', () async {
-    final a = await creaUtente('a@test.it');
-    for (final campo in campiUtenteValidi().keys.where((k) => k.endsWith('Il'))) {
-      final campi = campiUtenteValidi()..[campo] = DateTime.utc(2020, 1, 1);
-      final r = await scrivi('utenti/${a.uid}', campi, token: a.token);
-      expect(r.stato, 403, reason: 'data cliente su $campo: $r');
-    }
-  });
+  provaR(
+    'R10: A non crea utenti/A con una data diversa dall\'ora del server',
+    () async {
+      final a = await creaUtente('a@test.it');
+      for (final campo in campiUtenteValidi().keys.where(
+        (k) => k.endsWith('Il'),
+      )) {
+        final campi = campiUtenteValidi()..[campo] = DateTime.utc(2020, 1, 1);
+        final r = await scrivi('utenti/${a.uid}', campi, token: a.token);
+        expect(r.stato, 403, reason: 'data cliente su $campo: $r');
+      }
+    },
+  );
 
   provaR('R11: A aggiorna le versioni dei consensi con nuove date', () async {
     final a = await creaUtente('a@test.it');
@@ -115,8 +135,11 @@ void definisciRegoleFirestore() {
       },
       token: a.token,
       maschera: [
-        'informativaVersione', 'informativaAccettataIl',
-        'terminiVersione', 'terminiAccettatiIl', 'aggiornatoIl'
+        'informativaVersione',
+        'informativaAccettataIl',
+        'terminiVersione',
+        'terminiAccettatiIl',
+        'aggiornatoIl',
       ],
     );
     expect(r.stato, 200, reason: '$r');
@@ -150,15 +173,23 @@ void definisciRegoleFirestore() {
       token: a.token,
       maschera: ['creatoIl', 'aggiornatoIl'],
     );
-    expect(r2.stato, 403, reason: 'creatoIl = ora del server ma diverso dall\'originale: $r2');
+    expect(
+      r2.stato,
+      403,
+      reason: 'creatoIl = ora del server ma diverso dall\'originale: $r2',
+    );
   });
 
   provaR('R13: A non aggiorna utenti/B', () async {
     final a = await creaUtente('a@test.it');
     final b = await creaUtente('b@test.it');
     await creaDocumentoConAmministratore(b.uid);
-    final r = await scrivi('utenti/${b.uid}', {'aggiornatoIl': 'SERVER'},
-        token: a.token, maschera: ['aggiornatoIl']);
+    final r = await scrivi(
+      'utenti/${b.uid}',
+      {'aggiornatoIl': 'SERVER'},
+      token: a.token,
+      maschera: ['aggiornatoIl'],
+    );
     expect(r.stato, 403);
   });
 
@@ -173,7 +204,12 @@ void definisciRegoleFirestore() {
     final a = await creaUtente('a@test.it');
     expect((await leggi('prova/x', token: a.token)).stato, 403);
     expect((await scrivi('prova/x', {'a': true}, token: a.token)).stato, 403);
-    expect((await scrivi('utenti/${a.uid}/figli/x', {'a': true}, token: a.token)).stato, 403);
+    expect(
+      (await scrivi('utenti/${a.uid}/figli/x', {
+        'a': true,
+      }, token: a.token)).stato,
+      403,
+    );
   });
 
   provaR('R16: A non legge l\'intera collezione utenti', () async {

@@ -52,8 +52,16 @@ Future<Risposta> _chiama(
 Future<bool> emulatoriAttivi() async {
   try {
     final a = await _chiama(
-        'GET', Uri.http('$hostEmulatori:$portaAuth', '/emulator/v1/projects/$progetto/config'));
-    final f = await _chiama('GET', Uri.http('$hostEmulatori:$portaFirestore', '/'));
+      'GET',
+      Uri.http(
+        '$hostEmulatori:$portaAuth',
+        '/emulator/v1/projects/$progetto/config',
+      ),
+    );
+    final f = await _chiama(
+      'GET',
+      Uri.http('$hostEmulatori:$portaFirestore', '/'),
+    );
     return a.stato == 200 && f.stato == 200;
   } on Object {
     return false;
@@ -67,17 +75,25 @@ Future<void> preparaSalto() async {
   motivoSalto = await emulatoriAttivi()
       ? null
       : 'Emulatori spenti: esegui firebase emulators:exec --project demo-popi '
-          '--only auth,firestore "flutter test test/regole"';
+            '--only auth,firestore "flutter test test/regole"';
 }
 
 /// Svuota Auth e Firestore tra un test e l'altro.
 Future<void> pulisci() async {
   await _chiama(
-      'DELETE',
-      Uri.http('$hostEmulatori:$portaFirestore',
-          '/emulator/v1/projects/$progetto/databases/(default)/documents'));
-  await _chiama('DELETE',
-      Uri.http('$hostEmulatori:$portaAuth', '/emulator/v1/projects/$progetto/accounts'));
+    'DELETE',
+    Uri.http(
+      '$hostEmulatori:$portaFirestore',
+      '/emulator/v1/projects/$progetto/databases/(default)/documents',
+    ),
+  );
+  await _chiama(
+    'DELETE',
+    Uri.http(
+      '$hostEmulatori:$portaAuth',
+      '/emulator/v1/projects/$progetto/accounts',
+    ),
+  );
 }
 
 /// Utente creato nell'emulatore Auth.
@@ -89,44 +105,66 @@ class UtenteEmulatore {
 }
 
 Uri _auth(String percorso, [Map<String, String>? q]) => Uri.http(
-    '$hostEmulatori:$portaAuth',
-    '/identitytoolkit.googleapis.com/v1/$percorso',
-    {'key': 'demo-api-key', ...?q});
+  '$hostEmulatori:$portaAuth',
+  '/identitytoolkit.googleapis.com/v1/$percorso',
+  {'key': 'demo-api-key', ...?q},
+);
 
-Future<Risposta> registraAuth(String email, String password) =>
-    _chiama('POST', _auth('accounts:signUp'),
-        corpo: {'email': email, 'password': password, 'returnSecureToken': true});
+Future<Risposta> registraAuth(String email, String password) => _chiama(
+  'POST',
+  _auth('accounts:signUp'),
+  corpo: {'email': email, 'password': password, 'returnSecureToken': true},
+);
 
-Future<Risposta> accediAuth(String email, String password) =>
-    _chiama('POST', _auth('accounts:signInWithPassword'),
-        corpo: {'email': email, 'password': password, 'returnSecureToken': true});
+Future<Risposta> accediAuth(String email, String password) => _chiama(
+  'POST',
+  _auth('accounts:signInWithPassword'),
+  corpo: {'email': email, 'password': password, 'returnSecureToken': true},
+);
 
-Future<UtenteEmulatore> creaUtente(String email, [String password = 'Password1']) async {
+Future<UtenteEmulatore> creaUtente(
+  String email, [
+  String password = 'Password1',
+]) async {
   final r = await registraAuth(email, password);
   if (r.stato != 200) throw StateError('signUp fallita: $r');
   final j = r.json as Map<String, dynamic>;
   return UtenteEmulatore(j['localId'] as String, j['idToken'] as String, email);
 }
 
-Future<Risposta> inviaVerificaAuth(String idToken) =>
-    _chiama('POST', _auth('accounts:sendOobCode'),
-        corpo: {'requestType': 'VERIFY_EMAIL', 'idToken': idToken});
+Future<Risposta> inviaVerificaAuth(String idToken) => _chiama(
+  'POST',
+  _auth('accounts:sendOobCode'),
+  corpo: {'requestType': 'VERIFY_EMAIL', 'idToken': idToken},
+);
 
-Future<Risposta> inviaResetAuth(String email) =>
-    _chiama('POST', _auth('accounts:sendOobCode'),
-        corpo: {'requestType': 'PASSWORD_RESET', 'email': email});
+Future<Risposta> inviaResetAuth(String email) => _chiama(
+  'POST',
+  _auth('accounts:sendOobCode'),
+  corpo: {'requestType': 'PASSWORD_RESET', 'email': email},
+);
 
 Future<Risposta> applicaCodice(String oobCode, {String? nuovaPassword}) =>
-    _chiama('POST', _auth(nuovaPassword == null ? 'accounts:update' : 'accounts:resetPassword'),
-        corpo: {'oobCode': oobCode, 'newPassword': ?nuovaPassword});
+    _chiama(
+      'POST',
+      _auth(
+        nuovaPassword == null ? 'accounts:update' : 'accounts:resetPassword',
+      ),
+      corpo: {'oobCode': oobCode, 'newPassword': ?nuovaPassword},
+    );
 
 Future<Risposta> cercaUtente(String idToken) =>
     _chiama('POST', _auth('accounts:lookup'), corpo: {'idToken': idToken});
 
 /// Codici email emessi dall'emulatore (VERIFY_EMAIL, PASSWORD_RESET...).
 Future<List<Map<String, dynamic>>> codiciOob() async {
-  final r = await _chiama('GET',
-      Uri.http('$hostEmulatori:$portaAuth', '/emulator/v1/projects/$progetto/oobCodes'));
+  final r = await _chiama(
+    'GET',
+    Uri.http(
+      '$hostEmulatori:$portaAuth',
+      '/emulator/v1/projects/$progetto/oobCodes',
+    ),
+  );
   final lista = (r.json as Map<String, dynamic>)['oobCodes'] as List? ?? [];
   return lista.cast<Map<String, dynamic>>();
 }
@@ -138,8 +176,10 @@ Future<List<Map<String, dynamic>>> codiciPer(String email, String tipo) async =>
 
 // ---------- Firestore (REST) ----------
 
-Uri _doc(String percorso) =>
-    Uri.http('$hostEmulatori:$portaFirestore', '/v1/$_radiceDocumenti/$percorso');
+Uri _doc(String percorso) => Uri.http(
+  '$hostEmulatori:$portaFirestore',
+  '/v1/$_radiceDocumenti/$percorso',
+);
 
 Map<String, dynamic> _valore(Object v) {
   if (v is bool) return {'booleanValue': v};
@@ -152,15 +192,15 @@ Map<String, dynamic> _valore(Object v) {
 /// Campi di un documento utente valido. I campi in [serverDate] saranno
 /// sostituiti dall'ora del server nella scrittura.
 Map<String, Object> campiUtenteValidi() => {
-      'maggiorenne': true,
-      'maggiorenneDichiaratoIl': 'SERVER',
-      'informativaVersione': '2026-12-provvisoria',
-      'informativaAccettataIl': 'SERVER',
-      'terminiVersione': '2026-12-provvisori',
-      'terminiAccettatiIl': 'SERVER',
-      'creatoIl': 'SERVER',
-      'aggiornatoIl': 'SERVER',
-    };
+  'maggiorenne': true,
+  'maggiorenneDichiaratoIl': 'SERVER',
+  'informativaVersione': '2026-12-provvisoria',
+  'informativaAccettataIl': 'SERVER',
+  'terminiVersione': '2026-12-provvisori',
+  'terminiAccettatiIl': 'SERVER',
+  'creatoIl': 'SERVER',
+  'aggiornatoIl': 'SERVER',
+};
 
 /// Scrive via `commit`. I valori `'SERVER'` diventano REQUEST_TIME.
 /// [maschera]: se presente è un aggiornamento dei soli campi indicati
@@ -184,16 +224,21 @@ Future<Risposta> scrivi(
     'update': {'name': '$_radiceDocumenti/$percorso', 'fields': fields},
     if (maschera != null)
       'updateMask': {
-        'fieldPaths': maschera.where((m) => !trasformazioni.any((t) => t['fieldPath'] == m)).toList()
+        'fieldPaths': maschera
+            .where((m) => !trasformazioni.any((t) => t['fieldPath'] == m))
+            .toList(),
       },
     if (trasformazioni.isNotEmpty) 'updateTransforms': trasformazioni,
     'currentDocument': {'exists': maschera != null},
   };
   return _chiama(
-      'POST',
-      Uri.http('$hostEmulatori:$portaFirestore', '/v1/$_radiceDocumenti:commit'),
-      corpo: {'writes': [scrittura]},
-      token: token);
+    'POST',
+    Uri.http('$hostEmulatori:$portaFirestore', '/v1/$_radiceDocumenti:commit'),
+    corpo: {
+      'writes': [scrittura],
+    },
+    token: token,
+  );
 }
 
 Future<Risposta> leggi(String percorso, {String? token}) =>

@@ -66,7 +66,7 @@ Percorsi proposti (contratto sviluppatore ↔ designer):
 |---|---|---|
 | `/home` | Papà vicini (elenco) | Sostituisce il segnaposto di M1; in alto azione "Il mio profilo" |
 | `/papa/:uid` | Scheda di un papà | `:uid` di un altro utente; il proprio uid reindirizza a `/profilo` |
-| `/affidabilita` | Come funziona l'affidabilità | Raggiungibile da ogni chip e dalla scheda "Come crescere" |
+| `/affidabilita` | Come funziona l'affidabilità | Raggiungibile dal chip nella scheda di un papà (non dal chip dell'elenco, §7) e dalla scheda "Come crescere" |
 
 Il tasto indietro da `/papa/:uid` torna all'elenco **conservando** posizione di scorrimento,
 pagine caricate, raggio e filtri.
@@ -90,7 +90,8 @@ Testi indicativi, rifiniti dal designer; i messaggi di §9 sono vincolanti nel c
 - **Elenco** a sezioni per fascia di distanza: intestazione di sezione "Meno di 5 km",
   "Tra 5 e 10 km", "Tra 10 e 25 km" (solo le fasce entro il raggio scelto e non vuote).
   Ogni **scheda** mostra:
-  - foto (o cerchio con l'iniziale), nome visualizzato, chip del livello (§7);
+  - foto (o cerchio con l'iniziale), nome visualizzato, chip del livello (§7, solo informativo:
+    il chip non è toccabile, toccare la scheda apre il profilo);
   - "Milano · Brera" (città e quartiere se presente);
   - fasce d'età dei figli come etichette brevi ("0–2", "3–5"), se indicate;
   - fino a 3 interessi, prima quelli in comune con i miei, con "+N" se ce ne sono altri;
@@ -162,14 +163,14 @@ Sezione vincolante per lo sviluppatore (P2.1) e verificata dal tester.
 5. Ogni cella riceve la sua **fascia** (§5) in base a `d`. Le celle si raggruppano per fascia.
 
 ### 4.3 Forma delle query
-Una query per gruppo di **al massimo 30 celle** (limite di Firestore per l'operatore `in`):
+Una query per gruppo di **al massimo 24 celle** (limite di Firestore: con tre filtri di uguaglianza ogni cella conta come 4 filtri più l'ordinamento, e il totale non può superare 100; con 25 celle l'emulatore risponde 400):
 
 ```
 profili
   where completo == true
   where visibile == true
   where sospeso == false
-  where geohash in [≤ 30 celle della stessa fascia]
+  where geohash in [≤ 24 celle della stessa fascia]
   orderBy __name__        (ordine stabile per la paginazione)
   limit 20
 ```
@@ -177,7 +178,7 @@ profili
 - I tre filtri di uguaglianza sono **obbligatori**: senza, le regole negano la query (RP28).
 - Le celle della stessa fascia vanno insieme e le fasce si interrogano **in ordine**: prima
   "meno di 5 km" (5 celle, 1 query), poi "5–10 km" (12 celle, 1 query), poi "10–25 km"
-  (100 celle, 4 query da 30, 30, 30, 10). Così l'elenco è sempre ordinato per fascia anche
+  (100 celle, 5 query da 24, 24, 24, 24, 4). Così l'elenco è sempre ordinato per fascia anche
   caricando a pagine.
 - Dentro una fascia l'ordine è quello del documento (`__name__`, cioè l'uid): neutro e
   stabile. **Non** si ordina per data di aggiornamento o di iscrizione (rivelerebbe
@@ -187,7 +188,7 @@ profili
   `GeoPoint` del centro cella ipotizzato in modello-dati §4.1 **non serve** (decisione in
   DECISIONI).
 - Nessun filtro per interessi o fasce d'età nella query: Firestore ammette un solo
-  `array-contains-any` per query e il prodotto con `in` (30 celle × N valori) supera il
+  `array-contains-any` per query e il prodotto con `in` (24 celle × N valori) supera il
   limite di 30 disgiunzioni. I filtri si applicano sul telefono (§6).
 
 ### 4.4 Paginazione
@@ -206,15 +207,17 @@ profili
 
 ### 4.5 Costi di lettura Firestore (piano gratuito Spark: 50.000 letture al giorno)
 - Ogni documento restituito costa 1 lettura; una query che non restituisce nulla costa
-  comunque 1 lettura. Una ricerca completa a 25 km usa 6 gruppi di celle (1 + 1 + 4), quindi
-  almeno 6 query: il costo minimo di una ricerca vuota è 6 letture (2 a 10 km, 1 a 5 km).
+  comunque 1 lettura. Una ricerca completa a 25 km usa 7 gruppi di celle (1 + 1 + 5), quindi
+  almeno 7 query: il costo minimo di una ricerca vuota è 1 lettura a 5 km, 2 a 10 km, 7 a 25 km.
 - Letture una tantum (`get`), **non** ascoltatori in tempo reale: un ascoltatore su 117
   celle rileggerebbe a ogni modifica di un profilo vicino.
 - La scheda di dettaglio costa 1 lettura (rilettura di controllo, §3.2).
 - Stima per la beta (qualche centinaio di papà in una città): un papà che scorre tutto
   l'elenco a 25 km legge al più qualche centinaio di documenti; con 100 papà attivi al giorno
   e 3 aperture ciascuno siamo nell'ordine di 10.000–30.000 letture al giorno, dentro il piano
-  gratuito. Se la base cresce, prima misura: ridurre il raggio predefinito o portare la
+  gratuito. Il quinto gruppo della fascia 10–25 km (7 query invece di 6 a 25 km) aggiunge al più
+  1 lettura per ricerca: con 100 papà e 3 aperture al giorno sono al più 300 letture in più, e
+  l'ordine di grandezza resta quello. Se la base cresce, prima misura: ridurre il raggio predefinito o portare la
   pagina iniziale a 1 fascia; seconda: cache delle pagine per qualche minuto. **Nessuna
   spesa** decisa qui.
 - La cache locale di Firestore (attiva di predefinito) serve solo senza rete (§9); i
@@ -312,6 +315,11 @@ filtro si applica prima di mostrare la pagina.
 - Calcolato solo per profili che l'utente può leggere: nascosti e sospesi non arrivano mai
   al telefono, quindi CAF5 è soddisfatto per costruzione.
 - Nessun ordinamento né filtro per livello.
+- **Tocco** (decisione in vece di Bruno, 2026-12-02, da BUG-005): nell'elenco il chip è
+  solo informativo, senza `onTap` e con la semantica unita alla scheda (una sola area
+  toccabile per papà). Il tocco sulla scheda apre `/papa/:uid`. La spiegazione
+  dell'affidabilità si apre dal chip **nella scheda di dettaglio** (§3.2) e dalla scheda
+  "Come crescere" di M1. Non si annidano pulsanti nella card.
 
 ## 8. Dati
 
@@ -335,7 +343,7 @@ cambia telefono e non richiede una nuova dipendenza per le preferenze locali.
 
 ### 8.3 Costanti (sviluppatore, un solo file)
 `raggiAmmessiKm = [5, 10, 25]`, `raggioPredefinitoKm = 10`, soglie delle fasce `[5, 10, 25]`,
-`raggioTerrestreKm = 6371.0`, `celleMassimePerQuery = 30`, `paginaElenco = 20`,
+`raggioTerrestreKm = 6371.0`, `celleMassimePerQuery = 24`, `paginaElenco = 20`,
 `schedeMinimePerCaricamento = 10`, `lettureMassimePerCaricamento = 100`,
 `limiteQueryRegole = 50` (§11), soglie di affidabilità (14 giorni, 2 su 3).
 
@@ -426,7 +434,7 @@ token con `email_verified == true`; "query vicini" = query di §4.3.
 | # | Caso | Esito atteso |
 |---|---|---|
 | RV1 | A verificato esegue la query vicini con `geohash in [5 celle]`, i tre filtri e `limit 20` | Consentito |
-| RV2 | Come RV1 con 30 celle | Consentito |
+| RV2 | Come RV1 con 24 celle | Consentito |
 | RV3 | Come RV1 senza `visibile == true` o senza `sospeso == false` o senza `completo == true` | Negato (come RP28) |
 | RV4 | A **non** verificato esegue la query vicini | Negato |
 | RV5 | A verificato esegue la query vicini con `limit 51`, o senza `limit` | Negato (`request.query.limit <= 50`) |
@@ -499,7 +507,7 @@ nell'emulatore (P2.1), usata da tester e designer.
   a 10 km aggiunge P3, P4; a 25 km aggiunge P5, P6; P7 non compare mai.
 - CV4 (W) Ogni scheda mostra la fascia attesa di §12.1 e le sezioni compaiono nell'ordine
   "Meno di 5 km", "Tra 5 e 10 km", "Tra 10 e 25 km", senza sezioni vuote.
-- CV5 (W) Ogni query inviata ha al più 30 celle, i tre filtri di uguaglianza e `limit` ≤ 50;
+- CV5 (W) Ogni query inviata ha al più 24 celle, i tre filtri di uguaglianza e `limit` ≤ 50;
   le celle di una query appartengono a una sola fascia.
 - CV6 (E) Con 45 profili visibili nella cella `u0nd9`, scorrendo l'elenco si vedono tutti e
   45 una volta sola (paginazione `startAfter`, nessun duplicato né mancante).
@@ -553,7 +561,8 @@ nell'emulatore (P2.1), usata da tester e designer.
   3 tra foto, presentazione e figli; Nuovo a 13 giorni, o con 1 su 3. La scheda "Come
   crescere" usa la stessa funzione (C: nessuna soglia duplicata nei widget). Copre CAF1,
   CAF2 per la parte M2.
-- CV26 (W) Ogni scheda dell'elenco e la scheda di dettaglio mostrano il chip con testo e
+- CV26 (W) Ogni scheda dell'elenco mostra il chip con testo e icona, **non toccabile**: il
+  tocco sulla scheda apre `/papa/:uid`. La scheda di dettaglio mostra il chip con testo e
   icona; il tocco sul chip apre `/affidabilita` (CAF10 per la parte M2).
 - CV27 (C) Nessun numero, stella o percentuale di affidabilità nell'interfaccia (CAF4);
   nessun ordinamento o filtro per livello.
@@ -574,7 +583,7 @@ nell'emulatore (P2.1), usata da tester e designer.
 
 | Passo | Agente | Compiti | Prereq. |
 |---|---|---|---|
-| P2.1 | sviluppatore (opus) | Funzioni pure: celle per raggio, distanza tra centri e fascia (§4.2, §5); funzione `livelloAffidabilita` con soglie in costante (P1.4-R1, AFF.2); repository dei papà vicini (query per fascia, gruppi di 30 celle, `limit 20`, `startAfter`, letture una tantum, `isFromCache`); provider dell'elenco (raggio, filtri, esclusioni con insieme `uidEsclusi`, caricamento progressivo con tetto di 100 letture, scarto delle risposte superate); provider della scheda (rilettura `get`); `raggioKm` in `utenti` (modello, repository, regole); `request.query.limit <= 50` nelle regole; costanti di §8.3; dati di prova di §12.1 caricabili nell'emulatore; versione `2026-12-vicini-provvisoria` in `VersioniConsensi`; capitolo nel manuale; test unitari di CV1, CV2, CV25 | P1.6 (M1 unita) |
+| P2.1 | sviluppatore (opus) | Funzioni pure: celle per raggio, distanza tra centri e fascia (§4.2, §5); funzione `livelloAffidabilita` con soglie in costante (P1.4-R1, AFF.2); repository dei papà vicini (query per fascia, gruppi di 24 celle, `limit 20`, `startAfter`, letture una tantum, `isFromCache`); provider dell'elenco (raggio, filtri, esclusioni con insieme `uidEsclusi`, caricamento progressivo con tetto di 100 letture, scarto delle risposte superate); provider della scheda (rilettura `get`); `raggioKm` in `utenti` (modello, repository, regole); `request.query.limit <= 50` nelle regole; costanti di §8.3; dati di prova di §12.1 caricabili nell'emulatore; versione `2026-12-vicini-provvisoria` in `VersioniConsensi`; capitolo nel manuale; test unitari di CV1, CV2, CV25 | P1.6 (M1 unita) |
 | P2.2 | tester | Test delle regole RV1–RV15 e aggiornamento di RP23 in `test/regole/`; test delle funzioni pure (CV1, CV2, CV13 sul filtro puro, CV25); test del repository sull'emulatore (CV3, CV6, CV19) | P2.1 |
 | P2.3 | designer | Home "Papà vicini" con selettore del raggio, foglio filtri e chip, sezioni per fascia, schede, caricamento progressivo, tutti gli stati di §9; scheda `/papa/:uid`; chip del livello e pagina `/affidabilita` (AFF.3); scheda "Come crescere" collegata alla funzione condivisa; foglio "Come calcoliamo le distanze"; testi in `lib/core/testi/` (fasce, filtri, stati, informativa §8.4); percorsi `/home`, `/papa/:uid`, `/affidabilita` nel router (il router è in `lib/core/router/`: se lo sviluppatore lo considera suo, lo aggiunge in P2.1); `Key` stabili; chiaro/scuro, 360 dp, lettore di schermo | P2.1 (‖ P2.2) |
 | P2.4 | tester | Verifica completa CV1–CV32 con i dati di prova, regressione di M1 (CP1–CP43), tabella dei criteri, bug in `docs/BUG.md` | P2.2, P2.3 |
@@ -603,3 +612,8 @@ nell'emulatore (P2.1), usata da tester e designer.
    l'MVP, una Cloud Function che serva l'elenco senza esporre il `geohash` (richiede Blaze:
    spesa, quindi decisione di Bruno).
 10. **Nessuna ricerca per nome** nell'MVP.
+11. **Chip dell'elenco non toccabile** (BUG-005, CV26 corretto il 2026-12-02): la card è già
+   l'unico bersaglio di tocco e apre la scheda; il chip Nuovo/Attivo nell'elenco è informativo.
+   La spiegazione si apre dal chip nella scheda del papà. Alternativa: chip toccabile
+   nell'elenco, con un secondo bersaglio dentro la card (più difficile da usare con il
+   lettore di schermo e a 360 dp). Motivo: un solo tocco per papà, nessun pulsante annidato.

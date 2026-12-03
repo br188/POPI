@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/testi/testi_profilo.dart';
 import '../../../core/theme/spaziature_app.dart';
+import '../../../models/affidabilita.dart';
 import '../../../models/profilo.dart';
 
 /// Scheda privata "Come crescere" (affidabilita.md §6.3, M1): anzianità e
@@ -21,20 +22,17 @@ class SchedaComeCrescere extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final creato = profilo.creatoIl;
-    final giorni = creato == null
-        ? 0
-        : (adesso ?? DateTime.now()).difference(creato).inDays;
+    final ora = adesso ?? DateTime.now();
+    final giorni = giorniDiProfilo(profilo, ora);
     final elementi = <(String, bool)>[
       (TestiCrescere.elementoFoto, profilo.fotoAggiornataIl != null),
-      (
-        TestiCrescere.elementoPresentazione,
-        profilo.presentazione.trim().isNotEmpty,
-      ),
-      (TestiCrescere.elementoFigli, profilo.figliNumero != null),
+      (TestiCrescere.elementoPresentazione, haPresentazione(profilo)),
+      (TestiCrescere.elementoFigli, haFigliIndicati(profilo)),
     ];
-    final fatti = elementi.where((e) => e.$2).length;
-    final attivo = giorni >= 14 && fatti >= 2;
+    final fatti = elementiCompletezza(profilo);
+    // Soglie solo nella funzione condivisa (P1.4-R1, AFF.2).
+    final attivo =
+        livelloAffidabilita(profilo, ora) == LivelloAffidabilita.attivo;
     return Card(
       key: const Key('scheda_come_crescere'),
       child: Padding(

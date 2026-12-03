@@ -11,6 +11,8 @@ import '../../features/auth/screens/registrati_screen.dart';
 import '../../features/auth/screens/testo_legale_screen.dart';
 import '../../features/auth/screens/verifica_email_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/vicini/screens/affidabilita_screen.dart';
+import '../../features/vicini/screens/scheda_papa_screen.dart';
 import '../../features/profilo/screens/modifica_profilo_screen.dart';
 import '../../features/profilo/screens/onboarding_screen.dart';
 import '../../features/profilo/screens/profilo_screen.dart';
@@ -86,6 +88,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const ModificaProfiloScreen(),
           ),
         ],
+      ),
+      GoRoute(
+        path: Percorsi.papa,
+        // Il proprio uid porta al proprio profilo, prima di ogni lettura.
+        redirect: (context, state) =>
+            state.pathParameters['uid'] == ref.read(statoAccessoProvider).uid
+            ? Percorsi.profilo
+            : null,
+        builder: (context, state) =>
+            SchedaPapaScreen(uid: state.pathParameters['uid']!),
+      ),
+      GoRoute(
+        path: Percorsi.affidabilita,
+        builder: (context, state) => const AffidabilitaScreen(),
       ),
       GoRoute(
         path: Percorsi.informativa,

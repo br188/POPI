@@ -124,7 +124,7 @@ void main() {
       await t.pumpAndSettle();
       // CP5: profilo creato, Home con il nome
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.textContaining('Gian Luca'), findsWidgets);
+      expect(testo(TestiProfilo.saluto('Gian Luca')), findsOneWidget);
       final m = a.profili.ultimaCreazione!;
       expect(m['nomeVisualizzato'], 'Gian Luca');
       expect(m['completo'], true);

@@ -144,7 +144,8 @@ calcolo passa al server, che diventa l'**unica fonte** del livello, anche per Nu
 - Nessuna classifica, ordinamento o filtro "solo Affidabili" in MVP (da rivedere dopo la beta).
 
 ### 6.2 "Come funziona l'affidabilità" (da M2, completata in M3 e M5)
-Pagina raggiungibile da ogni chip e dal profilo: spiega i tre livelli, quali segnali contano
+Pagina raggiungibile dal chip nella scheda di un papà e dal profilo (il chip dell'elenco
+è informativo: papa-vicini.md §7): spiega i tre livelli, quali segnali contano
 e quali no, che nessuno vede le valutazioni singole, che il livello non è un giudizio sulla
 persona. Testi in `lib/core/testi/`.
 
@@ -237,7 +238,8 @@ del codice. M1–M2 non dipendono dalla funzione cloud.
 - CAF7 (E) Una segnalazione `respinta` non cambia il livello.
 - CAF8 (E) Il client non può scrivere `affidabilita/{uid}` nemmeno per il proprio uid né cambiare `esito` di una segnalazione.
 - CAF9 (E) Un papà legge `affidabilita/{altro}` solo se può leggere `profili/{altro}`; non se è bloccato, nascosto o sospeso.
-- CAF10 (W) La pagina "Come funziona l'affidabilità" è raggiungibile da ogni chip.
+- CAF10 (W) La pagina "Come funziona l'affidabilità" è raggiungibile dal chip nella scheda di un
+  papà (non dal chip dell'elenco, papa-vicini.md §7).
 
 **M5**
 - CAF11 (E) Una valutazione è accettata solo se autore e destinatario sono entrambi `presente` nello stesso evento, l'evento è finito e sono passati meno di 7 giorni; verificati i rifiuti per: non presente, evento non finito, finestra scaduta, auto-valutazione.

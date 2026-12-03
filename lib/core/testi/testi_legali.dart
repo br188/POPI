@@ -22,6 +22,12 @@ class TestiLegali {
       'anche inserire la città a mano.\n\n'
       'Foto: prima del caricamento la riduciamo e togliamo i dati nascosti '
       '(come la posizione di scatto). Puoi rimuoverla quando vuoi.\n\n'
+      'Papà vicini: gli altri papà vedono il tuo profilo solo se rientri nel '
+      'loro raggio di ricerca. Il raggio che scegli (5, 10 o 25 km) è una '
+      'tua preferenza privata: lo salviamo ma gli altri non lo vedono. '
+      'Accanto al tuo nome compare un livello di affidabilità (Nuovo o '
+      "Attivo), calcolato in base all'anzianità e alla completezza del "
+      "profilo: è solo informativo e non è una verifica d'identità.\n\n"
       'Nascondere il profilo: da Modifica profilo puoi renderlo invisibile agli '
       'altri papà quando vuoi.\n\n'
       'Segnalazioni: i profili falsi o scorretti possono essere segnalati e '

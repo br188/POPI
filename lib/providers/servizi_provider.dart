@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/firebase_repository_profili.dart';
 import '../services/firebase_servizio_accesso.dart';
 import '../services/firestore_repository_utenti.dart';
+import '../services/firestore_repository_vicini.dart';
 import '../services/geolocator_servizio_posizione.dart';
 import '../services/piattaforma_servizio_geocodifica.dart';
 import '../services/repository_profili.dart';
 import '../services/repository_utenti.dart';
+import '../services/repository_vicini.dart';
 import '../services/servizio_accesso.dart';
 import '../services/servizio_foto.dart';
 import '../services/servizio_geocodifica.dart';
@@ -62,6 +64,14 @@ final servizioZonaProvider = Provider<ServizioZona>(
 /// Scelta ed elaborazione della foto (512 px, JPEG, senza EXIF).
 final servizioFotoProvider = Provider<ServizioFoto>(
   (ref) => ServizioFoto(ref.watch(selettoreImmaginiProvider)),
+);
+
+// ---------- M2: papà vicini ----------
+
+/// Query dei papà vicini, scheda di un papà e salvataggio del raggio.
+/// Nei test: `repositoryViciniProvider.overrideWithValue(finto)`.
+final repositoryViciniProvider = Provider<RepositoryVicini>(
+  (ref) => creaRepositoryViciniFirestore(),
 );
 
 /// Ora corrente. Nei test si sostituisce per provare i limiti di 10 s e 24 ore:

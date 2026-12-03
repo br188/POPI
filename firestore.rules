@@ -1,16 +1,17 @@
 rules_version = '2';
 
-// Regole di sicurezza di Cloud Firestore per POPI — M0 + M1.
-// Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6 e
-// RP1–RP39 di docs/specifiche/profilo.md §7.5.
+// Regole di sicurezza di Cloud Firestore per POPI — M0 + M1 + M2.
+// Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6,
+// RP1–RP39 di docs/specifiche/profilo.md §7.5 (con RP23 aggiornata in M2) e
+// RV1–RV15 di docs/specifiche/papa-vicini.md §11.
 //
 // Principio: tutto ciò che non è elencato qui è NEGATO (R15). In particolare
 // non esistono regole per `affidabilita/*`, `utenti/{uid}/affidabilita/*` o
 // altre sottocollezioni: sono quindi negate al client.
 //
 // I limiti numerici e gli elenchi (interessi, fasce, 24 ore, 10 secondi...)
-// sono gli stessi di lib/models/costanti_profilo.dart: se ne cambi uno,
-// cambialo in entrambi i posti.
+// sono gli stessi di lib/models/costanti_profilo.dart e
+// lib/models/costanti_vicini.dart: se ne cambi uno, cambialo in entrambi i posti.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -43,11 +44,17 @@ service cloud.firestore {
       ];
     }
 
-    // Campi ammessi: quelli di M0 più il campo privato facoltativo di M1
-    // `cittaManuale` (profilo.md §5.6). RP23: niente posizioneConsentita,
-    // raggioKm, lat...
+    // Campi ammessi: quelli di M0 più i campi privati facoltativi
+    // `cittaManuale` (M1, profilo.md §5.6) e `raggioKm` (M2, papa-vicini.md
+    // §8.2). RP23 (resto): niente posizioneConsentita, lat, filtri...
     function campiUtenteAmmessi() {
-      return campiUtente().concat(['cittaManuale']);
+      return campiUtente().concat(['cittaManuale', 'raggioKm']);
+    }
+
+    // Raggi di ricerca ammessi (CostantiVicini.raggiAmmessiKm). `is int`
+    // esclude 10.5 e "10" (RV12).
+    function raggioValido(valore) {
+      return valore is int && valore in [5, 10, 25];
     }
 
     // Una versione di un testo legale: stringa di 1–40 caratteri.
@@ -59,7 +66,8 @@ service cloud.firestore {
     // - nessun campo in più (R8, RP23) e nessuno obbligatorio mancante (R9);
     // - maggiorenne sempre true (R7);
     // - versioni stringhe valide; date di tipo timestamp;
-    // - cittaManuale, se c'è, è un booleano (RP22, RP23).
+    // - cittaManuale, se c'è, è un booleano (RP22, RP23);
+    // - raggioKm, se c'è, è 5, 10 o 25 (RV11, RV12).
     function documentoUtenteValido(dati) {
       return dati.keys().hasOnly(campiUtenteAmmessi())
         && dati.keys().hasAll(campiUtente())
@@ -71,7 +79,8 @@ service cloud.firestore {
         && dati.terminiAccettatiIl is timestamp
         && dati.creatoIl is timestamp
         && dati.aggiornatoIl is timestamp
-        && (!('cittaManuale' in dati) || dati.cittaManuale is bool);
+        && (!('cittaManuale' in dati) || dati.cittaManuale is bool)
+        && (!('raggioKm' in dati) || raggioValido(dati.raggioKm));
     }
 
     // In aggiornamento un campo data può restare com'era oppure diventare
@@ -104,7 +113,7 @@ service cloud.firestore {
         && request.resource.data.creatoIl == request.time
         && request.resource.data.aggiornatoIl == request.time;
 
-      // R11, RP22 consentiti; R2, R12, R13, RP23 negati.
+      // R11, RP22, RV11 consentiti; R2, R12, R13, RP23, RV12–RV14 negati.
       allow update: if proprietario(uid)
         && documentoUtenteValido(request.resource.data)
         && request.resource.data.creatoIl == resource.data.creatoIl
@@ -222,10 +231,16 @@ service cloud.firestore {
       allow get: if verificato()
         && (request.auth.uid == uid || profiloVisibile(resource.data));
 
-      // RP6: query consentite solo con i tre filtri; RP28 negata senza.
-      allow list: if verificato() && profiloVisibile(resource.data);
+      // RP6, RV1, RV2, RV6: query consentite solo con i tre filtri e con
+      // `limit` al massimo 50 (CostantiVicini.limiteQueryRegole).
+      // Negate: senza filtri (RP28, RV3), da non verificati (RV4), senza
+      // limit o con limit > 50 (RV5: senza limit il valore è null e il
+      // confronto fallisce, quindi la query è negata).
+      allow list: if verificato()
+        && profiloVisibile(resource.data)
+        && request.query.limit <= 50;
 
-      // RP7, RP16, RP31 consentiti; RP8–RP18, RP32, RP33, RP38 negati.
+      // RP7, RP16, RP31 consentiti; RP8–RP18, RP32, RP33, RP38, RV15 negati.
       allow create: if verificato()
         && request.auth.uid == uid
         && profiloValido(request.resource.data)
