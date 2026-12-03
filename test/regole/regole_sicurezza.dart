@@ -623,6 +623,103 @@ void definisciRegoleSicurezza() {
     );
   });
 
+  // SEC-008: la foto segue la visibilità del profilo (come il get di
+  // profili/{uid}): nascosto senza relazione, sospeso o assente -> negata.
+  group('Foto e visibilità del profilo (SEC-008)', () {
+    final fotoB = 'profili/$uidB/foto.jpg';
+
+    Future<void> preparaFoto() async {
+      await _base();
+      expect(await caricaFoto(fotoB, tB), 200, reason: ultimaRisposta);
+    }
+
+    casoRegola('SEC-008', 'A scarica la foto di B nascosto', no, () async {
+      await preparaFoto();
+      await profiloAdmin(uidB, visibile: false);
+      return scaricaFoto(fotoB, tA);
+    }, storage: true);
+    casoRegola('SEC-008', 'A scarica la foto di B sospeso', no, () async {
+      await preparaFoto();
+      await profiloAdmin(uidB, sospeso: true);
+      return scaricaFoto(fotoB, tA);
+    }, storage: true);
+    casoRegola('SEC-008', 'A scarica la foto di B incompleto', no, () async {
+      await preparaFoto();
+      await profiloAdmin(uidB, completo: false);
+      return scaricaFoto(fotoB, tA);
+    }, storage: true);
+    casoRegola('SEC-008', 'A scarica la foto di B senza profilo', no, () async {
+      await preparaFoto();
+      await adminCancella('profili/$uidB');
+      return scaricaFoto(fotoB, tA);
+    }, storage: true);
+    casoRegola(
+      'SEC-008',
+      'A scarica la foto di B nascosto con contatto accettato',
+      si,
+      () async {
+        await preparaFoto();
+        await profiloAdmin(uidB, visibile: false);
+        await contattoAdmin(uidA, uidB);
+        return scaricaFoto(fotoB, tA);
+      },
+      storage: true,
+    );
+    casoRegola(
+      'SEC-008',
+      'A scarica la foto di B nascosto con richiesta in attesa',
+      si,
+      () async {
+        await preparaFoto();
+        await profiloAdmin(uidB, visibile: false);
+        await contattoAdmin(uidA, uidB, stato: 'inAttesa');
+        return scaricaFoto(fotoB, tA);
+      },
+      storage: true,
+    );
+    casoRegola(
+      'SEC-008',
+      'A scarica la foto di B nascosto con contatto chiuso',
+      no,
+      () async {
+        await preparaFoto();
+        await profiloAdmin(uidB, visibile: false);
+        await contattoAdmin(
+          uidA,
+          uidB,
+          stato: 'chiusa',
+          chiusaDa: uidB,
+          chiusaIl: fa(ore: 1),
+        );
+        return scaricaFoto(fotoB, tA);
+      },
+      storage: true,
+    );
+    casoRegola(
+      'SEC-008',
+      'A scarica la foto di B sospeso con contatto accettato',
+      no,
+      () async {
+        await preparaFoto();
+        await profiloAdmin(uidB, sospeso: true);
+        await contattoAdmin(uidA, uidB);
+        return scaricaFoto(fotoB, tA);
+      },
+      storage: true,
+    );
+    casoRegola(
+      'SEC-008',
+      'B nascosto e sospeso scarica la propria foto',
+      si,
+      () async {
+        await preparaFoto();
+        await profiloAdmin(uidB, visibile: false, sospeso: true);
+        return scaricaFoto(fotoB, tB);
+      },
+      storage: true,
+    );
+  });
+
   group('Segnalazioni (RG1-RG10)', () {
     casoRegola('RG1', 'A segnala B (utente) con nota vuota', si, () async {
       await _base();

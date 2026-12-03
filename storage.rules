@@ -22,11 +22,35 @@ service firebase.storage {
         || firestore.exists(/databases/(default)/documents/blocchi/$(b + '_' + a));
     }
 
+    // SEC-008: la foto segue la stessa visibilità di `get` su profili/{uid}
+    // in firestore.rules. Gli altri la vedono solo se il profilo esiste ed è
+    // visibile (completo, visibile, non sospeso), oppure se è completo, non
+    // sospeso e tra i due c'è una richiesta in attesa o un contatto accettato
+    // (RC21). Un profilo nascosto senza relazione, sospeso o cancellato non
+    // mostra più la foto.
+    function profiloLeggibile(lettore, uid) {
+      let p = firestore.get(/databases/(default)/documents/profili/$(uid)).data;
+      return p.completo == true && p.sospeso == false
+        && (p.visibile == true || relazioneAperta(lettore, uid));
+    }
+
+    // Come relazioneAperta di firestore.rules: contatti/{idCoppia} esiste ed
+    // è in attesa o accettato. L'id è formato dai due uid in ordine.
+    function relazioneAperta(a, b) {
+      let id = a < b ? a + '_' + b : b + '_' + a;
+      let percorso = /databases/(default)/documents/contatti/$(id);
+      return firestore.exists(percorso)
+        && firestore.get(percorso).data.stato in ['inAttesa', 'accettata'];
+    }
+
     match /profili/{uid}/foto.jpg {
       // RS2 consentito; RS1, RS3 negati. RB9: negata tra bloccati (la
-      // propria foto si legge sempre).
+      // propria foto si legge sempre). SEC-008: negata se il profilo non è
+      // leggibile (vedi profiloLeggibile).
       allow read: if verificato()
-        && (request.auth.uid == uid || !bloccoTra(request.auth.uid, uid));
+        && (request.auth.uid == uid
+          || (profiloLeggibile(request.auth.uid, uid)
+            && !bloccoTra(request.auth.uid, uid)));
 
       // RS4 consentito; RS1, RS5, RS6, RS7 negati.
       allow create, update: if verificato()
