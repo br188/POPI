@@ -12,18 +12,46 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 
 ## Panoramica
 
+Aggiornata il 2026-12-03 dal `project-manager` dopo il controllo dei branch sul remoto. "Su
+`main`" = unita da Bruno; "in attesa di merge" = completata su un branch di integrazione.
+Squadra dal 2026-12-03: `project-manager`, `front-end` (ex designer), `back-end` (ex
+sviluppatore), `tester`, `security` (ex sicurezza).
+
 | Milestone | Nome | Dipende da | Stato |
 |---|---|---|---|
-| M0 | Fondamenta: progetto, Firebase, design system, accesso | — | In corso (giro integrato concluso in `integrazione/M1`, non chiusa: mancano P0.4, P0.8, P0.14 e la prova su dispositivo) |
-| M1 | Profilo e posizione | M0 | Completata in `integrazione/M1`, in attesa di merge; resta la prova su dispositivo |
-| M2 | Papà vicini | M1 | Completata in `integrazione/M2`, in attesa di merge (specifica: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
-| M3 | Contatti e sicurezza tra utenti | M2 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M4; specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md); passi P3.1–P3.6) |
-| M4 | Chat 1:1 | M3 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M3; specifica [chat.md](specifiche/chat.md); passi P4.1–P4.6) |
-| P5.0 | Barra della città e zona di casa facoltativa | M2 | Completata in `integrazione/P5`, in attesa di merge (specifica [citta-ricerca.md](specifiche/citta-ricerca.md); passi P5.0a–P5.0d in [consegne/P5.0-citta-ricerca.md](consegne/P5.0-citta-ricerca.md)) |
-| M5 | Eventi e chat dell'evento | P5.0, M4 | Completata in beta in `integrazione/P5`, in attesa di merge (specifica [eventi.md](specifiche/eventi.md); passi P5.2–P5.5; M5b, presenze e valutazioni, rinviata a Blaze) |
-| M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare (richiede Blaze: decisione di Bruno) |
+| M0 | Fondamenta: progetto, Firebase, design system, accesso | — | **In corso** (codice su `main`, PR unite; non chiusa: mancano P0.4 progetto `popi-dev` di Bruno, P0.8 CI, P0.14 login Google e la prova su dispositivo) |
+| M1 | Profilo e posizione | M0 | **Fatta, su `main`**; resta la prova su dispositivo |
+| M2 | Papà vicini | M1 | **Fatta, su `main`**; restano CV31 su `popi-dev` e la prova su dispositivo |
+| M3 | Contatti e sicurezza tra utenti | M2 | **Fatta, su `main`** (PR #7, ciclo unico con M4); restano prova su dispositivo, RB9 e indici su `popi-dev` |
+| M4 | Chat 1:1 | M3 | **Fatta, su `main`** (PR #7); restano prova su dispositivo e indici su `popi-dev` |
+| S1 | Primo controllo di sicurezza e correzioni (SEC-001…012, BUG-008…011) | M4 | **Fatta, su `main`** (PR #8, #9); il registro `SICUREZZA.md` va riallineato dalla security (vedi P6.5) |
+| P5.0 | Barra della città e zona di casa facoltativa | M2 | **Fatta, in attesa di merge** in `integrazione/P5` (specifica [citta-ricerca.md](specifiche/citta-ricerca.md); CR1–CR30, CR28 con riserva per BUG-019) |
+| M5 | Eventi e chat dell'evento | P5.0, M4 | **Fatta in beta, in attesa di merge** in `integrazione/P5` (specifica [eventi.md](specifiche/eventi.md); CE1–CE33 superati; su `main` c'è solo un P5.2 parziale, PR #10). M5b rinviata a Blaze |
+| P6 | Consolidamento: merge di P5, controllo di sicurezza P5, residui | P5.0, M5 | **Prossimo passo** (piano qui sotto e in [consegne/P6-consolidamento.md](consegne/P6-consolidamento.md)) |
+| M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare: servono la decisione di Bruno su Blaze e le specifiche `notifiche.md` ed `eliminazione-account.md` |
 | M7 | Rifinitura e beta chiusa (fine MVP) | M0–M6 | Da fare |
 | P1–P6 | Post-MVP | M7 | — |
+
+### Prossimo passo: P6 — Consolidamento di P5 e preparazione di M6
+
+Nessuna nuova funzionalità finché P5 non è su `main` e controllata dalla security. Ordine
+(dettaglio in [BACKLOG.md](BACKLOG.md), sezione P6):
+
+1. **Bruno** — merge di `integrazione/P5` su `main` (contiene tutti i branch di P5) e di
+   `agenti/nuova-squadra`; poi di `pm/stato-e-piano`.
+2. **back-end** — BUG-012 (regola Storage su profilo inesistente); BUG-019 lato dati
+   (`assets/comuni/FONTE.md`, licenze alla fonte).
+3. **front-end** — attribuzione dei comuni nella pagina delle licenze (BUG-019, CR28).
+4. **tester** — verifica di BUG-018 e BUG-012/019, riattivazione del test di BUG-013,
+   regressione completa su `main` dopo il merge.
+5. **security** — controllo di P5 (P5-R8) e riallineamento degli stati SEC-001…012 dopo le
+   correzioni di S1; verdetto sicura / da correggere.
+6. **project-manager** — rimandi in `profilo.md` e `papa-vicini.md` (P5-R2); specifiche di M6
+   dopo la decisione di Bruno su Blaze.
+
+Criterio di fatto di P6: `integrazione/P5` unita, `flutter analyze` e `flutter test` verdi su
+`main`, nessun bug Alto aperto, verdetto della security "sicura" (o rischi residui accettati
+da Bruno e registrati in DECISIONI).
 
 ```
 M0 ─► M1 ─► M2 ─► M3 ─► M4 ─┬─► M6 ─► M7
@@ -67,6 +95,9 @@ Firebase collegato, design system scelto e applicato, accesso funzionante.
 **Dipendenze:** nessuna. Richiede azioni di Bruno: creazione del progetto Firebase,
 scelta della direzione visiva.
 
+**Stato (2026-12-03):** il codice di M0 è su `main`; M0 resta aperta per P0.4, P0.8, P0.14 e la
+prova su dispositivo (sotto, la storia del giro integrato).
+
 **Stato (2026-12-02, giro integrato su `feature/m0-scheletro-accesso`, in attesa di merge):**
 M0 non è chiusa (aggiornamento 2026-12-02, `integrazione/M1`). Criteri: 3 e 6 soddisfatti
 (CA/R superati sull'emulatore); 1 parziale (build web e test ok, manca la prova su emulatore
@@ -104,7 +135,7 @@ posizione esatta.
 
 **Dipendenze:** M0.
 
-**Stato (2026-12-02, `integrazione/M1`, in attesa di merge):** M1 è completata in integrazione,
+**Stato (2026-12-03: `integrazione/M1` unita su `main` da Bruno; testo del 2026-12-02):** M1 è completata in integrazione,
 in attesa di merge; resta la prova su dispositivo (permessi di posizione, geocoder, foto,
 manifest Android finale CP18). Esito: CP1–CP43 con 42 superati e 1 non verificabile qui (CP18);
 BUG-001, BUG-002 e BUG-003 verificati; criteri 1–5 verificati (sull'emulatore e sul codice; vedi
@@ -144,7 +175,7 @@ Specifica: [papa-vicini.md](specifiche/papa-vicini.md) (P1.7, criteri CV1–CV32
 schermate (designer) → P2.4 verifica completa (tester) → P2.5 chiusura (PM); in parallelo
 P2.6 specifiche `contatti.md` e `sicurezza.md`.
 
-**Stato (2026-12-02, `integrazione/M2`, in attesa di merge):** M2 è completata in integrazione,
+**Stato (2026-12-03: `integrazione/M2` unita su `main` da Bruno; testo del 2026-12-02):** M2 è completata in integrazione,
 in attesa di merge. Esito: 31 criteri CV su 32 superati; CV31 (indici sul progetto reale)
 non verificabile sull'emulatore e da provare su `popi-dev` (bloccato da P0.4 e P0.14).
 BUG-004 e BUG-006 verificati; BUG-005 corretto nella specifica (il chip dell'elenco non è
@@ -185,7 +216,7 @@ Specifiche: [contatti.md](specifiche/contatti.md) (CC1–CC17, RC1–RC22) e
 
 **Dipendenze:** M2.
 
-**Stato (2026-12-02, `integrazione/M3-M4`, in attesa di merge):** M3 è completata in integrazione,
+**Stato (2026-12-03: `integrazione/M3-M4` unita su `main` da Bruno; testo del 2026-12-02):** M3 è completata in integrazione,
 in un unico ciclo con M4 su richiesta di Bruno ("una chat tra utenti"). Esito: criteri CC1–CC17 e
 CS1–CS15 superati, insieme a CM1–CM18 di M4 (50 criteri su 50 dopo la correzione di BUG-007,
 Verificato); regole RC, RB, RG e RM verdi sull'emulatore. Restano la prova su dispositivo e con
@@ -217,7 +248,7 @@ Spark): ultimo messaggio e non letti aggiornati nel batch di invio, garantiti da
 
 **Dipendenze:** M3.
 
-**Stato (2026-12-02, `integrazione/M3-M4`, in attesa di merge):** M4 è completata in integrazione,
+**Stato (2026-12-03: `integrazione/M3-M4` unita su `main` da Bruno; testo del 2026-12-02):** M4 è completata in integrazione,
 insieme a M3. Esito: criteri CM1–CM18 superati (CM17 dopo la correzione di BUG-007, Verificato); la
 regressione di M0–M2 è verde. Restano la prova su dispositivo (P3.5-R1) e gli indici su `popi-dev`
 (P3.1-R2). Notifiche push escluse (M6). Esito in
@@ -260,7 +291,7 @@ Specifica: [eventi.md](specifiche/eventi.md). Prima di M5 si realizza P5.0, la b
 **Dipendenze:** P5.0 (barra della città) e M4 (motore della chat); M5b dopo il passaggio a Blaze di M6. La parte eventi può essere
 avviata in parallelo a M3/M4 se c'è capacità.
 
-**Stato (2026-12-03, `integrazione/P5`, in attesa di merge; chiusura in
+**Stato (2026-12-03, `integrazione/P5`, in attesa di merge — prossimo passo P6; chiusura in
 `docs/consegne/P5.0-citta-ricerca.md`, sezione "Consegna — project-manager (P5.6)"):** M5 è
 completata in beta, senza M5b. Esito: CE1–CE33 superati (tester, P5.5) e CR1–CR30 con CR28 con
 riserva (BUG-019); suite `flutter test` verde e regole sugli emulatori verdi; prova sull'app reale

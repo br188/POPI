@@ -369,74 +369,96 @@ dal project-manager.
 ## 11. Criteri di accettazione
 
 Legenda: (U) test unitario, (W) widget test, (E) emulatori, (M) verifica manuale/codice.
+Formato "Dato… quando… allora…" (riscrittura del project-manager del 2026-12-03, senza
+cambiare il significato né la numerazione dei criteri già verificati in P5.0d).
 
 **Barra e luogo attivo**
-- CR1 (W) Papà vicini mostra la barra con il luogo attivo nei tre tipi di §4.1 e "Scegli una
-  città" senza luogo; l'etichetta per il lettore di schermo contiene il nome e "Tocca per cambiare".
-- CR2 (W) Il tocco sulla barra apre "Dove cerchi?" con campo di ricerca, "Usa la mia posizione",
-  "La mia zona di casa" (solo se impostata) e i recenti.
-- CR3 (U) La ricerca con "rom" restituisce per primo "Roma (RM)"; con "forli" trova "Forlì";
-  con "sant agata" trova i comuni "Sant'Agata..."; al massimo 8 risultati; con 1 carattere nessuno.
-- CR4 (U) Omonimi: due comuni con lo stesso nome compaiono entrambi con sigle diverse.
-- CR5 (W) Scelto "Roma", la barra mostra "Roma", l'elenco si rilancia e la query usa le celle
-  attorno al centro di Roma dell'elenco (verificato con il repository finto).
-- CR6 (U) I recenti sono al massimo 5, senza doppioni, il più recente in testa; "x" ne toglie uno;
-  "Cancella recenti" li svuota.
-- CR7 (W) Il luogo attivo scelto in Papà vicini è lo stesso letto dalla barra di Eventi (stesso
-  provider) — da verificare con M5.
-- CR8 (W) Riavviando l'app il luogo attivo e i recenti restano; dopo "Esci" e accesso con un altro
-  account non ci sono.
-- CR9 (U) Un luogo salvato non valido (codice inesistente, `casa` senza zona) porta allo stato
-  "Dove vuoi cercare papà?" senza errori.
+- CR1 (W) Dato un luogo attivo di ciascuno dei tre tipi di §4.1, oppure nessun luogo, quando si
+  apre Papà vicini, allora la barra mostra il luogo attivo (o "Scegli una città" se manca) e la
+  sua etichetta per il lettore di schermo contiene il nome e "Tocca per cambiare".
+- CR2 (W) Dato Papà vicini aperto, quando il papà tocca la barra, allora si apre "Dove cerchi?"
+  con il campo di ricerca, "Usa la mia posizione", "La mia zona di casa" (solo se impostata) e i
+  recenti.
+- CR3 (U) Dato l'elenco dei comuni, quando si cerca "rom", allora il primo risultato è "Roma
+  (RM)"; quando si cerca "forli", allora si trova "Forlì"; quando si cerca "sant agata", allora
+  si trovano i comuni "Sant'Agata..."; in ogni caso i risultati sono al massimo 8; quando si
+  scrive 1 solo carattere, allora non c'è nessun risultato.
+- CR4 (U) Dati due comuni omonimi, quando si cerca il loro nome, allora compaiono entrambi, con
+  sigle diverse.
+- CR5 (W) Dato il foglio "Dove cerchi?", quando il papà sceglie "Roma", allora la barra mostra
+  "Roma", l'elenco si rilancia e la query usa le celle attorno al centro di Roma dell'elenco
+  (verificato con il repository finto).
+- CR6 (U) Dati i comuni scelti di recente, quando se ne aggiungono altri, allora i recenti sono al
+  massimo 5, senza doppioni e con il più recente in testa; quando si tocca "x" su uno, allora
+  quello sparisce; quando si tocca "Cancella recenti", allora l'elenco si svuota.
+- CR7 (W) Dato un luogo attivo scelto in Papà vicini, quando si apre Eventi, allora la barra di
+  Eventi legge lo stesso luogo (stesso provider).
+- CR8 (W) Dati un luogo attivo e dei recenti salvati, quando il papà riavvia l'app, allora restano
+  uguali; quando invece fa "Esci" e accede con un altro account, allora non ci sono.
+- CR9 (U) Dato un luogo salvato non valido (codice inesistente, `casa` senza zona), quando l'app
+  lo legge, allora mostra lo stato "Dove vuoi cercare papà?" senza errori.
 
 **Posizione nella barra**
-- CR10 (U) "Usa la mia posizione" con la posizione finta 45.4642035, 9.189982 produce il luogo
-  `posizione` con geohash `u0nd9` e nome "Milano"; il servizio di geocodifica **non** viene
-  chiamato (contatore del finto a 0).
-- CR11 (U) Le coordinate lette non sono nel luogo salvato, nelle preferenze né nei log (solo
-  geohash 5 e codice del comune).
-- CR12 (W) Permesso negato, negato per sempre, servizi spenti e tempo scaduto mostrano i testi di
-  §8 e lasciano la ricerca utilizzabile.
-- CR13 (U) Una posizione a più di 30 km da ogni comune italiano mostra il messaggio "solo in
-  Italia" e non cambia il luogo attivo.
+- CR10 (U) Data la posizione finta 45.4642035, 9.189982, quando il papà tocca "Usa la mia
+  posizione", allora il luogo attivo è di tipo `posizione` con geohash `u0nd9` e nome "Milano" e
+  il servizio di geocodifica **non** viene chiamato (contatore del finto a 0).
+- CR11 (U) Data una posizione letta dal telefono, quando il luogo viene salvato e registrato nei
+  log, allora le coordinate non compaiono né nel luogo salvato né nelle preferenze né nei log
+  (solo geohash 5 e codice del comune).
+- CR12 (W) Dato il permesso negato, negato per sempre, i servizi di posizione spenti o il tempo
+  scaduto, quando il papà tocca "Usa la mia posizione", allora vede il testo corrispondente di §8
+  e la ricerca resta utilizzabile.
+- CR13 (U) Data una posizione a più di 30 km da ogni comune italiano, quando il papà tocca "Usa
+  la mia posizione", allora vede il messaggio "solo in Italia" e il luogo attivo non cambia.
 
 **Zona di casa**
-- CR14 (W) L'onboarding ha 4 passi (nome e foto, interessi, figli, presentazione); nessun passo
-  chiede la città né la posizione.
-- CR15 (E) Il profilo creato dall'onboarding ha `citta`, `paese`, `geohash`, `quartiere` e
-  `zonaCambiataIl` a `null`.
-- CR16 (E) Un profilo senza zona non compare nella query dei vicini di nessun altro utente.
-- CR17 (W) Senza zona di casa, in cima all'elenco c'è l'invito che apre `/zona-casa`; con la zona
-  impostata non c'è.
-- CR18 (E) Da `/zona-casa`, "Cerca il tuo comune" → "Milano" salva `citta: "Milano"`, `paese:
-  "IT"`, il geohash 5 del centro di Milano dell'elenco, `cittaManuale: true` e `zonaCambiataIl`
-  uguale all'ora del server.
-- CR19 (E) Da `/zona-casa`, "Usa la mia posizione" con la posizione di riferimento salva
-  `geohash: "u0nd9"` e la città; con la geocodifica finta che non trova la città salva il comune
-  più vicino dell'elenco senza quartiere.
-- CR20 (E) "Togli la zona di casa" mette i tre campi e il quartiere a `null`, cancella
-  `cittaManuale`, lascia `zonaCambiataIl` invariato, anche entro 24 ore dall'ultimo cambio.
-- CR21 (W) Entro 24 ore da `zonaCambiataIl` i pulsanti di impostazione sono disattivati con la
-  data; "Togli" resta attivo.
-- CR22 (W) Modifica profilo non contiene più la sezione Zona, ma la riga che apre `/zona-casa`;
-  il nome resta soggetto al limite di 24 ore.
-- CR23 (W) Il mio profilo e la scheda pubblica di un papà senza zona non mostrano alcuna riga di
-  città; con la zona mostrano "Milano · Brera".
+- CR14 (W) Dato un papà appena registrato, quando fa l'onboarding, allora i passi sono 4 (nome e
+  foto, interessi, figli, presentazione) e nessuno chiede la città né la posizione.
+- CR15 (E) Dato un papà che completa l'onboarding, quando si legge il suo profilo, allora
+  `citta`, `paese`, `geohash`, `quartiere` e `zonaCambiataIl` valgono `null`.
+- CR16 (E) Dato un profilo senza zona, quando qualunque altro utente esegue la query dei vicini,
+  allora quel profilo non compare.
+- CR17 (W) Dato un papà senza zona di casa, quando apre Papà vicini, allora in cima all'elenco c'è
+  l'invito che apre `/zona-casa`; dato un papà con la zona impostata, allora l'invito non c'è.
+- CR18 (E) Dato `/zona-casa`, quando il papà usa "Cerca il tuo comune" e sceglie "Milano", allora
+  il profilo salva `citta: "Milano"`, `paese: "IT"`, il geohash 5 del centro di Milano
+  dell'elenco, `cittaManuale: true` e `zonaCambiataIl` uguale all'ora del server.
+- CR19 (E) Dato `/zona-casa` e la posizione di riferimento, quando il papà tocca "Usa la mia
+  posizione", allora il profilo salva `geohash: "u0nd9"` e la città; quando la geocodifica finta
+  non trova la città, allora salva il comune più vicino dell'elenco senza quartiere.
+- CR20 (E) Dato un papà con la zona di casa, anche cambiata da meno di 24 ore, quando tocca
+  "Togli la zona di casa", allora i tre campi e il quartiere diventano `null`, `cittaManuale` è
+  cancellato e `zonaCambiataIl` resta invariato.
+- CR21 (W) Dato un papà che ha cambiato zona da meno di 24 ore (`zonaCambiataIl`), quando apre
+  `/zona-casa`, allora i pulsanti di impostazione sono disattivati con la data e "Togli" resta
+  attivo.
+- CR22 (W) Dato un papà in Modifica profilo, quando la apre, allora non c'è più la sezione Zona ma
+  la riga che apre `/zona-casa`, e il nome resta soggetto al limite di 24 ore.
+- CR23 (W) Dato un papà senza zona, quando si guardano Il mio profilo e la sua scheda pubblica,
+  allora non compare alcuna riga di città; dato un papà con la zona, allora compare
+  "Milano · Brera".
 
 **Fasce e scheda**
-- CR24 (U) Con luogo attivo `comune` Roma, la fascia di un profilo nella cella del centro di Roma
-  è "entro 5 km"; la scheda dice "a meno di 5 km dal centro di Roma".
-- CR25 (W) La riga sotto il raggio dice da dove sono calcolate le distanze per i tre tipi.
+- CR24 (U) Dato il luogo attivo `comune` Roma e un profilo nella cella del centro di Roma, quando
+  si calcola la fascia, allora è "entro 5 km" e la scheda dice "a meno di 5 km dal centro di
+  Roma".
+- CR25 (W) Dato un luogo attivo di ciascuno dei tre tipi, quando si guarda la riga sotto il
+  raggio, allora dice da dove sono calcolate le distanze.
 
 **Privacy e regole**
-- CR26 (E) Cambiare città nella barra non produce alcuna scrittura in Firestore (registro delle
-  scritture del finto vuoto; nessun documento cambiato sull'emulatore).
-- CR27 (E) RR1–RR14 hanno l'esito atteso; le regole R, RP, RS, RV, RC, RB, RG, RM restano verdi
+- CR26 (E) Dato un papà in Papà vicini, quando cambia città nella barra, allora non avviene alcuna
+  scrittura in Firestore (registro delle scritture del finto vuoto; nessun documento cambiato
+  sull'emulatore).
+- CR27 (E) Date le regole RR1–RR14 e le precedenti, quando si esegue la suite sugli emulatori,
+  allora RR1–RR14 hanno l'esito atteso e le regole R, RP, RS, RV, RC, RB, RG, RM restano verdi
   (aggiornando solo i casi RP che chiedevano la zona obbligatoria).
-- CR28 (M) `assets/comuni/FONTE.md` riporta fonte, data, licenza verificata e script; l'app mostra
-  l'attribuzione nella pagina delle licenze.
-- CR29 (W) L'informativa nuova va riaccettata al primo accesso dopo l'aggiornamento.
-- CR30 (M) Nei log non compaiono codici di comune cercati, geohash, coordinate.
+- CR28 (M) Dato l'elenco dei comuni incluso nell'app, quando si controllano il repository e
+  l'app, allora `assets/comuni/FONTE.md` riporta fonte, data, licenza verificata e script, e la
+  pagina delle licenze dell'app mostra l'attribuzione.
+- CR29 (W) Dato un utente che aveva accettato l'informativa precedente, quando accede per la
+  prima volta dopo l'aggiornamento, allora deve riaccettare l'informativa nuova.
+- CR30 (M) Dato l'uso della barra e della zona di casa, quando si leggono i log, allora non
+  contengono codici di comune cercati, geohash né coordinate.
 
 ## 12. Suddivisione dei compiti
 

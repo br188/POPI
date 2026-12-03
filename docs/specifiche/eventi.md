@@ -463,76 +463,106 @@ accessi a documenti nelle regole (10 per richiesta singola, 20 per batch).
 ## 10. Criteri di accettazione
 
 Legenda: (U) unitario, (W) widget, (E) emulatori, (M) manuale/codice.
+Formato "Dato… quando… allora…" (riscrittura del project-manager del 2026-12-03, senza
+cambiare il significato né la numerazione dei criteri già verificati in P5.5).
 
 **Navigazione e creazione**
-- CE1 (W) La barra in basso ha "Eventi"; la sezione mostra la barra della città e il pulsante
-  "Crea evento" con testo visibile, anche dopo lo scorrimento.
-- CE2 (W) "Crea evento" apre il modulo in 5 passi; "Avanti" è disattivato finché il passo non è
-  valido; uscire con dati inseriti chiede conferma.
-- CE3 (W) Con il profilo nascosto "Crea evento" mostra il messaggio di §3.3 e non apre il modulo.
-- CE4 (U) Validatori: titolo 5–80, descrizione 10–1000, nome del luogo 2–80, indirizzo 0–150,
-  nota 0–80, motivo 0–200; contenuto vietato (email, link, 6 cifre) rifiutato; inizio tra +1 h e
-  +90 giorni; durata 30 min–12 h; massimo 2–30.
-- CE5 (W) Nel passo Dove "Avanti" resta disattivato senza la spunta "luogo pubblico" e senza
-  nome del luogo.
-- CE6 (W) Nel passo Dove nessuna richiesta di permesso di posizione; la mappa parte dal luogo
-  attivo.
-- CE7 (E) "Pubblica evento" scrive il batch T1: evento con `numeroPartecipanti: 1`, `stato:
-  'attivo'`, `geohash4` coerente con `luogo` (es. Parco Sempione 45.4723, 9.1767 → `u0nd`),
-  `partecipanti/{me}`, `chat/evento_{id}`, il mio riepilogo e il contatore.
-- CE8 (E) Il quarto evento dello stesso giorno è rifiutato con il messaggio di §9.
+- CE1 (W) Dato un papà con il profilo completo, quando apre la sezione dalla voce "Eventi" della
+  barra in basso e scorre l'elenco, allora vede la barra della città e il pulsante "Crea evento"
+  con testo visibile, anche dopo lo scorrimento.
+- CE2 (W) Dato un papà nella sezione Eventi, quando tocca "Crea evento", allora si apre il modulo
+  in 5 passi, "Avanti" resta disattivato finché il passo non è valido e, se esce con dati
+  inseriti, gli viene chiesta conferma.
+- CE3 (W) Dato un papà con il profilo nascosto, quando tocca "Crea evento", allora vede il
+  messaggio di §3.3 e il modulo non si apre.
+- CE4 (U) Dati i validatori degli eventi, quando ricevono titolo, descrizione, nome del luogo,
+  indirizzo, nota, motivo, inizio, durata e massimo, allora accettano solo titolo 5–80,
+  descrizione 10–1000, nome del luogo 2–80, indirizzo 0–150, nota 0–80, motivo 0–200, inizio tra
+  +1 h e +90 giorni, durata 30 min–12 h, massimo 2–30, e rifiutano il contenuto vietato (email,
+  link, 6 cifre).
+- CE5 (W) Dato il passo Dove, quando manca la spunta "luogo pubblico" oppure il nome del luogo,
+  allora "Avanti" resta disattivato.
+- CE6 (W) Dato un papà che arriva al passo Dove, quando il passo si apre, allora non compare
+  nessuna richiesta di permesso di posizione e la mappa parte dal luogo attivo.
+- CE7 (E) Dato un modulo completo con il luogo Parco Sempione (45.4723, 9.1767), quando il papà
+  tocca "Pubblica evento", allora il batch T1 scrive l'evento con `numeroPartecipanti: 1`,
+  `stato: 'attivo'` e `geohash4` coerente con `luogo` (`u0nd`), insieme a `partecipanti/{me}`,
+  `chat/evento_{id}`, il mio riepilogo e il contatore.
+- CE8 (E) Dato un papà che ha già creato 3 eventi oggi, quando prova a pubblicarne un quarto,
+  allora la creazione è rifiutata con il messaggio di §9.
 
 **Elenco, filtri e mappa**
-- CE9 (U) Le celle di 4 caratteri entro 25 km dal centro della cella `u0nd9` sono esattamente
-  le 8 di §4.2; un evento a 24 km è nell'elenco, uno a 26 km è scartato sul telefono.
-- CE10 (U) Date dei filtri con l'orologio finto: mercoledì 11/12 10:00 → "Questa settimana" fino a
-  lunedì 16/12 00:00, "Weekend" da sabato 14/12 00:00 a lunedì 16/12 00:00; domenica 15/12 18:00 →
-  "Weekend" da adesso a lunedì 16/12 00:00.
-- CE11 (W) La card mostra data e ora, titolo, luogo · comune, "a circa N km", chip con bambini /
-  solo papà con le fasce, "Gratis", posti liberi / "Ultimo posto" / "Completo".
-- CE12 (W) Cambiando città nella barra di Eventi cambia anche in Papà vicini e l'elenco eventi si
-  rilancia dal nuovo punto.
-- CE13 (W) Gli eventi di un organizzatore bloccato (in entrambe le direzioni) non compaiono in
-  elenco né in mappa.
-- CE14 (W) La mappa mostra i segnaposto degli eventi caricati, l'attribuzione delle tile e nessun
-  segnaposto dell'utente.
-- CE15 (E) Gli eventi annullati, rimossi o già iniziati non sono nell'elenco "Vicino".
+- CE9 (U) Dato il centro della cella `u0nd9` e un raggio di 25 km, quando si calcolano le celle
+  di 4 caratteri e si filtrano gli eventi, allora le celle sono esattamente le 8 di §4.2, un
+  evento a 24 km resta nell'elenco e uno a 26 km è scartato sul telefono.
+- CE10 (U) Dato l'orologio finto, quando sono le 10:00 di mercoledì 11/12, allora "Questa
+  settimana" va fino a lunedì 16/12 00:00 e "Weekend" va da sabato 14/12 00:00 a lunedì 16/12
+  00:00; quando sono le 18:00 di domenica 15/12, allora "Weekend" va da adesso a lunedì 16/12
+  00:00.
+- CE11 (W) Dato un evento nell'elenco, quando la card viene mostrata, allora contiene data e ora,
+  titolo, luogo · comune, "a circa N km", il chip con bambini (con le fasce) o solo papà,
+  "Gratis" se gratuito e posti liberi / "Ultimo posto" / "Completo".
+- CE12 (W) Dato un papà nella sezione Eventi, quando cambia città nella barra, allora la città
+  cambia anche in Papà vicini e l'elenco degli eventi si rilancia dal nuovo punto.
+- CE13 (W) Dato un organizzatore bloccato (da me o che mi ha bloccato), quando si caricano
+  l'elenco e la mappa, allora i suoi eventi non compaiono in nessuno dei due.
+- CE14 (W) Dati degli eventi caricati, quando il papà apre la mappa, allora vede i loro
+  segnaposto e l'attribuzione delle tile, e nessun segnaposto che indichi la sua posizione.
+- CE15 (E) Dati eventi annullati, rimossi o già iniziati nel raggio, quando si carica l'elenco
+  "Vicino", allora nessuno di essi compare.
 
 **Dettaglio, partecipazione e chat**
-- CE16 (W) Un non partecipante vede il numero dei partecipanti e non l'elenco; un partecipante
-  vede l'elenco con l'organizzatore per primo.
-- CE17 (E) Partecipa (T2) aumenta `numeroPartecipanti` di 1 e crea `partecipanti/{me}` e il mio
-  riepilogo; Non vengo più (T3) li toglie.
-- CE18 (E) Con 1 posto libero, due T2 concorrenti producono un solo partecipante in più; il
-  secondo riceve "l'ultimo posto è appena stato preso".
-- CE19 (W) Evento completo: pulsante "Evento completo" disattivato; evento iniziato: nessun
-  Partecipa né Non vengo più.
-- CE20 (E) Chi si ritira non legge più la chat (lettura negata).
-- CE21 (W) La chat dell'evento mostra il nome dell'autore sulle bolle altrui e il titolo
-  dell'evento nell'intestazione; in Messaggi compare con il pallino quando c'è un messaggio non
-  letto di un altro e senza dopo l'apertura.
-- CE22 (W) In un evento di un terzo, i messaggi e il nome di un papà bloccato non compaiono.
-- CE23 (E) La chat di un evento annullato o finito da più di 7 giorni è di sola lettura.
+- CE16 (W) Dato il dettaglio di un evento, quando lo apre un non partecipante, allora vede il
+  numero dei partecipanti ma non l'elenco; quando lo apre un partecipante, allora vede l'elenco
+  con l'organizzatore per primo.
+- CE17 (E) Dato un evento con posti liberi, quando un papà tocca Partecipa (T2), allora
+  `numeroPartecipanti` aumenta di 1 e si creano `partecipanti/{me}` e il mio riepilogo; quando
+  poi tocca Non vengo più (T3), allora questi vengono tolti e il numero torna come prima.
+- CE18 (E) Dato un evento con 1 posto libero, quando due papà eseguono T2 contemporaneamente,
+  allora entra un solo partecipante in più e il secondo riceve "l'ultimo posto è appena stato
+  preso".
+- CE19 (W) Dato un evento completo, quando un non partecipante apre il dettaglio, allora vede il
+  pulsante "Evento completo" disattivato; dato un evento già iniziato, quando si apre il
+  dettaglio, allora non compaiono né Partecipa né Non vengo più.
+- CE20 (E) Dato un papà che si è ritirato da un evento, quando prova a leggere la chat
+  dell'evento, allora la lettura è negata.
+- CE21 (W) Dato un partecipante nella chat dell'evento, quando la apre, allora vede il nome
+  dell'autore sulle bolle altrui e il titolo dell'evento nell'intestazione; dato un messaggio non
+  letto di un altro, quando guarda Messaggi, allora la chat dell'evento ha il pallino, che
+  sparisce dopo averla aperta.
+- CE22 (W) Dato un evento di un terzo a cui partecipa anche un papà che ho bloccato, quando apro
+  la chat dell'evento, allora i messaggi e il nome di quel papà non compaiono.
+- CE23 (E) Dato un evento annullato, o finito da più di 7 giorni, quando un partecipante prova a
+  scrivere nella sua chat, allora la scrittura è negata (sola lettura).
 
 **Modifica, annullamento, segnalazione**
-- CE24 (W+E) L'organizzatore modifica il luogo: `cambioImportanteIl` aggiornato; un partecipante
-  vede il banner e l'etichetta "Cambiato".
-- CE25 (W) Il massimo non scende sotto il numero attuale (messaggio di §3.6).
-- CE26 (E) L'organizzatore annulla: stato `annullato`, Partecipa sparisce, l'evento è in "Passati e
-  annullati" dei partecipanti.
-- CE27 (W) Solo l'organizzatore vede Modifica e Annulla; l'organizzatore non vede "Segnala
-  evento" né "Non vengo più".
-- CE28 (E) "Segnala evento" scrive una segnalazione `tipo: 'evento'` con i campi di §7.4.
-- CE29 (E) Bloccando l'organizzatore di un evento futuro a cui partecipo, la mia partecipazione è
-  tolta nello stesso batch del blocco; bloccando un partecipante del mio evento, lui è tolto.
+- CE24 (W+E) Dato un evento con partecipanti, quando l'organizzatore ne modifica il luogo,
+  allora `cambioImportanteIl` è aggiornato e un partecipante vede il banner e l'etichetta
+  "Cambiato".
+- CE25 (W) Dato un evento con N partecipanti, quando l'organizzatore prova a impostare un
+  massimo inferiore a N, allora non può e vede il messaggio di §3.6.
+- CE26 (E) Dato un evento attivo, quando l'organizzatore lo annulla, allora lo stato diventa
+  `annullato`, Partecipa sparisce e l'evento compare in "Passati e annullati" dei partecipanti.
+- CE27 (W) Dato il dettaglio di un evento, quando lo apre l'organizzatore, allora vede Modifica e
+  Annulla e non vede "Segnala evento" né "Non vengo più"; quando lo apre chiunque altro, allora
+  Modifica e Annulla non compaiono.
+- CE28 (E) Dato un evento di un altro papà, quando lo segnalo con "Segnala evento", allora viene
+  scritta una segnalazione con `tipo: 'evento'` e i campi di §7.4.
+- CE29 (E) Dato un evento futuro a cui partecipo, quando blocco l'organizzatore, allora la mia
+  partecipazione è tolta nello stesso batch del blocco; dato un mio evento con un partecipante,
+  quando blocco quel partecipante, allora lui viene tolto dall'evento.
 
 **Privacy**
-- CE30 (M) Nessun campo foto negli eventi, nessun caricamento su Storage nel flusso eventi; nessun
-  nome o numero di bambini nei dati dell'evento.
-- CE31 (M) Nei log degli eventi non compaiono coordinate, geohash, uid né testi.
-- CE32 (E) RE1–RE26 hanno l'esito atteso; le regole precedenti restano verdi.
-- CE33 (W) Lettore di schermo: card, pulsanti dei passi, chip dei filtri e segnaposto hanno
-  etichette comprensibili; tutto usabile a 360 dp.
+- CE30 (M) Dato il codice e i dati del flusso eventi, quando il tester li controlla, allora non
+  trova nessun campo foto, nessun caricamento su Storage e nessun nome o numero di bambini nei
+  dati dell'evento.
+- CE31 (M) Dato l'uso completo del flusso eventi, quando si leggono i log, allora non contengono
+  coordinate, geohash, uid né testi.
+- CE32 (E) Date le regole RE1–RE26 e quelle delle milestone precedenti, quando si esegue la suite
+  sugli emulatori, allora RE1–RE26 hanno l'esito atteso e le regole precedenti restano verdi.
+- CE33 (W) Dato il lettore di schermo attivo su uno schermo di 360 dp, quando si usano card,
+  pulsanti dei passi, chip dei filtri e segnaposto, allora ognuno ha un'etichetta comprensibile
+  e tutto resta usabile.
 
 ## 11. Suddivisione dei compiti
 
