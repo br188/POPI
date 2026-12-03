@@ -21,7 +21,10 @@ enum MotivoSegnalazione {
   minori,
 
   /// "Altro": la nota diventa obbligatoria.
-  altro;
+  altro,
+
+  /// "Non è un luogo pubblico" (solo per un evento, eventi.md §7.4).
+  luogoNonPubblico;
 
   String get codice => name;
 
@@ -30,19 +33,36 @@ enum MotivoSegnalazione {
 }
 
 /// Motivi offerti nel foglio "Segnala un papà" (in quest'ordine).
-const List<MotivoSegnalazione> motiviSegnalazioneUtente =
-    MotivoSegnalazione.values;
+const List<MotivoSegnalazione> motiviSegnalazioneUtente = [
+  MotivoSegnalazione.profiloFalso,
+  MotivoSegnalazione.molestie,
+  MotivoSegnalazione.spam,
+  MotivoSegnalazione.inappropriato,
+  MotivoSegnalazione.minori,
+  MotivoSegnalazione.altro,
+];
 
 /// Motivi offerti per un messaggio: gli stessi senza "Profilo falso" (§3.4).
 final List<MotivoSegnalazione> motiviSegnalazioneMessaggio = [
-  for (final m in MotivoSegnalazione.values)
+  for (final m in motiviSegnalazioneUtente)
     if (m != MotivoSegnalazione.profiloFalso) m,
 ];
 
-/// Tipo di segnalazione: in M3–M4 solo `utente` e `messaggio` (RG9).
+/// Motivi offerti per un evento (eventi.md §7.4, in quest'ordine).
+const List<MotivoSegnalazione> motiviSegnalazioneEvento = [
+  MotivoSegnalazione.luogoNonPubblico,
+  MotivoSegnalazione.spam,
+  MotivoSegnalazione.inappropriato,
+  MotivoSegnalazione.minori,
+  MotivoSegnalazione.altro,
+];
+
+/// Tipo di segnalazione: `utente` e `messaggio` (M3–M4, RG9), `evento`
+/// (M5, eventi.md §7.4).
 enum TipoSegnalazione {
   utente,
-  messaggio;
+  messaggio,
+  evento;
 
   String get codice => name;
 }
@@ -59,6 +79,7 @@ class Segnalazione {
     this.chatId,
     this.messaggioId,
     this.testoMessaggio,
+    this.eventoId,
   });
 
   /// Segnalazione di un papà.
@@ -96,6 +117,23 @@ class Segnalazione {
          testoMessaggio: testoMessaggio,
        );
 
+  /// Segnalazione di un evento (eventi.md §7.4): [segnalato] è
+  /// l'organizzatore. Il campo `eventoId` si aggiunge solo qui.
+  const Segnalazione.evento({
+    required String autore,
+    required String organizzatore,
+    required MotivoSegnalazione motivo,
+    required String nota,
+    required String eventoId,
+  }) : this._(
+         autore: autore,
+         tipo: TipoSegnalazione.evento,
+         segnalato: organizzatore,
+         motivo: motivo,
+         nota: nota,
+         eventoId: eventoId,
+       );
+
   static const String campoAutore = 'autore';
   static const String campoTipo = 'tipo';
   static const String campoSegnalato = 'segnalato';
@@ -105,6 +143,9 @@ class Segnalazione {
   static const String campoMessaggioId = 'messaggioId';
   static const String campoTestoMessaggio = 'testoMessaggio';
   static const String campoCreataIl = 'creataIl';
+
+  /// Solo nelle segnalazioni di tipo `evento` (fuori da [campi]).
+  static const String campoEventoId = 'eventoId';
 
   /// Tutti e soli i campi scritti dal client (mai `esito` né `valutataIl`).
   static const List<String> campi = [
@@ -130,6 +171,9 @@ class Segnalazione {
   final String? messaggioId;
   final String? testoMessaggio;
 
+  /// Solo per `evento`: l'id dell'evento segnalato.
+  final String? eventoId;
+
   /// Mappa da scrivere: [oraServer] è `FieldValue.serverTimestamp()` in
   /// produzione (le regole chiedono `creataIl == request.time`).
   Map<String, Object?> toMap(Object oraServer) => {
@@ -142,6 +186,7 @@ class Segnalazione {
     campoMessaggioId: messaggioId,
     campoTestoMessaggio: testoMessaggio,
     campoCreataIl: oraServer,
+    if (tipo == TipoSegnalazione.evento) campoEventoId: eventoId,
   };
 
   /// Niente uid, motivo né nota nei log (§8.4).

@@ -85,8 +85,20 @@ abstract final class CostantiEventi {
   /// Chat di eventi ascoltate per il pallino in Messaggi (§5.4).
   static const int chatEventiAscoltate = 20;
 
-  /// Eventi per batch nell'estensione del blocco (T6).
-  static const int eventiPerBloccoInUnBatch = 5;
+  /// Eventi per batch nell'estensione del blocco (T6). La specifica dice
+  /// 5, ma ogni ritiro costa 4 letture nelle regole (evento prima/dopo e
+  /// partecipazione prima/dopo) e un batch ne ammette 20 in tutto: con 3
+  /// eventi (12 letture) più quelle del blocco si resta sotto il limite.
+  /// Gli altri eventi vanno in batch successivi.
+  static const int eventiPerBloccoInUnBatch = 3;
+
+  /// Margine prima dell'inizio per includere un evento nel blocco (T6): le
+  /// regole rifiutano il ritiro da un evento già iniziato, e un evento che
+  /// inizia mentre il batch viaggia farebbe fallire anche il blocco.
+  static const Duration margineBlocco = Duration(minutes: 2);
+
+  /// Riepiloghi di eventi letti per "I miei" e per il blocco (T6).
+  static const int riepiloghiMassimi = 100;
 
   /// Attesa massima di Pubblica, Partecipa, Non vengo più, Modifica,
   /// Annulla: oltre, "Serve la connessione..." (nessuna coda offline).

@@ -8,6 +8,7 @@
 // Unicode, come `size()` nelle regole.
 
 import '../core/geo/geohash.dart';
+import '../core/validazione/testo_sicuro.dart' show contieneTagHtml;
 import '../core/validazione/validatori_profilo.dart'
     show contieneContenutoVietato, lunghezza, pulisciNome, pulisciPresentazione;
 import 'costanti_eventi.dart';
@@ -81,7 +82,10 @@ ErroreCampoEvento? _testo(
   final n = lunghezza(testo);
   if (n < minimo) return ErroreCampoEvento.troppoCorto;
   if (n > massimo) return ErroreCampoEvento.troppoLungo;
-  if (controllaVietato && contieneContenutoVietato(testo)) {
+  // Un tag HTML (`<script>`...) conta come contenuto vietato, come nella
+  // presentazione del profilo (BUG-010); vale anche per il motivo.
+  if (contieneTagHtml(testo) ||
+      (controllaVietato && contieneContenutoVietato(testo))) {
     return ErroreCampoEvento.contenutoVietato;
   }
   return null;
@@ -105,7 +109,8 @@ ErroreCampoEvento? validaIndirizzo(String t) =>
 ErroreCampoEvento? validaNotaCosto(String t) =>
     _testo(t, 0, CostantiEventi.notaCostoMassimo);
 
-/// Motivo dell'annullamento: solo la lunghezza (0–200).
+/// Motivo dell'annullamento: lunghezza (0–200) e niente HTML. Testo già
+/// ripulito con `pulisciPresentazione`.
 ErroreCampoEvento? validaMotivoAnnullamento(String t) => _testo(
   t,
   0,

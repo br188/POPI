@@ -365,6 +365,36 @@ class DatiEvento {
   String toString() => 'DatiEvento()';
 }
 
+/// Campi del contatore di creazione in `utenti/{uid}` (eventi.md §5.3), con
+/// lo stesso schema del contatore delle richieste di contatto. In più
+/// [campoUltimoEvento] (come `ultimaRichiesta` per BUG-008): l'id
+/// dell'evento contato, così in un batch un solo +1 non può coprire due
+/// eventi.
+abstract final class CampiContatoreEventi {
+  static const String campoEventiGiorno = 'eventiGiorno';
+  static const String campoEventiNelGiorno = 'eventiNelGiorno';
+  static const String campoUltimoEvento = 'ultimoEvento';
+}
+
+/// Nuovo valore del contatore di creazione dopo un evento, oppure `null` se
+/// oggi (giorno UTC) ne sono già stati creati 3.
+({DateTime giorno, int numero})? contatoreDopoEvento({
+  required DateTime? giorno,
+  required int? nelGiorno,
+  required DateTime ora,
+}) {
+  DateTime mezzanotte(DateTime d) {
+    final u = d.toUtc();
+    return DateTime.utc(u.year, u.month, u.day);
+  }
+
+  final oggi = mezzanotte(ora);
+  final precedente =
+      giorno != null && mezzanotte(giorno) == oggi ? (nelGiorno ?? 0) : 0;
+  if (precedente >= CostantiEventi.eventiMassimiAlGiorno) return null;
+  return (giorno: oggi, numero: precedente + 1);
+}
+
 /// Arrotonda le coordinate del luogo a 5 decimali (~1 m, §5.1).
 Punto arrotondaLuogo(Punto p) {
   double r(double v) =>

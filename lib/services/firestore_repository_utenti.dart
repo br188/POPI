@@ -74,11 +74,19 @@ Map<String, Object> datiAggiornamentoConsensi(Object oraServer) {
 
 /// Converte i `Timestamp` di Firestore in `DateTime` così che il modello
 /// [DocumentoUtente] resti indipendente da Firebase.
+///
+/// P5.2: converte anche le date dentro le mappe annidate (es.
+/// `ultimoMessaggio.inviatoIl` della chat dell'evento, che serve al pallino
+/// "nuovi messaggi"; prima restava un `Timestamp` e il modello lo ignorava).
 Map<String, dynamic> convertiDateDaFirestore(Map<String, dynamic> dati) {
-  return dati.map(
-    (chiave, valore) =>
-        MapEntry(chiave, valore is Timestamp ? valore.toDate() : valore),
-  );
+  Object? converti(Object? valore) => switch (valore) {
+    Timestamp() => valore.toDate(),
+    Map() => {
+      for (final e in valore.entries) '${e.key}': converti(e.value),
+    },
+    _ => valore,
+  };
+  return dati.map((chiave, valore) => MapEntry(chiave, converti(valore)));
 }
 
 /// Crea il repository collegato all'istanza Firestore predefinita.
