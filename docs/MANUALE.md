@@ -976,3 +976,118 @@ env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
 
 Le modifiche Android (firma e backup) non sono state compilate in questo ambiente (manca
 l'Android SDK): vanno provate con `flutter build apk --release` su un computer con Android Studio.
+
+## S1-fix-2 — Correzioni di BUG-008, BUG-009 e BUG-010
+
+Gli attacchi simulati del tester (`test/regole/attacchi_s1.dart`) hanno trovato tre problemi.
+Qui si spiega come sono stati corretti e perché proprio così.
+
+### 1. BUG-008: un +1 del contatore deve valere UNA sola richiesta
+
+**Il problema.** Il limite di 20 richieste al giorno (RC16) si basava su questa idea: chi crea
+`contatti/{idCoppia}` deve, nella stessa scrittura atomica, aumentare di 1 il contatore
+`richiesteNelGiorno` in `utenti/{me}`. La regola della richiesta confrontava il documento
+utente *dopo* la scrittura (`getAfter`) con quello *prima* (`get`). Ma in un batch con quattro
+richieste e un solo +1, **ognuna** delle quattro regole vedeva lo stesso "dopo" con +1 e diceva
+di sì. Le regole valutano ogni documento per conto suo: non sanno contare quante richieste ci
+sono nel batch.
+
+**L'idea.** Un campo di un documento può avere un solo valore. Se il +1 deve dire *quale*
+richiesta sta contando, due richieste diverse non possono usare lo stesso +1. Nel documento
+utente si aggiunge `ultimaRichiesta` = id della coppia della richiesta contata.
+
+**Le regole** (`firestore.rules`):
+
+1. `campiUtenteAmmessi()` accetta `ultimaRichiesta`; `documentoUtenteValido` chiede che sia una
+   stringa di 3–300 caratteri; alla creazione di `utenti/{uid}` è vietato (come il contatore).
+2. `contatoreAumentato(me, id)` ora controlla anche
+   `getAfter(utenti/me).data.ultimaRichiesta == id`.
+
+Con due richieste nel batch, almeno una ha un id diverso da `ultimaRichiesta`: il batch intero
+viene rifiutato. Cambiare `ultimaRichiesta` senza creare richieste non dà vantaggi (il +1 serve
+comunque per ogni richiesta).
+
+**Il client.** `datiContatore(...)` in `lib/services/dati_contatti_firestore.dart` ha il nuovo
+parametro obbligatorio `idRichiesta`; il repository passa `riferimento.id` (l'id della coppia).
+
+**Test.** In AT6 il test "due richieste in un solo batch" non è più `skip` e verifica il 403;
+un secondo test prova batch da 2 a 30 richieste (tutti negati); altri tre provano
+`ultimaRichiesta` sbagliato, assente e scritto alla creazione dell'utente.
+
+### 2. BUG-009: Storage non può guardare dentro il file
+
+**Il problema.** Le regole di Storage vedono solo i *metadati* del file (nome, dimensione, tipo
+dichiarato...), mai i byte. Un HTML caricato dichiarando `image/jpeg` passa.
+
+**Cosa si può fare con le sole regole** (`storage.rules`, funzione `fotoAmmessa()`):
+
+- nome fisso `profili/{uid}/foto.jpg` (c'era già);
+- `contentType` esattamente `image/jpeg` (`image/jpeg; charset=utf-8` è negato);
+- dimensione tra 1 byte e 1 MB escluso;
+- `contentEncoding` assente o `identity` (con `gzip` si potrebbero servire byte diversi);
+- `contentDisposition` assente o `inline`;
+- nessun metadato personalizzato (solo `firebaseStorageDownloadTokens`, che mette Firebase).
+
+Trucco utile: sull'emulatore una proprietà mai impostata può essere *non definita* (non `null`):
+`contentLanguage` dava "Property contentLanguage is undefined" e negava tutto, per questo non
+si controlla. `contentEncoding` e `contentDisposition` invece si possono confrontare con `null`.
+
+**Il client garantisce il contenuto.** `elaboraFoto` già ricodificava ogni foto (JPEG
+512 × 512, senza EXIF, SEC-009). Ora c'è anche `fotoPronta(byte)` in
+`lib/services/servizio_foto.dart`, chiamata da `caricaFoto` prima di ogni caricamento: controlla
+i *magic byte* (`FF D8 FF` all'inizio, `FF D9` alla fine), che ci sia l'inizio dei dati
+dell'immagine (`FF DA`) e che prima non ci siano segmenti APP1 (EXIF/GPS/XMP) o APP13 (IPTC).
+
+**Rischio residuo.** Chi salta l'app e usa direttamente l'API può ancora caricare byte non
+JPEG (max 1 MB, solo sulla propria foto). L'app li decodifica come immagine e fallisce, nessuna
+esecuzione; un browser riceve `image/jpeg` e non esegue HTML. La soluzione completa è una Cloud
+Function `onObjectFinalized` che legge i byte, controlla i magic byte, ricodifica e cancella i
+file non validi: richiede il piano Blaze.
+
+**Test.** AT14: il test `skip` di BUG-009 resta saltato con il motivo del rischio residuo;
+nuovi test negano metadati personalizzati, `gzip`, disposizione personalizzata, tipo con
+parametri, file vuoto. Unitari: `test/services/foto_pronta_test.dart`.
+
+### 3. BUG-010: testi con caratteri invisibili, bidi e contatti camuffati
+
+**Il validatore condiviso** è `lib/core/validazione/testo_sicuro.dart` (Dart puro):
+
+- `togliCaratteriVietati` / `contieneCaratteriVietati`: controllo (tranne l'a capo), direzione
+  del testo (RLO, LRO, RLI, LRM...) e invisibili (U+200B, BOM...). ZWJ e ZWNJ restano: servono
+  alle emoji composte e ad alcune lingue;
+- `contieneContattoOCamuffato`: `@` e varianti, "chiocciola", "(at)", "h t t p", "ｈｔｔｐ",
+  "w w w", "punto com"/"dot it", 6 cifre anche separate da spazi, trattini, punti o parentesi,
+  a larghezza piena o scritte a parole;
+- `contieneTagHtml`: `<` seguito da lettera, `/`, `!` o `?` ("<3" resta ammesso);
+- `haContenutoVisibile`: almeno un carattere che si vede (per i messaggi).
+
+**Pulire o rifiutare?** I caratteri invisibili si *tolgono* in silenzio (`pulisciNome`,
+`pulisciPresentazione`, `pulisciSaluto`, `pulisciTestoMessaggio`, `pulisciNotaSegnalazione` e
+la zona del geocoder): spesso arrivano da un copia-incolla e il papà non li vede. Contatti
+camuffati e HTML si *rifiutano* con il messaggio d'errore già esistente: cambiarli di nascosto
+cambierebbe il senso del testo. Nei messaggi link e HTML restano ammessi (Flutter li mostra
+come testo).
+
+**Le stesse regole in `firestore.rules`:** `caratteriVietati`, `contenutoVietato` (estesa),
+`tagHtml`, `haContenutoVisibile` e `testoPulito(valore, min, max)`, usate per nome (anche niente
+`<`, `>` e a capo), presentazione, città, quartiere, saluto, nota di segnalazione e testo dei
+messaggi. Nelle regole le espressioni sono RE2: i caratteri si scrivono `\\x{202E}` (doppia
+barra perché la stringa delle regole consuma la prima).
+
+**Tenere Dart e regole allineati.** `test/core/testo_sicuro_test.dart` legge `firestore.rules`,
+trasforma le espressioni RE2 in RegExp di Dart e confronta: per `caratteriVietati` tutti i
+65 536 caratteri del piano base, per `contenutoVietato` un elenco di esempi vietati e ammessi.
+Se qualcuno cambia una lista da una parte sola, il test fallisce.
+
+**Attenzione agli editor.** Scrivere nel sorgente un RLO "vero" invece di `\u202E` fa apparire
+il codice diverso da com'è (`flutter analyze` lo segnala con
+`text_direction_code_point_in_literal`): usare sempre la forma `\uXXXX`.
+
+### 4. Verifica
+
+```bash
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
+  firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test"
+```

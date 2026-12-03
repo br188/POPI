@@ -68,3 +68,53 @@ deterministica.
 - Attacchi: 283 test in `test/regole/attacchi_s1.dart` (281 superati, 2 con `skip` per BUG-008 e BUG-009).
 - `flutter test` completo con gli emulatori accesi (comprende `test/regole`): 1776 superati, 3 saltati, 0 falliti. `flutter analyze`: nessun problema.
 - AT respinti senza riserve: 12 su 17 (AT1, AT3, AT4, AT5, AT7, AT8, AT9, AT10, AT12, AT13, AT16, e AT11 con il limite dell'emulatore su scadenza e progetto). Con residuo noto o bug: AT2 (SEC-002), AT6 (BUG-008), AT14 (BUG-009), AT15 (BUG-010), AT17 (SEC-011). Gli attacchi di AT12 e AT13 hanno solo i residui SEC-012 già registrati.
+
+## Correzioni dello sviluppatore: BUG-008, BUG-009, BUG-010
+
+Branch `fix/S1-bug-008-010` (da `test/S1-attacchi-simulati`). Stato dei bug in `docs/BUG.md`
+lasciato al tester. Capitolo nel manuale: "S1-fix-2".
+
+| Bug | Correzione | Dove | Verifica |
+|---|---|---|---|
+| BUG-008 (Alta) | Il +1 del contatore dice quale richiesta conta: `utenti/{me}.ultimaRichiesta` deve essere uguale all'id di `contatti/{id}` creato o riaperto nello stesso batch (`contatoreAumentato(me, id)`). Un campo ha un solo valore, quindi una sola richiesta per batch; `ultimaRichiesta` vietato alla creazione di `utenti`, stringa 3–300 | `firestore.rules`; `datiContatore(idRichiesta:)` in `lib/services/dati_contatti_firestore.dart`; repository contatti; costante `DocumentoUtente.campoUltimaRichiesta` | AT6: test BUG-008 senza `skip` (403, nessun contatto creato); batch da 2 a 30 tutti negati; `ultimaRichiesta` di un'altra coppia, assente o in creazione negati. Le 20 in sequenza e le race restano verdi |
+| BUG-009 (Media) | Regole: `fotoAmmessa()` con `contentType` esatto, 0 < size < 1 MB, niente `contentEncoding` (solo assente/`identity`), `contentDisposition` assente o `inline`, nessun metadato personalizzato (solo `firebaseStorageDownloadTokens`); nome fisso già c'era. Client: `fotoPronta()` (magic byte `FF D8 FF`…`FF D9`, segmento SOS presente, niente APP1/APP13) obbligatoria in `caricaFoto`, dopo la ricodifica di `elaboraFoto` (SEC-009) | `storage.rules`; `lib/services/servizio_foto.dart`; `lib/services/firebase_repository_profili.dart` | AT14: nuovi negati (metadati, gzip, disposizione, tipo con parametri, file vuoto), controllo multipart consentito; `test/services/foto_pronta_test.dart` |
+| BUG-010 (Bassa) | Validatore puro condiviso `lib/core/validazione/testo_sicuro.dart`: toglie controllo/bidi/invisibili (ZWJ e ZWNJ ammessi), rifiuta contatti camuffati e tag HTML. Usato da nome, presentazione, zona, saluto, messaggio, nota. Stesse espressioni nelle regole (`caratteriVietati`, `contenutoVietato` estesa, `tagHtml`, `haContenutoVisibile`, `testoPulito`) su nome (anche `<`, `>`, a capo), presentazione, città, quartiere, saluto, nota, messaggi | `firestore.rules`; `lib/core/validazione/`; `lib/models/validatori_contatti_chat.dart`; `lib/models/segnalazione.dart`; `lib/services/servizio_zona.dart`; `lib/providers/sicurezza_provider.dart` | AT15: tutti gli 11 camuffamenti e i caratteri ostili ora negati; controlli consentiti (emoji composte, "<3", testi con poche cifre, HTML e link nei messaggi). `test/core/testo_sicuro_test.dart`: unitari + confronto automatico Dart/regole (tutti i caratteri U+0000–U+FFFF per `caratteriVietati`) |
+
+### Test del tester adattati (cambio di interfaccia concordato)
+
+- `test/regole/attacchi_s1.dart`: AT6 (helper con `ultimaRichiesta`, test BUG-008 attivo, il
+  test "stato attuale" ora verifica che nessun batch multiplo passi); AT3/AT10/AT15 (richieste
+  con `ultimaRichiesta`, così restano negate per il motivo originale); AT14 (skip BUG-009 con
+  motivo del rischio residuo, nuovi negati, helper `_caricaMultipart`); AT15 (casi "ACCETTATO"
+  diventati negati, aggiunti controlli contro i falsi positivi).
+- `test/regole/regole_contatti.dart`: helper `_richiesta` e caso "contatore di B" con
+  `ultimaRichiesta`.
+- `test/services/dati_contatti_firestore_test.dart`: `datiContatore` con `idRichiesta`.
+
+### Rischio residuo (BUG-009)
+
+Le regole di Storage non leggono i byte: chi usa l'API direttamente può ancora caricare come
+propria foto un file non JPEG (max 1 MB, `image/jpeg`, senza metadati). Impatto basso: l'app lo
+decodifica come immagine e mostra il segnaposto; il browser lo riceve come `image/jpeg`. Rimedio
+completo: Cloud Function `onObjectFinalized` che controlla i magic byte e ricodifica o cancella
+(piano Blaze, decisione di Bruno). Il test AT14 `BUG-009 (rischio residuo)` resta `skip` con
+questo motivo; `BUG-009 (stato attuale)` fissa il comportamento.
+
+Filtro dei contatti: resta "il meglio possibile" (es. "tre tre tre" senza cifre vicine, o
+numeri con virgole in mezzo, passano). Possibili falsi positivi: 6+ cifre separate solo da
+spazi/trattini/punti (es. "2015-2020"), la parola "chiocciola".
+
+### Esito
+
+- `flutter analyze`: nessun problema.
+- `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test"`:
+  1863 superati, 2 saltati (BUG-009 rischio residuo e lo skip preesistente), 0 falliti
+  (comprende `test/regole`).
+
+### Per Bruno
+
+- Nessuna nuova configurazione: deploy di `firestore.rules` e `storage.rules` insieme all'app
+  (un'app vecchia senza `ultimaRichiesta` non riesce più a inviare richieste di contatto).
+- Per chiudere del tutto BUG-009: valutare il piano Blaze e la Cloud Function sulle foto.
+- Designer (facoltativo): isolare la direzione dei testi altrui in visualizzazione (U+2068…U+2069)
+  per i dati già salvati prima della correzione.
