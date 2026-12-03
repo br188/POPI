@@ -829,3 +829,150 @@ risultato di una `list`: quando serve, si usa una Cloud Function.
 Ogni debolezza diventa un attacco da provare sull'emulatore (piano AT1–AT17 in
 `SICUREZZA.md` §6) e poi un test di regressione del tester. La gravità si decide da cosa
 espone: dati di altri o azioni non consentite → almeno Alta.
+
+---
+
+## S1-fix — Correzioni di sicurezza dello sviluppatore (SEC-001, 002, 006, 007, 008, 010)
+
+Questo capitolo spiega come sono state chiuse, **senza Cloud Functions e senza piano Blaze**,
+le debolezze del primo controllo di sicurezza (`docs/SICUREZZA.md`) assegnate allo sviluppatore.
+
+### 1. SEC-001: la query dei vicini deve restare nella propria zona
+
+**Problema.** La regola `list` di `profili` chiedeva solo i tre filtri (`completo`, `visibile`,
+`sospeso`) e `limit <= 50`: con un client modificato si potevano sfogliare tutti i profili.
+
+**Idea.** Nelle query, Firestore valuta la regola come se `resource.data` fosse un documento
+"qualsiasi" che rispetta i filtri. Con `geohash in [24 celle]` la query viene scomposta in
+24 rami, uno per cella, e in ognuno `resource.data.geohash` vale **una cella precisa**. Quindi
+la regola può fare un calcolo su quel valore: la distanza tra il centro di quella cella e il
+centro della cella del **mio** profilo. Se la query non filtra il geohash, il valore è
+sconosciuto e la regola fallisce (query negata).
+
+**Passo 1 — decodificare un geohash nelle regole.** Le regole non hanno cicli né operazioni
+sui bit, ma hanno mappe e aritmetica. Ogni carattere del geohash vale 5 bit, alternati tra
+longitudine e latitudine (si parte dalla longitudine). Una tabella (`bitGeohash()`) dà per ogni
+simbolo il valore dei 3 bit nelle posizioni 4-2-0 e dei 2 bit nelle posizioni 3-1; nei caratteri
+pari i 3 bit sono di longitudine, nei dispari di latitudine. Mettendoli in fila si ottengono
+la colonna (13 bit, 0–8191) e la riga (12 bit, 0–4095) della cella:
+
+```
+colonna = a3·1024 + b2·256 + c3·32 + d2·8 + e3
+riga    = a2·1024 + b3·128 + c2·32 + d3·4  + e2
+```
+
+(`a`…`e` sono i 5 caratteri; `3` = valore dei 3 bit, `2` = valore dei 2 bit.) Ogni cella misura
+180/4096 gradi sia in latitudine sia in longitudine.
+
+**Passo 2 — la distanza.** Le regole non hanno `cos`: si usa la serie di Taylor fino a `x^10`
+(errore sotto un milionesimo fino a 90°). La distanza tra i centri è quella "equirettangolare"
+alla latitudine media: a 25 km differisce dalla formula haversine del telefono per meno di un
+metro. La differenza di colonna si "avvolge" sull'antimeridiano (oltre 4096 colonne si prende
+`8192 − differenza`).
+
+**Passo 3 — la soglia.** Si ammette una cella se il suo centro è entro **26 km** dal centro
+della mia: il raggio massimo dell'app (25 km) più 1 km di margine per gli arrotondamenti. Così
+tutte le celle che `celleEntroRaggio` del telefono può chiedere passano, e nessuna oltre.
+
+```
+allow list: if verificato()
+  && profiloVisibile(resource.data)
+  && request.query.limit <= 50
+  && cellaVicinaAllaMia(resource.data.geohash);
+```
+
+`cellaVicinaAllaMia` legge con `get()` il proprio `profili/{uid}`: chi cerca **deve avere un
+profilo** con il geohash (nell'app è sempre vero: i vicini si cercano dopo l'onboarding).
+
+**Passo 4 — provarlo.** In `test/regole/regole_profilo.dart`, gruppo "Zona della query
+(SEC-001)": query senza geohash, con una cella a Roma, con una cella a 6 righe (~29 km), con
+5 celle vicine più una lontana, senza profilo o con il profilo a Roma → negate; cella a 5 righe
+(~24 km) → consentita; e, per Oslo, Rovaniemi, Quito, Figi (antimeridiano) e Auckland, **tutti**
+i gruppi di `pianoQuery(cella, 25)` consentiti e la cella a 29 km negata. I vecchi test RP6,
+CP39, RV6 e la semina dei vicini creano ora anche il profilo di chi cerca.
+
+**Limiti rimasti.** Un client modificato può ancora cambiare zona (al massimo una volta ogni
+24 ore, regola RP35) e raccogliere i profili entro 25 km da lì: molto meno di "tutta Italia".
+App Check (SEC-004) ridurrà anche questo. Da verificare sul progetto reale (P0.14): che la
+regola resti sotto il limite di espressioni valutate per richiesta con 24 celle (l'emulatore
+la accetta).
+
+### 2. SEC-002: blocchi e ricerca dei vicini
+
+Le regole di una `list` non possono leggere un documento di `blocchi` **per ogni risultato**:
+non conoscono l'uid del documento restituito. Con le sole regole si è fatto quello che si può:
+
+- il `get` della scheda è già negato tra bloccati in entrambe le direzioni (RB8), anche per i
+  profili nascosti con una relazione;
+- la foto è negata tra bloccati (RB9) e ora segue la visibilità del profilo (SEC-008);
+- la query dei vicini è confinata alla zona (SEC-001): chi è stato bloccato vede la persona
+  solo se è già vicino, e solo i campi della scheda (mai posizione, email, coordinate).
+
+**Rischio residuo:** con un client modificato, il bloccato nella stessa zona continua a trovare
+nella query il profilo di chi lo ha bloccato. La soluzione completa è una Cloud Function di
+ricerca che applica i blocchi lato server (piano Blaze): decisione del PM con Bruno.
+
+### 3. SEC-006: firmare la release con una chiave propria
+
+`android/app/build.gradle.kts` legge `android/key.properties` (escluso da Git) e crea
+`signingConfigs.release`. Passo passo per Bruno:
+
+1. Generare il keystore **fuori** dal repository:
+   ```bash
+   keytool -genkey -v -keystore ~/chiavi/popi-release.jks -keyalg RSA \
+     -keysize 2048 -validity 10000 -alias popi
+   ```
+2. Copiare `android/key.properties.esempio` in `android/key.properties` e mettere password,
+   alias e percorso **assoluto** del keystore (mai committare questo file: `git status` non
+   deve mostrarlo).
+3. Fare un backup sicuro del keystore e delle password (gestore di password).
+4. Build per gli store: `flutter build appbundle --release -PrichiediChiaveRelease=true`
+   (con quel parametro, se manca la chiave la build si ferma invece di usare quella di debug).
+5. Su Google Play attivare **Play App Signing**: il keystore diventa la chiave di caricamento.
+
+Senza `key.properties` la release viene firmata con la chiave di debug **solo per le prove in
+locale** e Gradle stampa un avviso "ATTENZIONE (SEC-006)".
+
+### 4. SEC-007: mai emulatori in release
+
+`lib/services/inizializzazione_firebase.dart` ha una funzione pura:
+
+```dart
+bool emulatoriDaUsare({required bool richiesti, required bool release}) =>
+    richiesti && !release;
+```
+
+`inizializzaFirebase` la chiama con `kReleaseMode`: in una build di release gli emulatori sono
+ignorati anche con `--dart-define=USA_EMULATORI=true` (e lo si annota nel log). In sviluppo il
+predefinito resta `true`. Test: `test/services/inizializzazione_firebase_test.dart`.
+
+### 5. SEC-008: la foto segue la visibilità del profilo
+
+In `storage.rules` la lettura di `profili/{uid}/foto.jpg` ora richiede, oltre all'assenza di
+blocchi, che il profilo sia leggibile come in `firestore.rules`: completo e non sospeso, e
+visibile **oppure** con una richiesta in attesa o un contatto accettato tra i due. Le regole di
+Storage leggono Firestore con `firestore.get()`/`firestore.exists()` (sul progetto reale serve
+il permesso concesso al primo deploy, già previsto per RB9). Il proprietario legge sempre la
+propria foto. Test "Foto e visibilità del profilo (SEC-008)" in `test/regole/regole_sicurezza.dart`.
+
+### 6. SEC-010: niente backup Android
+
+Nel manifest: `android:allowBackup="false"` e `android:fullBackupContent="false"` (Android 11
+e precedenti) e `android:dataExtractionRules="@xml/regole_estrazione_dati"` (Android 12 e
+successivi), che esclude tutti i domini sia dal backup su cloud sia dal trasferimento a un
+nuovo telefono. Così il token di sessione e la cache di Firestore non lasciano il telefono:
+dopo un ripristino si rifà l'accesso. Test sul testo: `test/services/configurazione_android_test.dart`.
+
+### 7. Verifica
+
+```bash
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+flutter test
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
+  firebase emulators:exec --project demo-popi --only auth,firestore,storage \
+  "flutter test test/regole"
+```
+
+Le modifiche Android (firma e backup) non sono state compilate in questo ambiente (manca
+l'Android SDK): vanno provate con `flutter build apk --release` su un computer con Android Studio.
