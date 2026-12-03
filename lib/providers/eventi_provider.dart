@@ -834,6 +834,7 @@ class StatoModuloEvento {
     bool? inInvio,
     ErroreEventi? errore,
     bool togliErrore = false,
+    bool? profiloNonVisibile,
   }) => StatoModuloEvento(
     bozza: bozza ?? this.bozza,
     passo: passo ?? this.passo,
@@ -841,7 +842,7 @@ class StatoModuloEvento {
     pronto: pronto ?? this.pronto,
     inInvio: inInvio ?? this.inInvio,
     errore: togliErrore ? null : (errore ?? this.errore),
-    profiloNonVisibile: profiloNonVisibile,
+    profiloNonVisibile: profiloNonVisibile ?? this.profiloNonVisibile,
   );
 }
 
@@ -867,15 +868,21 @@ class ModuloEventoNotifier extends Notifier<StatoModuloEvento> {
     ref.watch(statoAccessoProvider.select((s) => s.uid));
     final id = this.id;
     if (id == null) {
-      final profilo = ref.watch(profiloUtenteProvider).value;
-      final visibile =
-          profilo != null &&
-          profilo.completo &&
-          profilo.visibile &&
-          !profilo.sospeso;
+      // Il profilo si ascolta con `listen` (non `watch`): un suo
+      // aggiornamento cambia solo l'avviso, non cancella la bozza.
+      bool nonVisibile(Profilo? p) =>
+          p != null && !(p.completo && p.visibile && !p.sospeso);
+      ref.listen(profiloUtenteProvider, (_, letto) {
+        final flag = nonVisibile(letto.value);
+        if (flag != state.profiloNonVisibile) {
+          state = state.copia(profiloNonVisibile: flag);
+        }
+      });
       return StatoModuloEvento(
         bozza: const BozzaEvento(),
-        profiloNonVisibile: profilo != null && !visibile,
+        profiloNonVisibile: nonVisibile(
+          ref.read(profiloUtenteProvider).value,
+        ),
       );
     }
     // Modifica: precompilato dall'evento (letto una volta, non in ascolto,
