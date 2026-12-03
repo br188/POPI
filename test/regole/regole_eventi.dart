@@ -99,7 +99,6 @@ List<Scr> _t1({
   bool senzaContatore = false,
   Map<String, Object?> cambiPartecipante = const {},
   Map<String, Object?> cambiChat = const {},
-  bool contaOggi = true,
 }) => [
   Scr.crea('eventi/$id', _campi(org: chi, cambi: cambi)),
   if (!senzaPartecipante)
@@ -1653,10 +1652,9 @@ void definisciRegoleEventi() {
         await _eventoAdmin();
         expect(await commit(annulla(motivo: 'Info su www.sito.it'), tA), 403);
       },
-      skip: motivoSalto != null
-          ? motivoSalto
-          : 'BUG-017 aperto: il motivo dell\'annullamento ammette link, '
-                'email e numeri (le regole non applicano contenutoVietato)',
+      skip:
+          'BUG-017 aperto: il motivo dell\'annullamento ammette link, '
+          'email e numeri (le regole non applicano contenutoVietato)',
     );
     casoRegola('RE17', 'motivo oltre 200 caratteri', Esito.negato, () async {
       await _base();
