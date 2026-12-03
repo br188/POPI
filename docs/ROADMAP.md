@@ -19,7 +19,8 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 | M2 | Papà vicini | M1 | Completata in `integrazione/M2`, in attesa di merge (specifica: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
 | M3 | Contatti e sicurezza tra utenti | M2 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M4; specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md); passi P3.1–P3.6) |
 | M4 | Chat 1:1 | M3 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M3; specifica [chat.md](specifiche/chat.md); passi P4.1–P4.6) |
-| M5 | Eventi e chat dell'evento | M1 (eventi), M4 (chat evento) | Da fare |
+| P5.0 | Barra della città e zona di casa facoltativa | M2 | Specifica scritta ([citta-ricerca.md](specifiche/citta-ricerca.md)), da approvare; passi in [consegne/P5.0-citta-ricerca.md](consegne/P5.0-citta-ricerca.md) |
+| M5 | Eventi e chat dell'evento | P5.0, M4 | Specifica scritta ([eventi.md](specifiche/eventi.md)), da approvare; presenze e valutazioni in M5b (dopo Blaze) |
 | M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare |
 | M7 | Rifinitura e beta chiusa (fine MVP) | M0–M6 | Da fare |
 | P1–P6 | Post-MVP | M7 | — |
@@ -228,25 +229,35 @@ regressione di M0–M2 è verde. Restano la prova su dispositivo (P3.5-R1) e gli
 
 **Obiettivo:** dal contatto all'incontro dal vivo.
 
-**Funzionalità incluse**
-- Crea evento: titolo, descrizione, data e ora futura, luogo pubblico scelto toccando la
-  mappa (`flutter_map`) con un nome, numero massimo di partecipanti, adatto ai bambini
-- Modifica e annulla (solo l'organizzatore)
-- Eventi vicini in elenco e su mappa, con filtro "adatto ai bambini"
-- Partecipa / ritira la partecipazione; un evento pieno non accetta altri (transazione)
-- Chat di gruppo dei partecipanti (riusa il motore di M4)
-- Segnala evento; gli utenti bloccati non vedono gli eventi l'uno dell'altro
-- Affidabilità: presenze segnate dall'organizzatore, valutazione dei presenti dopo l'evento (sì / non proprio, 7 giorni), assenze senza preavviso, livello Affidabile
+Specifica: [eventi.md](specifiche/eventi.md). Prima di M5 si realizza P5.0, la barra della città
+([citta-ricerca.md](specifiche/citta-ricerca.md)), che M5 riusa.
 
-**Milestone completata quando**
-1. Non si può creare un evento nel passato o senza i campi obbligatori.
+**Funzionalità incluse**
+- Voce "Eventi" nella barra in basso, con la barra della città condivisa con Papà vicini e il
+  pulsante "Crea evento" sempre visibile
+- Crea evento in 5 passi: cosa (titolo, descrizione, con bambini con fasce d'età / solo papà),
+  quando (inizio tra 1 ora e 90 giorni, durata), dove (luogo **pubblico** su `flutter_map` o per
+  ricerca, nome e indirizzo, conferma obbligatoria), partecipanti (2–30) e costo, riepilogo
+- Modifica (con avviso "data o luogo cambiati") e annullamento, solo l'organizzatore
+- Eventi entro 25 km dal luogo attivo, in elenco e su mappa, con filtri Questa settimana,
+  Weekend, Gratis, Con bambini / Solo papà; scheda "I miei"
+- Partecipa / Non vengo più; un evento pieno non accetta altri (transazione)
+- Chat dell'evento per i soli partecipanti (motore di M4, pallino "nuovi messaggi")
+- Segnala evento (anche "non è un luogo pubblico"); blocchi; nessuna foto negli eventi
+- **M5b (dopo Blaze):** presenze segnate dall'organizzatore, valutazione dei presenti, assenze
+  senza preavviso, livello Affidabile
+
+**Milestone completata quando** (senza M5b)
+1. Non si può creare un evento nel passato, oltre 90 giorni, senza i campi obbligatori o senza
+   la conferma del luogo pubblico.
 2. Con N posti, due partecipazioni contemporanee sull'ultimo posto ne accettano una sola.
 3. Solo l'organizzatore può modificare o annullare; un evento annullato non accetta
    partecipazioni ed è indicato come annullato.
 4. Solo i partecipanti leggono e scrivono la chat dell'evento; chi si ritira perde l'accesso.
 5. La mappa mostra gli eventi vicini e mai la posizione di un papà.
+6. I criteri CE1–CE33 di eventi.md sono verificati.
 
-**Dipendenze:** M1 per gli eventi; M4 per la chat dell'evento. La parte eventi può essere
+**Dipendenze:** P5.0 (barra della città) e M4 (motore della chat); M5b dopo il passaggio a Blaze di M6. La parte eventi può essere
 avviata in parallelo a M3/M4 se c'è capacità.
 
 ---
@@ -332,7 +343,8 @@ lavoro della relativa milestone.
 | 5 | `contatti.md` | M3 | Richiesta, accettazione, rifiuto, rimozione (**scritta**, P3.1) |
 | 6 | `sicurezza.md` | M3 (trasversale) | Blocca e segnala per utenti, messaggi ed eventi; effetti del blocco in ogni sezione (**scritta**, P3.1) |
 | 7 | `chat.md` | M4 (e M5) | Chat 1:1 e motore riusabile per la chat dell'evento (**scritta**, P4.1) |
-| 8 | `eventi.md` | M5 | Creazione, modifica, annullamento, mappa, partecipazione, chat dell'evento |
+| 8 | `citta-ricerca.md` | P5.0 | Barra della città, luogo attivo, zona di casa facoltativa, elenco dei comuni (**scritta**, P5.0) |
+| 8b | `eventi.md` | M5 | Creazione, modifica, annullamento, mappa, partecipazione, chat dell'evento (**scritta**, P5.1) |
 | 9 | `notifiche.md` | M6 | Tipi di notifica, preferenze, Cloud Functions |
 | 10 | `eliminazione-account.md` | M6 | Flusso, dati cancellati o anonimizzati, Cloud Function |
 | 11 | `rilascio-beta.md` | M7 | Accesso con Apple, checklist di pubblicazione, ambiente di produzione |
