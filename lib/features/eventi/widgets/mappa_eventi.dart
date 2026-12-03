@@ -2,15 +2,23 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import '../../../core/geo/geohash.dart';
 import '../../../core/testi/testi_eventi.dart';
 import '../../../core/theme/spaziature_app.dart';
+import '../../../providers/stile_mappa_provider.dart';
 
-/// Fornitore delle tile della mappa. In produzione scarica da OpenStreetMap;
-/// i test lo sostituiscono con uno che non usa la rete.
-final fornitoreTileEventiProvider = Provider<TileProvider>(
-  (ref) => NetworkTileProvider(),
+/// Costruisce il livello delle tessere vettoriali dato lo stile. In
+/// produzione è `VectorTileLayer`; i test lo sostituiscono con un livello
+/// vuoto perché il disegno vettoriale lascia timer attivi.
+final costruttoreTessereProvider = Provider<Widget Function(Style stile)>(
+  (ref) =>
+      (stile) => VectorTileLayer(
+        tileProviders: stile.providers,
+        theme: stile.theme,
+        sprites: stile.sprites,
+      ),
 );
 
 /// Un segnaposto sulla mappa: un luogo pubblico di un evento (mai un papà).
@@ -32,9 +40,10 @@ class SegnapostoEvento {
 
 LatLng _latLng(Punto p) => LatLng(p.latitudine, p.longitudine);
 
-/// Mappa `flutter_map` degli eventi (eventi.md §3.2, §3.3): attribuzione
-/// delle tile sempre visibile, nessun segnaposto dell'utente. Se le tile non
-/// si caricano mostra "Mappa non disponibile" sopra uno sfondo neutro.
+/// Mappa degli eventi (eventi.md §3.2, §3.3) con tile vettoriali OpenFreeMap:
+/// lo stile arriva da [stileMappaProvider]. Attribuzione sempre visibile,
+/// nessun segnaposto dell'utente. Se lo stile non si carica mostra il
+/// riquadro "Mappa non disponibile" con l'indirizzo e "Riprova".
 class MappaEventi extends ConsumerStatefulWidget {
   const MappaEventi({
     super.key,
@@ -45,7 +54,11 @@ class MappaEventi extends ConsumerStatefulWidget {
     this.onTocco,
     this.altezza,
     this.etichetta = TestiEventi.mappaEtichetta,
+    this.indirizzo,
   });
+
+  /// Indirizzo testuale del luogo, mostrato se la mappa non è disponibile.
+  final String? indirizzo;
 
   final Punto centro;
   final double zoom;
@@ -65,7 +78,6 @@ class MappaEventi extends ConsumerStatefulWidget {
 
 class _MappaEventiState extends ConsumerState<MappaEventi> {
   final _controller = MapController();
-  bool _tileNonCaricate = false;
 
   @override
   void didUpdateWidget(MappaEventi vecchia) {
@@ -87,16 +99,64 @@ class _MappaEventiState extends ConsumerState<MappaEventi> {
     super.dispose();
   }
 
-  void _segnalaErrore() {
-    if (_tileNonCaricate || !mounted) return;
-    setState(() => _tileNonCaricate = true);
-  }
-
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
-    final mappa = FlutterMap(
+    final stile = ref.watch(stileMappaProvider);
+    final mappa = stile.when(
+      data: (st) => _mappa(st, colori),
+      loading: () => Center(
+        child: Semantics(
+          label: TestiEventi.mappaCaricamento,
+          child: const CircularProgressIndicator(key: Key('mappa_caricamento')),
+        ),
+      ),
+      error: (_, _) => _Ripiego(
+        indirizzo: widget.indirizzo,
+        onRiprova: () => ref.invalidate(stileMappaProvider),
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: widget.etichetta,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(SpaziatureApp.raggio),
+        child: SizedBox(
+          height: widget.altezza,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: colori.surfaceContainerHighest),
+              mappa,
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  key: const Key('mappa_attribuzione'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SpaziatureApp.xs + 2,
+                    vertical: 2,
+                  ),
+                  color: colori.surface.withValues(alpha: 0.85),
+                  child: Text(
+                    CostantiMappa.attribuzione,
+                    style: tema.textTheme.labelSmall?.copyWith(
+                      color: colori.onSurface,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mappa(Style stile, ColorScheme colori) {
+    return FlutterMap(
       mapController: _controller,
       options: MapOptions(
         initialCenter: _latLng(widget.centro),
@@ -113,13 +173,7 @@ class _MappaEventiState extends ConsumerState<MappaEventi> {
             : (_, p) => widget.onTocco!(Punto(p.latitude, p.longitude)),
       ),
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'it.popi.app',
-          tileProvider: ref.watch(fornitoreTileEventiProvider),
-          errorTileCallback: (_, _, _) => _segnalaErrore(),
-          tileDisplay: const TileDisplay.fadeIn(),
-        ),
+        ref.watch(costruttoreTessereProvider)(stile),
         MarkerLayer(
           markers: [
             for (final s in widget.segnaposti)
@@ -145,51 +199,50 @@ class _MappaEventiState extends ConsumerState<MappaEventi> {
               ),
           ],
         ),
-        SimpleAttributionLayer.singleLink(
-          text: TestiEventi.attribuzioneMappa,
-          backgroundColor: colori.surface.withValues(alpha: 0.85),
-          foregroundColor: colori.onSurface,
-        ),
       ],
     );
-    return Semantics(
-      container: true,
-      label: widget.etichetta,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(SpaziatureApp.raggio),
-        child: SizedBox(
-          height: widget.altezza,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ColoredBox(color: colori.surfaceContainerHighest),
-              mappa,
-              if (_tileNonCaricate)
-                Positioned(
-                  top: SpaziatureApp.s,
-                  left: SpaziatureApp.s,
-                  right: SpaziatureApp.s,
-                  child: Center(
-                    child: Container(
-                      key: const Key('mappa_non_disponibile'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SpaziatureApp.m,
-                        vertical: SpaziatureApp.s,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colori.surface,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: colori.outline),
-                      ),
-                      child: Text(
-                        TestiEventi.mappaNonDisponibile,
-                        style: tema.textTheme.labelLarge,
-                      ),
-                    ),
-                  ),
+  }
+}
+
+/// Ripiego senza mappa: messaggio, indirizzo testuale e "Riprova".
+class _Ripiego extends StatelessWidget {
+  const _Ripiego({required this.indirizzo, required this.onRiprova});
+
+  final String? indirizzo;
+  final VoidCallback onRiprova;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(SpaziatureApp.m),
+        child: Column(
+          key: const Key('mappa_non_disponibile'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.map_outlined, color: tema.colorScheme.onSurfaceVariant),
+            const SizedBox(height: SpaziatureApp.xs),
+            Text(
+              TestiEventi.mappaNonDisponibile,
+              style: tema.textTheme.titleSmall,
+              textAlign: TextAlign.center,
+            ),
+            if (indirizzo != null && indirizzo!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: SpaziatureApp.xs),
+                child: Text(
+                  indirizzo!,
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.bodyMedium,
                 ),
-            ],
-          ),
+              ),
+            TextButton(
+              key: const Key('mappa_riprova'),
+              onPressed: onRiprova,
+              child: const Text(TestiEventi.mappaRiprova),
+            ),
+          ],
         ),
       ),
     );

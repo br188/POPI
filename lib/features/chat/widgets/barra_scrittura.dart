@@ -14,9 +14,23 @@ import '../../../models/validatori_contatti_chat.dart';
 /// - da 900 caratteri compare il contatore "950/1000"; a 1000 il campo non
 ///   accetta altro; un testo incollato più lungo è troncato con un avviso.
 class BarraScrittura extends StatefulWidget {
-  const BarraScrittura({super.key, required this.onInvia});
+  const BarraScrittura({
+    super.key,
+    required this.onInvia,
+    this.avviso,
+    this.testoVietato,
+    this.erroreVietato,
+  });
 
   final ErroreTestoMessaggio? Function(String testo) onInvia;
+
+  /// Avviso fisso e discreto sopra il campo (chat dell'evento).
+  final String? avviso;
+
+  /// Controllo prima dell'invio: se `true` il messaggio non parte e si
+  /// mostra [erroreVietato].
+  final bool Function(String testo)? testoVietato;
+  final String? erroreVietato;
 
   @override
   State<BarraScrittura> createState() => _BarraScritturaState();
@@ -25,6 +39,7 @@ class BarraScrittura extends StatefulWidget {
 class _BarraScritturaState extends State<BarraScrittura> {
   final _controller = TextEditingController();
   final _troncato = ValueNotifier<bool>(false);
+  bool _vietato = false;
 
   @override
   void dispose() {
@@ -37,11 +52,15 @@ class _BarraScritturaState extends State<BarraScrittura> {
 
   void _invia() {
     if (!_puoInviare) return;
+    if (widget.testoVietato?.call(_controller.text) ?? false) {
+      setState(() => _vietato = true);
+      return;
+    }
     final errore = widget.onInvia(_controller.text);
     if (errore == null) {
       _controller.clear();
       _troncato.value = false;
-      setState(() {});
+      setState(() => _vietato = false);
     }
   }
 
@@ -87,6 +106,43 @@ class _BarraScritturaState extends State<BarraScrittura> {
                       )
                     : const SizedBox.shrink(),
               ),
+              if (_vietato && widget.erroreVietato != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: SpaziatureApp.xs),
+                    child: Text(
+                      widget.erroreVietato!,
+                      key: const Key('chat_testo_vietato'),
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: colori.error,
+                      ),
+                    ),
+                  ),
+                ),
+              if (widget.avviso != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SpaziatureApp.xs),
+                  child: Row(
+                    key: const Key('chat_avviso_privacy'),
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: colori.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: SpaziatureApp.xs),
+                      Expanded(
+                        child: Text(
+                          widget.avviso!,
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: colori.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -104,7 +160,7 @@ class _BarraScritturaState extends State<BarraScrittura> {
                           onTroncato: () => _troncato.value = true,
                         ),
                       ],
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) => setState(() => _vietato = false),
                       decoration: InputDecoration(
                         hintText: TestiChat.scritturaSegnaposto,
                         isDense: true,

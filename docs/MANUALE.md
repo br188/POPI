@@ -1460,3 +1460,11 @@ sull'emulatore con `test/regole/regole_eventi.dart`.
    con una funzione finta (nessuna rete).
 4. **Consensi.** `VersioniConsensi.informativa` diventa `2027-02-eventi-mappe-provvisoria`:
    chi aveva accettato la precedente deve riaccettare.
+
+## Mappe vettoriali, informativa P5 e avviso nella chat dell'evento
+
+Capitolo breve su tre ritocchi di P5.
+
+1. **Informativa.** I paragrafi di `docs/specifiche/informativa-P5.md` (città che guardi con cella di 5 km, zona di casa, eventi, ricerca del luogo, mappe, fonti) sono copiati in `lib/core/testi/testi_legali.dart`. La versione `2027-02-eventi-mappe-provvisoria` vive in `VersioniConsensi`: chi ha la versione precedente torna ai Consensi.
+2. **Mappa.** `MappaEventi` non usa più le immagini di OpenStreetMap. Legge lo stile con `ref.watch(stileMappaProvider)` e disegna `VectorTileLayer` (pacchetto `vector_map_tiles`) dentro la `FlutterMap`. Tre stati: caricamento (indicatore), dati (mappa), errore (riquadro "Mappa non disponibile", indirizzo testuale e "Riprova" che fa `ref.invalidate(stileMappaProvider)`). L'attribuzione `CostantiMappa.attribuzione` è un riquadro in basso a destra, sempre visibile, anche in caricamento e in errore. Nei test si sostituiscono `caricatoreStileProvider` (stile finto) e `costruttoreTessereProvider` (livello vuoto, perché il disegno vettoriale lascia timer attivi).
+3. **Chat dell'evento.** `BarraScrittura` accetta `avviso` (riga fissa "Non condividere telefono o indirizzo.") e `testoVietato` (qui `testoVietatoNellaChatEvento`): se il testo contiene telefono o email il messaggio non parte e compare l'errore in rosso, che sparisce appena si modifica il testo.

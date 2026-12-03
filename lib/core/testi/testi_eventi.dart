@@ -57,7 +57,8 @@ class TestiEventi {
 
   // --- Mappa ---
   static const String mappaNonDisponibile = 'Mappa non disponibile';
-  static const String attribuzioneMappa = '© OpenStreetMap';
+  static const String mappaCaricamento = 'Carico la mappa';
+  static const String mappaRiprova = 'Riprova';
   static const String mappaEtichetta =
       'Mappa degli eventi. Nessun papà compare sulla mappa.';
   static const String mappaSuggerimento =
@@ -375,6 +376,11 @@ class TestiEventi {
   static const String chatChiusa = 'La chat è chiusa.';
   static const String chatEventoRiga =
       'Chat dell\'evento: la leggono solo i partecipanti. Solo testo.';
+  static const String chatAvvisoContatti =
+      'Non condividere telefono o indirizzo.';
+  static const String chatTestoVietato =
+      'Il messaggio sembra contenere un telefono o un\'email: toglili per '
+      'inviarlo. Accordatevi sul luogo dall\'evento, non in chat.';
   static const String vediEvento = 'Vedi l\'evento';
   static const String chatVuotaTitolo = 'Nessun messaggio, per ora.';
   static const String chatVuotaTesto =

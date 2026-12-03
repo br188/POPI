@@ -378,7 +378,12 @@ class _Piede extends StatelessWidget {
     );
     switch (stato.motivoSolaLettura) {
       case null:
-        return BarraScrittura(onInvia: (t) => onInvia(t));
+        return BarraScrittura(
+          onInvia: (t) => onInvia(t),
+          avviso: TestiEventi.chatAvvisoContatti,
+          testoVietato: testoVietatoNellaChatEvento,
+          erroreVietato: TestiEventi.chatTestoVietato,
+        );
       case MotivoSolaLetturaEvento.chiusa:
         return riquadro(
           Semantics(

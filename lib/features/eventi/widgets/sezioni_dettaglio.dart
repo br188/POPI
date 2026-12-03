@@ -191,6 +191,7 @@ class SezioneLuogo extends StatelessWidget {
           altezza: 140,
           interattiva: false,
           etichetta: TestiEventi.mappaLuogoEtichetta,
+          indirizzo: e.luogoNome,
           segnaposti: [
             SegnapostoEvento(
               id: e.id,

@@ -4,12 +4,11 @@
 // Riferimenti: eventi.md §3, §9 e criteri CE1–CE3, CE5, CE11, CE14, CE16,
 // CE19, CE21, CE25, CE27, CE33.
 
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart'
     show Checkbox, FilledButton, ListTile, TextField;
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popi/core/app/popi_app.dart';
@@ -22,25 +21,52 @@ import 'package:popi/models/errore_eventi.dart';
 import 'package:popi/models/evento.dart';
 import 'package:popi/providers/eventi_provider.dart';
 import 'package:popi/providers/servizi_provider.dart';
+import 'package:popi/providers/stile_mappa_provider.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart';
+import 'package:vector_tile_renderer/vector_tile_renderer.dart' show ThemeReader;
 
 import '../providers/finti_eventi.dart';
 import '../providers/finti_vicini.dart';
 import 'aiuti_messaggi.dart';
 
-final _png = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
-  '60e6kgAAAABJRU5ErkJggg==',
-);
-
-/// Tile finte: nessuna rete nei test.
-class _TileFinte extends TileProvider {
+/// Fornitore di tessere vuote: nessuna rete nei test.
+class _TessereVuote extends VectorTileProvider {
   @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
-      MemoryImage(_png);
+  Future<Uint8List> provide(TileIdentity tile) async => Uint8List(0);
+  @override
+  int get maximumZoom => 14;
+  @override
+  int get minimumZoom => 0;
+  @override
+  TileOffset get tileOffset => TileOffset.DEFAULT;
 }
+
+/// Stile con una sola sorgente e un livello: si disegna senza rete.
+Style _stileVuoto() => Style(
+  theme: ThemeReader().read({
+    'version': 8,
+    'name': 'prova',
+    'sources': {
+      'openmaptiles': {'type': 'vector'},
+    },
+    'layers': [
+      {
+        'id': 'acqua',
+        'type': 'fill',
+        'source': 'openmaptiles',
+        'source-layer': 'water',
+        'paint': {'fill-color': '#9cc'},
+      },
+    ],
+  }),
+  providers: TileProviders({'openmaptiles': _TessereVuote()}),
+);
 
 class AmbienteEventi extends AmbienteMessaggi {
   AmbienteEventi({super.nascosto});
+
+  /// Se valorizzato sostituisce lo stile vuoto (es. per simulare errori).
+  Style? stileMappa;
 
   final luogo = ServizioLuogoFinto();
 
@@ -94,7 +120,13 @@ Future<AmbienteEventi> apri(
         selettoreImmaginiProvider.overrideWithValue(b.selettore),
         orologioProvider.overrideWithValue(oraDiProva),
         servizioLuogoProvider.overrideWithValue(a.luogo),
-        fornitoreTileEventiProvider.overrideWithValue(_TileFinte()),
+        // Nessuna rete nei test: stile vuoto (nessuna tessera da scaricare).
+        costruttoreTessereProvider.overrideWithValue(
+          (_) => const SizedBox.shrink(),
+        ),
+        caricatoreStileProvider.overrideWithValue(
+          () async => a.stileMappa ?? _stileVuoto(),
+        ),
         ...a.f.override,
       ],
       child: const PopiApp(),
@@ -188,7 +220,8 @@ void main() {
       expect(chiave('eventi_mappa'), findsOneWidget);
       expect(chiave('segnaposto_e1'), findsOneWidget);
       expect(chiave('segnaposto_roma'), findsNothing);
-      expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+      expect(chiave('mappa_attribuzione'), findsOneWidget);
+      expect(find.textContaining('OpenFreeMap'), findsOneWidget);
       // Più eventi nello stesso parco: il tocco ne sceglie uno.
       await t.tap(chiave('segnaposto_e1'), warnIfMissed: false);
       await t.pumpAndSettle();
