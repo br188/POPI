@@ -4,26 +4,138 @@
       "collectionGroup": "contatti",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "destinatario", "order": "ASCENDING" },
-        { "fieldPath": "stato", "order": "ASCENDING" },
-        { "fieldPath": "creataIl", "order": "DESCENDING" }
+        {
+          "fieldPath": "destinatario",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "creataIl",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "contatti",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "mittente", "order": "ASCENDING" },
-        { "fieldPath": "stato", "order": "ASCENDING" },
-        { "fieldPath": "creataIl", "order": "DESCENDING" }
+        {
+          "fieldPath": "mittente",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "creataIl",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "contatti",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "membri", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "stato", "order": "ASCENDING" }
+        {
+          "fieldPath": "membri",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "eventi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "geohash4",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "inizio",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "eventi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "geohash4",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "gratuito",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "inizio",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "eventi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "geohash4",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "conBambini",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "inizio",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "eventi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "geohash4",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "stato",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "gratuito",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "conBambini",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "inizio",
+          "order": "ASCENDING"
+        }
       ]
     }
   ],

@@ -97,8 +97,12 @@ service cloud.firestore {
     // BUG-008: `ultimaRichiesta`, l'id della coppia dell'ultima richiesta
     // contata (vedi contatoreAumentato).
     function campiUtenteAmmessi() {
+      // P5.2 (eventi.md §5.3): `eventiGiorno`, `eventiNelGiorno` e
+      // `ultimoEvento`, il contatore degli eventi creati (come quello delle
+      // richieste, con l'id dell'ultimo evento contato).
       return campiUtente().concat(['cittaManuale', 'raggioKm',
-        'richiesteGiorno', 'richiesteNelGiorno', 'ultimaRichiesta']);
+        'richiesteGiorno', 'richiesteNelGiorno', 'ultimaRichiesta',
+        'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento']);
     }
 
     // Massimo di nuove richieste di contatto al giorno UTC
@@ -128,6 +132,35 @@ service cloud.firestore {
           && d.get('richiesteNelGiorno', null) is int
           && d.richiesteNelGiorno == richiesteFatteOggi(p) + 1
           && d.richiesteNelGiorno <= richiesteMassimeAlGiorno());
+    }
+
+    // ---------- Contatore degli eventi creati (P5.2, eventi.md §5.3) ----------
+
+    // Massimo di eventi creati al giorno UTC (CostantiEventi.eventiMassimiAlGiorno).
+    function eventiMassimiAlGiorno() {
+      return 3;
+    }
+
+    // Eventi già creati OGGI secondo il documento [dati].
+    function eventiFattiOggi(dati) {
+      return ('eventiGiorno' in dati && dati.eventiGiorno == request.time.date())
+        ? dati.eventiNelGiorno
+        : 0;
+    }
+
+    // Il contatore in un aggiornamento di utenti (RE6): o resta com'è, o
+    // diventa "oggi" con il numero aumentato esattamente di 1, mai oltre 3.
+    function contatoreEventiValido() {
+      let d = request.resource.data;
+      let p = resource.data;
+      return (d.get('eventiGiorno', null) == p.get('eventiGiorno', null)
+          && d.get('eventiNelGiorno', null) == p.get('eventiNelGiorno', null)
+          && d.get('ultimoEvento', null) == p.get('ultimoEvento', null))
+        || (d.get('eventiGiorno', null) == request.time.date()
+          && d.get('eventiNelGiorno', null) is int
+          && d.eventiNelGiorno == eventiFattiOggi(p) + 1
+          && d.eventiNelGiorno <= eventiMassimiAlGiorno()
+          && d.get('ultimoEvento', null) is string);
     }
 
     // Raggi di ricerca ammessi (CostantiVicini.raggiAmmessiKm). `is int`
@@ -163,7 +196,11 @@ service cloud.firestore {
         && (!('ultimaRichiesta' in dati)
           || (dati.ultimaRichiesta is string
             && dati.ultimaRichiesta.size() >= 3
-            && dati.ultimaRichiesta.size() <= 300));
+            && dati.ultimaRichiesta.size() <= 300))
+        && (!('ultimoEvento' in dati)
+          || (dati.ultimoEvento is string
+            && dati.ultimoEvento.size() >= 1
+            && dati.ultimoEvento.size() <= 100));
     }
 
     // In aggiornamento un campo data può restare com'era oppure diventare
@@ -196,7 +233,7 @@ service cloud.firestore {
         && request.resource.data.creatoIl == request.time
         && request.resource.data.aggiornatoIl == request.time
         && !request.resource.data.keys().hasAny(['richiesteGiorno', 'richiesteNelGiorno',
-          'ultimaRichiesta']);
+          'ultimaRichiesta', 'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento']);
 
       // R11, RP22, RV11, RC16 (contatore) consentiti; RC17 negati; R2, R12, R13, RP23, RV12–RV14 negati.
       allow update: if proprietario(uid)
@@ -206,7 +243,8 @@ service cloud.firestore {
         && dataInvariataOAdesso('maggiorenneDichiaratoIl')
         && consensoAggiornatoCorrettamente('informativaVersione', 'informativaAccettataIl')
         && consensoAggiornatoCorrettamente('terminiVersione', 'terminiAccettatiIl')
-        && contatoreRichiesteValido();
+        && contatoreRichiesteValido()
+        && contatoreEventiValido();
 
       // R14: nessuno cancella il proprio documento dal client
       // (lo farà la Cloud Function di eliminazione account in M6).
@@ -719,8 +757,26 @@ service cloud.firestore {
     }
 
     // Motivi (MotivoSegnalazione in lib/models/segnalazione.dart).
+    // `luogoNonPubblico` vale solo per gli eventi (RE25).
     function motiviSegnalazione() {
       return ['profiloFalso', 'molestie', 'spam', 'inappropriato', 'minori', 'altro'];
+    }
+
+    // Motivi di un evento (motiviSegnalazioneEvento, eventi.md §7.4).
+    function motiviSegnalazioneEvento() {
+      return ['luogoNonPubblico', 'spam', 'inappropriato', 'minori', 'altro'];
+    }
+
+    // Segnalazione di un evento (RE25): niente campi del messaggio,
+    // `eventoId` di un evento esistente e `segnalato` = il suo organizzatore.
+    function segnalazioneEventoValida(d) {
+      return d.chatId == null
+        && d.messaggioId == null
+        && d.testoMessaggio == null
+        && d.eventoId is string
+        && d.motivo in motiviSegnalazioneEvento()
+        && exists(percorsoEvento(d.eventoId))
+        && get(percorsoEvento(d.eventoId)).data.organizzatore == d.segnalato;
     }
 
     // Nota di 0–500 caratteri; con "altro" almeno un carattere non spazio (RG2).
@@ -740,7 +796,10 @@ service cloud.firestore {
         && d.testoMessaggio is string
         && d.motivo != 'profiloFalso'
         && exists(percorsoChat)
-        && request.auth.uid in get(percorsoChat).data.membri
+        && (get(percorsoChat).data.tipo == 'diretta'
+          ? request.auth.uid in get(percorsoChat).data.membri
+          : (get(percorsoChat).data.tipo == 'evento'
+            && partecipa(get(percorsoChat).data.evento, request.auth.uid)))
         && exists(percorsoMessaggio)
         && get(percorsoMessaggio).data.autore == d.segnalato
         && get(percorsoMessaggio).data.testo == d.testoMessaggio;
@@ -751,22 +810,29 @@ service cloud.firestore {
       allow get, list: if false;
 
       // RG1, RG5, RG10 consentiti; RG2–RG4, RG6, RG9 negati.
+      // P5.2: `eventoId` solo (e sempre) nelle segnalazioni di tipo
+      // `evento` (RE25); `luogoNonPubblico` solo per gli eventi.
       allow create: if verificato()
-        && request.resource.data.keys().hasOnly(campiSegnalazione())
+        && request.resource.data.keys().hasOnly(campiSegnalazione().concat(['eventoId']))
         && request.resource.data.keys().hasAll(campiSegnalazione())
         && request.resource.data.autore == request.auth.uid
         && request.resource.data.segnalato is string
         && request.resource.data.segnalato != request.auth.uid
         && exists(/databases/$(database)/documents/profili/$(request.resource.data.segnalato))
-        && request.resource.data.motivo in motiviSegnalazione()
         && notaValida(request.resource.data.nota, request.resource.data.motivo)
         && request.resource.data.creataIl == request.time
         && ((request.resource.data.tipo == 'utente'
+            && request.resource.data.motivo in motiviSegnalazione()
+            && !('eventoId' in request.resource.data)
             && request.resource.data.chatId == null
             && request.resource.data.messaggioId == null
             && request.resource.data.testoMessaggio == null)
           || (request.resource.data.tipo == 'messaggio'
-            && segnalazioneMessaggioValida(request.resource.data)));
+            && request.resource.data.motivo in motiviSegnalazione()
+            && !('eventoId' in request.resource.data)
+            && segnalazioneMessaggioValida(request.resource.data))
+          || (request.resource.data.tipo == 'evento'
+            && segnalazioneEventoValida(request.resource.data)));
 
       // RG8: mai modificate né cancellate dal client.
       allow update, delete: if false;
@@ -807,16 +873,36 @@ service cloud.firestore {
         && profiloNonSospeso(request.auth.uid);
     }
 
+    // Chat dell'evento (P5.2, eventi.md §3.8): leggono i partecipanti
+    // attuali, organizzatore compreso (RE20). Nessun controllo di blocco:
+    // due papà bloccati tra loro all'evento di un terzo si filtrano sul
+    // telefono (§7.5).
+    function puoLeggereEvento(chat) {
+      return partecipa(chat.evento, request.auth.uid);
+    }
+
+    // Chat dell'evento: scrivono i partecipanti con il profilo non sospeso,
+    // se l'evento è attivo e finito da meno di 7 giorni (RE20, RE21).
+    function puoScrivereEvento(chat) {
+      let evento = get(percorsoEvento(chat.evento)).data;
+      return puoLeggereEvento(chat)
+        && evento.stato == 'attivo'
+        && request.time < evento.fine + duration.value(7, 'd')
+        && profiloNonSospeso(request.auth.uid);
+    }
+
     function puoLeggereChat(chatId) {
       let chat = get(percorsoChat(chatId)).data;
       return verificato()
-        && chat.tipo == 'diretta' && puoLeggereDiretta(chat);
+        && ((chat.tipo == 'diretta' && puoLeggereDiretta(chat))
+          || (chat.tipo == 'evento' && puoLeggereEvento(chat)));
     }
 
     function puoScrivereChat(chatId) {
       let chat = get(percorsoChat(chatId)).data;
       return verificato()
-        && chat.tipo == 'diretta' && puoScrivereDiretta(chatId, chat);
+        && ((chat.tipo == 'diretta' && puoScrivereDiretta(chatId, chat))
+          || (chat.tipo == 'evento' && puoScrivereEvento(chat)));
     }
 
     // Il messaggio appena scritto: campi esatti, autore = chi scrive, testo
@@ -834,26 +920,53 @@ service cloud.firestore {
 
     // Strategia di riepilogo della chat diretta (RiepilogoDiretta): a fine
     // scrittura ENTRAMBI i riepiloghi puntano a questo messaggio (RM2).
+    // Strategia della chat dell'evento (RiepilogoEvento, RE22): a fine
+    // scrittura `ultimoMessaggio` della chat punta a questo messaggio.
     function riepiloghiAggiornati(chatId, messaggioId) {
       let chat = get(percorsoChat(chatId)).data;
-      return chat.tipo == 'diretta'
-        && getAfter(percorsoRiepilogo(chat.membri[0], chatId)).data.ultimoMessaggio.id == messaggioId
-        && getAfter(percorsoRiepilogo(chat.membri[1], chatId)).data.ultimoMessaggio.id == messaggioId;
+      return (chat.tipo == 'diretta'
+          && getAfter(percorsoRiepilogo(chat.membri[0], chatId)).data.ultimoMessaggio.id == messaggioId
+          && getAfter(percorsoRiepilogo(chat.membri[1], chatId)).data.ultimoMessaggio.id == messaggioId)
+        || (chat.tipo == 'evento'
+          && getAfter(percorsoChat(chatId)).data.ultimoMessaggio.id == messaggioId);
+    }
+
+    // RE22: aggiornamento di `chat/evento_{id}` nel batch di invio: cambia
+    // solo `ultimoMessaggio`, che copia il messaggio nato in questa scrittura
+    // (autore = chi scrive, primi 100 caratteri del testo, stessa ora).
+    function ultimoMessaggioEventoValido(chatId) {
+      let u = request.resource.data.ultimoMessaggio;
+      let messaggio = getAfter(percorsoMessaggio(chatId, u.id)).data;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoMessaggio'])
+        && u.keys().hasOnly(['id', 'autore', 'testo', 'inviatoIl'])
+        && u.keys().hasAll(['id', 'autore', 'testo', 'inviatoIl'])
+        && u.id is string
+        && !exists(percorsoMessaggio(chatId, u.id))
+        && messaggio.autore == request.auth.uid
+        && u.autore == request.auth.uid
+        && u.inviatoIl == request.time
+        && messaggio.inviatoIl == request.time
+        && (messaggio.testo.size() <= 100
+          ? u.testo == messaggio.testo
+          : u.testo == messaggio.testo[0:100]);
     }
 
     match /chat/{chatId} {
       // RM16: i due uid dell'id leggono la chat, anche prima che esista; C
       // negato; nessuna query sull'intera collezione.
+      // P5.2: la chat di un evento la leggono i partecipanti (RE20).
       allow get: if verificato()
         && (resource == null
           ? request.auth.uid in chatId.split('_')
-          : (resource.data.tipo == 'diretta' && request.auth.uid in resource.data.membri));
+          : ((resource.data.tipo == 'diretta' && request.auth.uid in resource.data.membri)
+            || (resource.data.tipo == 'evento' && puoLeggereEvento(resource.data))));
       allow list: if false;
 
       // RM13: chat diretta creata da un membro con il contatto accettato
       // (anche nella stessa scrittura dell'accettazione, per questo
       // getAfter), senza blocchi, con i due riepiloghi nello stesso batch.
       allow create: if verificato()
+        && request.resource.data.tipo == 'diretta'
         && request.resource.data.keys().hasOnly(['tipo', 'membri', 'creataIl'])
         && request.resource.data.keys().hasAll(['tipo', 'membri', 'creataIl'])
         && request.resource.data.tipo == 'diretta'
@@ -870,8 +983,26 @@ service cloud.firestore {
         && existsAfter(percorsoRiepilogo(request.resource.data.membri[0], chatId))
         && existsAfter(percorsoRiepilogo(request.resource.data.membri[1], chatId));
 
-      // RM15: la chat è immutabile.
-      allow update, delete: if false;
+      // P5.2 (RE4): chat dell'evento creata nel batch T1 dall'organizzatore,
+      // insieme all'evento (assente prima, presente dopo).
+      allow create: if verificato()
+        && request.resource.data.tipo == 'evento'
+        && request.resource.data.keys().hasOnly(['tipo', 'evento', 'ultimoMessaggio', 'creataIl'])
+        && request.resource.data.keys().hasAll(['tipo', 'evento', 'ultimoMessaggio', 'creataIl'])
+        && request.resource.data.evento is string
+        && chatId == 'evento_' + request.resource.data.evento
+        && request.resource.data.ultimoMessaggio == null
+        && request.resource.data.creataIl == request.time
+        && !exists(percorsoEvento(request.resource.data.evento))
+        && getAfter(percorsoEvento(request.resource.data.evento)).data.organizzatore == request.auth.uid;
+
+      // RM15: la chat diretta è immutabile. P5.2 (RE22): la chat dell'evento
+      // cambia solo `ultimoMessaggio`, nel batch di un messaggio valido.
+      allow update: if verificato()
+        && resource.data.tipo == 'evento'
+        && puoScrivereEvento(resource.data)
+        && ultimoMessaggioEventoValido(chatId);
+      allow delete: if false;
 
       match /messaggi/{messaggioId} {
         // RM3, RM5, RM6: lettura ai membri senza blocchi. RM9: query con
@@ -927,6 +1058,7 @@ service cloud.firestore {
       // RM13, RM14: un riepilogo nasce solo insieme alla chat (chat assente
       // prima, presente dopo), da un membro, per un membro, vuoto.
       allow create: if verificato()
+        && request.resource.data.tipo == 'diretta'
         && !exists(percorsoChat(chatId))
         && existsAfter(percorsoChat(chatId))
         && request.auth.uid in getAfter(percorsoChat(chatId)).data.membri
@@ -944,14 +1076,309 @@ service cloud.firestore {
       // RM11: il proprietario azzera i propri non letti (unico campo).
       // RM1/RM12: aggiornamento nel batch di invio da un membro della chat.
       allow update: if verificato()
+        && resource.data.tipo == 'diretta'
         && ((proprietario(uid)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nonLetti'])
             && request.resource.data.nonLetti == 0)
           || (request.auth.uid in get(percorsoChat(chatId)).data.membri
             && aggiornamentoDiInvio(uid, chatId)));
 
-      // RM15: nessuna cancellazione dal client (pulizia in M6).
+      // P5.2 (RE23): il riepilogo di un evento lo scrive SOLO il
+      // proprietario. Nasce quando partecipa (T1/T2: la partecipazione
+      // esiste dopo la scrittura), cambia solo `lettoFinoA` (T8) e si
+      // cancella quando si ritira (T3) o scopre di essere stato tolto.
+      allow create: if proprietario(uid) && verificato()
+        && request.resource.data.tipo == 'evento'
+        && request.resource.data.keys().hasOnly(['tipo', 'evento', 'lettoFinoA', 'creataIl'])
+        && request.resource.data.keys().hasAll(['tipo', 'evento', 'lettoFinoA', 'creataIl'])
+        && request.resource.data.evento is string
+        && chatId == 'evento_' + request.resource.data.evento
+        && request.resource.data.lettoFinoA == request.time
+        && request.resource.data.creataIl == request.time
+        && existsAfter(percorsoPartecipazione(request.resource.data.evento, uid));
+      allow update: if proprietario(uid) && verificato()
+        && resource.data.tipo == 'evento'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lettoFinoA'])
+        && request.resource.data.lettoFinoA == request.time;
+
+      // RM15: il riepilogo di una chat diretta non si cancella (pulizia in
+      // M6); quello di un evento sì, dal proprietario (RE23).
+      allow delete: if proprietario(uid) && verificato()
+        && resource.data.tipo == 'evento';
+    }
+
+    // ---------- eventi/{id} (P5.2, eventi.md §5 e §8, RE1–RE26) ----------
+    //
+    // Nessuna Cloud Function: partecipazioni, contatore dei posti, chat e
+    // riepiloghi si tengono coerenti con batch e transazioni controllati qui
+    // con exists/existsAfter e get/getAfter (stato prima e dopo la scrittura).
+
+    function percorsoEvento(id) {
+      return /databases/$(database)/documents/eventi/$(id);
+    }
+
+    function percorsoPartecipazione(id, uid) {
+      return /databases/$(database)/documents/eventi/$(id)/partecipanti/$(uid);
+    }
+
+    // [uid] partecipa (ora, prima di questa scrittura) all'evento [id].
+    // L'organizzatore ha sempre la sua partecipazione (T1).
+    function partecipa(id, uid) {
+      return exists(percorsoPartecipazione(id, uid));
+    }
+
+    // Tutti e soli i campi di eventi.md §5.1 (RE3: niente `foto` né campi
+    // sconosciuti). Stesso elenco di Evento.campi.
+    function campiEvento() {
+      return ['organizzatore', 'titolo', 'descrizione', 'conBambini', 'fasceBambini',
+        'inizio', 'fine', 'luogoNome', 'indirizzo', 'comune', 'luogo', 'geohash4',
+        'luogoPubblicoConfermato', 'maxPartecipanti', 'numeroPartecipanti',
+        'gratuito', 'notaCosto', 'stato', 'motivoAnnullamento', 'annullatoIl',
+        'cambioImportanteIl', 'creatoIl', 'aggiornatoIl'];
+    }
+
+    // Campi che l'organizzatore può cambiare con la modifica (T4).
+    function campiModificabiliEvento() {
+      return ['titolo', 'descrizione', 'conBambini', 'fasceBambini', 'inizio', 'fine',
+        'luogoNome', 'indirizzo', 'comune', 'luogo', 'geohash4', 'maxPartecipanti',
+        'gratuito', 'notaCosto', 'aggiornatoIl', 'cambioImportanteIl'];
+    }
+
+    // Testi dell'evento (BUG-010, eventi.md §3.3): per restare sotto il
+    // limite di 1000 espressioni per richiesta, i controlli con le
+    // espressioni regolari si fanno UNA volta sui testi uniti da '|', un
+    // carattere che non è un separatore dei contatti camuffati: "123|456"
+    // non diventa un numero di 6 cifre né "www|x" un link.
+    // - email, link, 6+ cifre: titolo, descrizione, luogo, indirizzo, nota;
+    // - caratteri vietati e HTML: anche comune e motivo dell'annullamento;
+    // - a capo: ammesso solo nella descrizione (e nel motivo).
+    function testiEventoValidi(d) {
+      let righe = d.titolo + '|' + d.luogoNome + '|' + d.indirizzo + '|' + d.notaCosto;
+      let tutti = righe + '|' + d.comune + '|' + d.descrizione + '|' + d.motivoAnnullamento;
+      return !contenutoVietato(righe + '|' + d.descrizione)
+        && !caratteriVietati(tutti)
+        && !tagHtml(tutti)
+        && !(righe + '|' + d.comune).matches('(?s).*\\n.*');
+    }
+
+    // Controlli comuni a creazione e modifica (RE2, RE3, RE15).
+    function eventoValido(d) {
+      return d.keys().hasOnly(campiEvento())
+        && d.keys().hasAll(campiEvento())
+        && d.organizzatore is string
+        && testo(d.titolo, 5, 80)
+        && testo(d.descrizione, 10, 1000)
+        && testo(d.luogoNome, 2, 80)
+        && testo(d.indirizzo, 0, 150)
+        && testo(d.comune, 1, 60)
+        && testo(d.notaCosto, 0, 80)
+        && testo(d.motivoAnnullamento, 0, 200)
+        && testiEventoValidi(d)
+        && d.conBambini is bool
+        && listaValida(d.fasceBambini, fasceAmmesse(), 0, 6)
+        && (d.conBambini || d.fasceBambini.size() == 0)
+        && d.inizio is timestamp
+        && d.fine is timestamp
+        && d.fine >= d.inizio + duration.value(30, 'm')
+        && d.fine <= d.inizio + duration.value(12, 'h')
+        && d.luogo is latlng
+        && d.geohash4 is string
+        && d.geohash4.matches('^[0-9b-hjkmnp-z]{4}$')
+        && d.luogoPubblicoConfermato == true
+        && d.maxPartecipanti is int
+        && d.maxPartecipanti >= 2
+        && d.maxPartecipanti <= 30
+        && d.numeroPartecipanti is int
+        && d.numeroPartecipanti >= 1
+        && d.maxPartecipanti >= d.numeroPartecipanti
+        && d.gratuito is bool
+        && (!d.gratuito || d.notaCosto == '')
+        && d.stato in ['attivo', 'annullato', 'rimosso']
+        && (d.annullatoIl == null || d.annullatoIl is timestamp)
+        && (d.cambioImportanteIl == null || d.cambioImportanteIl is timestamp)
+        && d.creatoIl is timestamp
+        && d.aggiornatoIl is timestamp;
+    }
+
+    // Inizio tra 1 ora e 90 giorni dall'ora del SERVER (RE2).
+    function inizioAmmesso(inizio) {
+      return inizio >= request.time + duration.value(1, 'h')
+        && inizio <= request.time + duration.value(90, 'd');
+    }
+
+    // Il contatore di utenti/{me} conta QUESTO evento nella stessa scrittura
+    // (RE4, RE6). Come per le richieste (BUG-008) `ultimoEvento` deve essere
+    // l'id di questo evento: con un solo +1 non si creano due eventi.
+    function contatoreEventiAumentato(me, id) {
+      let percorso = /databases/$(database)/documents/utenti/$(me);
+      let dopo = getAfter(percorso).data;
+      return dopo.get('eventiGiorno', null) == request.time.date()
+        && dopo.get('eventiNelGiorno', null) == eventiFattiOggi(get(percorso).data) + 1
+        && dopo.get('ultimoEvento', null) == id;
+    }
+
+    // T4 (RE14, RE15): l'organizzatore cambia solo i campi modificabili di
+    // un evento attivo non ancora iniziato. Se cambiano inizio, fine o luogo
+    // `cambioImportanteIl` diventa l'ora del server, altrimenti resta com'era.
+    function modificaValida() {
+      let d = request.resource.data;
+      let p = resource.data;
+      let importante = d.inizio != p.inizio || d.fine != p.fine || d.luogo != p.luogo;
+      return p.organizzatore == request.auth.uid
+        && p.stato == 'attivo'
+        && request.time < p.inizio
+        && d.diff(p).affectedKeys().hasOnly(campiModificabiliEvento())
+        && eventoValido(d)
+        && d.aggiornatoIl == request.time
+        && (d.inizio == p.inizio || inizioAmmesso(d.inizio))
+        && (importante
+          ? d.cambioImportanteIl == request.time
+          : d.cambioImportanteIl == p.cambioImportanteIl);
+    }
+
+    // T5 (RE17): l'organizzatore annulla un evento attivo prima della fine.
+    // Un evento annullato non torna attivo (lo stato precedente deve essere
+    // `attivo`). `rimosso` lo scrive solo la console (RE15).
+    function annullamentoValido() {
+      let d = request.resource.data;
+      let p = resource.data;
+      return p.organizzatore == request.auth.uid
+        && p.stato == 'attivo'
+        && request.time < p.fine
+        && d.diff(p).affectedKeys()
+          .hasOnly(['stato', 'motivoAnnullamento', 'annullatoIl', 'aggiornatoIl'])
+        && d.stato == 'annullato'
+        && d.annullatoIl == request.time
+        && d.aggiornatoIl == request.time
+        && testoPulito(d.motivoAnnullamento, 0, 200)
+        && !tagHtml(d.motivoAnnullamento);
+    }
+
+    // T2 (RE9–RE11): +1 esatto, mai oltre il massimo, su un evento attivo e
+    // futuro, senza blocchi con l'organizzatore, con la MIA partecipazione
+    // creata in questa scrittura. Due T2 concorrenti sull'ultimo posto: il
+    // secondo vede il numero già aumentato e viene rifiutato (RE10).
+    function postoAggiunto(id) {
+      let d = request.resource.data;
+      let p = resource.data;
+      let me = request.auth.uid;
+      return d.diff(p).affectedKeys().hasOnly(['numeroPartecipanti'])
+        && d.numeroPartecipanti == p.numeroPartecipanti + 1
+        && d.numeroPartecipanti <= p.maxPartecipanti
+        && p.stato == 'attivo'
+        && request.time < p.inizio
+        && !partecipa(id, me)
+        && existsAfter(percorsoPartecipazione(id, me))
+        && !bloccoTra(me, p.organizzatore);
+    }
+
+    // T3 (RE13) e T6 (RE24): -1 esatto.
+    // - Un partecipante (non l'organizzatore) si ritira prima dell'inizio:
+    //   la SUA partecipazione c'era e non c'è più.
+    // - L'organizzatore toglie un papà che blocca: la cancellazione di
+    //   `partecipanti/{lui}` è controllata (con il blocco) nella regola dei
+    //   partecipanti, che a sua volta richiede questo -1. Rischio residuo:
+    //   l'organizzatore può abbassare il numero del PROPRIO evento senza
+    //   togliere nessuno (le regole non sanno quale partecipante cercare);
+    //   l'unico effetto è far entrare più papà del massimo nel suo evento.
+    function postoTolto(id) {
+      let d = request.resource.data;
+      let p = resource.data;
+      let me = request.auth.uid;
+      return d.diff(p).affectedKeys().hasOnly(['numeroPartecipanti'])
+        && d.numeroPartecipanti == p.numeroPartecipanti - 1
+        && d.numeroPartecipanti >= 1
+        && request.time < p.inizio
+        && (p.organizzatore == me
+          || (partecipa(id, me) && !existsAfter(percorsoPartecipazione(id, me))));
+    }
+
+    match /eventi/{id} {
+      // RE7: chi è verificato legge un evento, tranne con un blocco con
+      // l'organizzatore (in una delle due direzioni). Un evento `rimosso`
+      // dalla moderazione lo legge solo l'organizzatore.
+      allow get: if verificato()
+        && (resource.data.organizzatore == request.auth.uid
+          || (resource.data.stato != 'rimosso'
+            && !bloccoTra(request.auth.uid, resource.data.organizzatore)));
+
+      // RE8: solo query sugli eventi attivi con `limit` al massimo 50
+      // (CostantiEventi.limiteQueryRegole). I blocchi si filtrano sul
+      // telefono (le regole di una query non possono leggere altri documenti
+      // per ogni risultato).
+      allow list: if verificato()
+        && request.query.limit <= 50
+        && resource.data.stato == 'attivo';
+
+      // T1 (RE1); RE2–RE6 negati.
+      allow create: if verificato()
+        && eventoValido(request.resource.data)
+        && request.resource.data.organizzatore == request.auth.uid
+        && request.resource.data.numeroPartecipanti == 1
+        && request.resource.data.stato == 'attivo'
+        && request.resource.data.motivoAnnullamento == ''
+        && request.resource.data.annullatoIl == null
+        && request.resource.data.cambioImportanteIl == null
+        && request.resource.data.creatoIl == request.time
+        && request.resource.data.aggiornatoIl == request.time
+        && inizioAmmesso(request.resource.data.inizio)
+        && profiloDisponibile(request.auth.uid)
+        && existsAfter(percorsoPartecipazione(id, request.auth.uid))
+        && existsAfter(percorsoChat('evento_' + id))
+        && contatoreEventiAumentato(request.auth.uid, id);
+
+      // T4, T5 (organizzatore), T2, T3, T6 (numero dei partecipanti).
+      // RE15–RE17 negati.
+      allow update: if verificato()
+        && (modificaValida()
+          || annullamentoValido()
+          || postoAggiunto(id)
+          || postoTolto(id));
+
+      // RE18: un evento non si cancella dal client (resta per le
+      // segnalazioni; pulizia in M6).
       allow delete: if false;
+
+      match /partecipanti/{uid} {
+        // RE19: l'elenco lo leggono solo i partecipanti (organizzatore
+        // compreso); ognuno può controllare la PROPRIA partecipazione.
+        allow get: if verificato()
+          && (uid == request.auth.uid || partecipa(id, request.auth.uid));
+        allow list: if verificato() && partecipa(id, request.auth.uid);
+
+        // T1 (insieme all'evento) e T2 (RE9, RE11, RE12): solo per sé, due
+        // campi esatti (RE26: niente `presenza`).
+        allow create: if verificato()
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'iscrittoIl'])
+          && request.resource.data.keys().hasAll(['uid', 'iscrittoIl'])
+          && request.resource.data.uid == uid
+          && request.resource.data.iscrittoIl == request.time
+          && ((!exists(percorsoEvento(id))
+              && getAfter(percorsoEvento(id)).data.organizzatore == uid)
+            || (get(percorsoEvento(id)).data.stato == 'attivo'
+              && request.time < get(percorsoEvento(id)).data.inizio
+              && getAfter(percorsoEvento(id)).data.numeroPartecipanti
+                == get(percorsoEvento(id)).data.numeroPartecipanti + 1
+              && !bloccoTra(uid, get(percorsoEvento(id)).data.organizzatore)
+              && profiloNonSospeso(uid)));
+
+        // RE26: le partecipazioni non si modificano in M5.
+        allow update: if false;
+
+        // T3 (RE13): mi ritiro io, non organizzatore, prima dell'inizio, con
+        // il -1. T6 (RE24): l'organizzatore toglie un papà che ha bloccato
+        // (il blocco esiste dopo la scrittura), con il -1.
+        allow delete: if verificato()
+          && getAfter(percorsoEvento(id)).data.numeroPartecipanti
+            == get(percorsoEvento(id)).data.numeroPartecipanti - 1
+          && ((uid == request.auth.uid
+              && get(percorsoEvento(id)).data.organizzatore != uid
+              && request.time < get(percorsoEvento(id)).data.inizio)
+            || (get(percorsoEvento(id)).data.organizzatore == request.auth.uid
+              && uid != request.auth.uid
+              && existsAfter(/databases/$(database)/documents/blocchi/$(request.auth.uid + '_' + uid))));
+      }
     }
 
     // R15: qualsiasi altro percorso non ha regole, quindi è negato.
