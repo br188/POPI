@@ -157,7 +157,6 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
     final m = widget.messaggi;
     for (var i = 0; i < m.length; i++) {
       final msg = m[i];
-      righe.add(_bolla(msg));
       final precedenteMsg = i > 0 ? m[i - 1] : null;
       final inizioGruppo =
           precedenteMsg == null ||
@@ -168,9 +167,6 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
                 msg.inviatoIl!,
                 precedenteMsg.inviatoIl!,
               ));
-      if (widget.nomiSopraLeBolle && !msg.mio(widget.me) && inizioGruppo) {
-        righe.add(_nomeAutore(widget.nomeAutore(msg.autore), msg.id));
-      }
       final data = msg.inviatoIl;
       final precedente = i > 0 ? m[i - 1].inviatoIl : null;
       final nuovoGiorno =
@@ -184,6 +180,10 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
           ),
         );
       }
+      if (widget.nomiSopraLeBolle && !msg.mio(widget.me) && inizioGruppo) {
+        righe.add(_nomeAutore(widget.nomeAutore(msg.autore), msg.id));
+      }
+      righe.add(_bolla(msg));
     }
     return righe.reversed.toList();
   }
