@@ -445,15 +445,19 @@ void definisciAttacchiS1() {
       ], tA);
       expect(r.$1, 200, reason: r.$2);
     });
-    _at('AT1', 'BUG-014: area a Roma, celle sparse Roma + Napoli -> negato', () async {
-      await semina();
-      await area('sr2yk');
-      final r = await _runQuery([
-        ..._tre(),
-        _filtro('geohash', 'IN', ['sr2yk', 'sf8hk']),
-      ], tA);
-      expect(r.$1, 403);
-    });
+    _at(
+      'AT1',
+      'BUG-014: area a Roma, celle sparse Roma + Napoli -> negato',
+      () async {
+        await semina();
+        await area('sr2yk');
+        final r = await _runQuery([
+          ..._tre(),
+          _filtro('geohash', 'IN', ['sr2yk', 'sf8hk']),
+        ], tA);
+        expect(r.$1, 403);
+      },
+    );
     _at('AT1', 'BUG-014: area a Roma, celle di Milano -> negato', () async {
       await semina();
       await area('sr2yk');

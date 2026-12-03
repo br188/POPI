@@ -11,6 +11,7 @@ import 'auth_emulatore.dart';
 import 'emulatore.dart';
 import 'regole_chat.dart';
 import 'regole_contatti.dart';
+import 'regole_eventi.dart';
 import 'regole_firestore.dart';
 import 'regole_profilo.dart';
 import 'regole_sicurezza.dart';
@@ -25,6 +26,7 @@ void main() {
   group('Regole contatti RC1-RC22', definisciRegoleContatti);
   group('Regole blocchi e segnalazioni RB/RG', definisciRegoleSicurezza);
   group('Regole chat RM1-RM17', definisciRegoleChat);
+  group('Regole eventi RE1-RE26', definisciRegoleEventi);
   group('Attacchi simulati S1 AT1-AT17', definisciAttacchiS1);
   group('Auth sull\'emulatore', definisciProveAuth);
 }

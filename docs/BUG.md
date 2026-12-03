@@ -150,3 +150,28 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Area/agente: `firestore.rules`, `allow list` su `profili` e funzione `cellaVicinaAllaMia` (SEC-001 già in `main`; la consegna P5.0a ne prevedeva la rimozione al merge), **sviluppatore**. Decisione sul rischio residuo di raccolta dati con Bruno (citta-ricerca §7).
 - Note: i test AT16 di `attacchi_s1.dart` sono stati adattati al limite 24 h su `zonaCambiataIl` (non più `identitaCambiataIl`).
 - Stato: Aperto
+
+## BUG-015 — L'organizzatore può abbassare `numeroPartecipanti` e far entrare più papà del massimo
+
+- Gravità: Media (rischio residuo dichiarato in P5.2; riguarda solo l'evento dell'organizzatore, nessun dato altrui)
+- Passi (emulatori, `test/regole/regole_eventi.dart`, gruppo "Rischi residui P5.2"): evento con A, B, C e `maxPartecipanti` 3; A aggiorna solo `numeroPartecipanti: 2` (nessuna cancellazione); poi D esegue T2 (+1, `partecipanti/D`).
+- Atteso: l'aggiornamento di A è negato (il -1 richiede la cancellazione di un `partecipanti/{uid}`) e i partecipanti non superano mai il massimo. Ottenuto: 200 per A e 200 per D; i documenti `partecipanti` sono 4 su un massimo di 3 (RE10 e RE11 si basano su un contatore falsificabile).
+- Area/agente: `firestore.rules`, funzione `postoTolto` (ramo `p.organizzatore == me`), **sviluppatore**.
+- Stato: Aperto
+
+## BUG-016 — Blocco di un papà: negli eventi non sistemati resta e può ancora leggere e scrivere nella chat dell'organizzatore
+
+- Gravità: Alta (il blocco è una funzione di sicurezza obbligatoria; rischio residuo T6 dichiarato in P5.2)
+- Passi (emulatori, gruppo "Rischi residui P5.2"): A organizza 5 eventi con B partecipante. A blocca B e toglie B da 3 eventi (come T6, 3 per transazione). Poi B legge `chat/evento_e4` (200) e vi scrive un messaggio (200), pur non potendo più leggere `eventi/e4` (403, `bloccoTra`).
+- Atteso: dal blocco in poi B non vede né scrive nulla dell'organizzatore. Ottenuto: finché una transazione successiva (non atomica col blocco; se l'app si chiude o va offline resta così) non lo toglie, B legge e scrive nella chat degli eventi rimanenti. `puoLeggereEvento` e `puoScrivereEvento` non controllano `bloccoTra`.
+- Nota sul limite: lo sviluppatore indica 3 eventi per batch per le 20 letture delle regole. Sull'emulatore il batch di blocco con 5, 8 e 12 eventi è accettato (200), con 20 e 30 è negato (403): il limite reale è tra 12 e 20 (non verificato sul progetto reale).
+- Area/agente: `firestore.rules` (`puoLeggereEvento`/`puoScrivereEvento`: negare con `bloccoTra(me, organizzatore)`) e `lib/services/blocco_eventi_firestore.dart` (più eventi per batch, ripresa dei rimanenti all'avvio), **sviluppatore**.
+- Stato: Aperto
+
+## BUG-017 — Il motivo dell'annullamento accetta link, email e numeri (CE4)
+
+- Gravità: Media (aggira il filtro dei contatti; il testo è visibile a chi legge l'evento)
+- Passi (emulatori): A annulla il proprio evento con `motivoAnnullamento: 'Info su www.sito.it'`. Il caso è in `regole_eventi.dart` con `skip` e il numero del bug: da riattivare alla correzione.
+- Atteso (eventi.md CE4: contenuto vietato rifiutato anche per il motivo): 403. Ottenuto: 200. `annullamentoValido` usa solo `testoPulito` e `tagHtml`.
+- Area/agente: `firestore.rules`, funzione `annullamentoValido` (aggiungere `!contenutoVietato(d.motivoAnnullamento)`), **sviluppatore**. Nota (Bassa, decisione del project-manager): la chat dell'evento, tra sconosciuti, non filtra email e numeri; chat.md lo esclude solo tra contatti.
+- Stato: Aperto

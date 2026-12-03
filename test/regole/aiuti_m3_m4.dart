@@ -112,6 +112,11 @@ Map<String, dynamic> valore(Object? v) {
   if (v is int) return {'integerValue': '$v'};
   if (v is double) return {'doubleValue': v};
   if (v is String) return {'stringValue': v};
+  if (v is Punto) {
+    return {
+      'geoPointValue': {'latitude': v.lat, 'longitude': v.lng},
+    };
+  }
   if (v is DateTime) return {'timestampValue': v.toUtc().toIso8601String()};
   if (v is List) {
     return {
@@ -129,6 +134,13 @@ Map<String, dynamic> valore(Object? v) {
     };
   }
   throw ArgumentError('tipo non supportato: $v');
+}
+
+/// Punto geografico (GeoPoint di Firestore), per `eventi.luogo`.
+class Punto {
+  const Punto(this.lat, this.lng);
+  final double lat;
+  final double lng;
 }
 
 /// Una scrittura di un batch.
