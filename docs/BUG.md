@@ -76,3 +76,43 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Test: `test/schermate/layout_contatti_chat_test.dart`, i due casi a 200% (chiaro e scuro) riattivati, senza `skip`.
 - Stato: Verificato
 - Verifica (tester, 2026-12-02): correzione `1f340b1`; `flutter analyze` senza problemi, `flutter test` suite completa verde (esito 0), casi a 200% eseguiti e superati.
+
+## BUG-008 — Il limite di 20 richieste al giorno si aggira con più richieste in un solo batch
+
+- Gravità: **Alta** (permette un'azione non consentita: oltre 20 richieste di contatto al giorno; tetto pratico 4 per ogni +1 del contatore, quindi circa 80 al giorno invece di 20)
+- Collegato a: AT6, RC16 (limiti anti-spam, vedi anche SEC-012). Segnalato anche all'agente `sicurezza`.
+- Passi (solo emulatori): con A verificato e profilo visibile e almeno 4 destinatari con profilo visibile, inviare UN `commit` REST con 4 scritture `contatti/{idCoppia}` (stato `inAttesa`, mittente A) e una sola scrittura `utenti/A` con `richiesteGiorno` = oggi e `richiesteNelGiorno` = 1.
+- Atteso: negato (una richiesta = un incremento del contatore). Ottenuto: HTTP 200, 4 contatti creati con il contatore a 1. Con 5 o più scritture il batch è negato solo perché supera il limite di accessi ai documenti delle regole (20 per batch), non per una protezione voluta. Il tetto vale per batch: ripetendo il batch (contatore da 1 a 20) si superano le 20 richieste.
+- Causa: `contatoreAumentato(me)` in `firestore.rules` confronta `getAfter(utenti/me)` con `get(...) + 1` ma non conta quanti contatti si creano nello stesso batch.
+- Area/agente: `firestore.rules`, regola `contatti` `allow create` / `contatoreAumentato`, **sviluppatore**. Idea di correzione: legare ogni richiesta a un documento segnaposto con id univoco per giorno e numero (`utenti/{uid}/richieste/{giorno}_{n}`, `!exists` prima, `existsAfter` dopo, `n == getAfter(contatore)`), così due creazioni nello stesso batch si scontrano sullo stesso id.
+- Test: `test/regole/attacchi_s1.dart`, AT6: `BUG-008: due richieste in un solo batch...` (comportamento sicuro, **skip** finché aperto) e `BUG-008 (stato attuale)` (misura il massimo, oggi 4; fallisce quando il bug è risolto: allora togliere lo skip dell'altro).
+- Stato: Aperto
+
+## BUG-009 — Storage accetta qualunque contenuto dichiarato `image/jpeg` (HTML, script, PNG)
+
+- Gravità: Media (non espone dati altrui; agisce solo sul proprio `profili/{uid}/foto.jpg`, max 1 MB; sotto la soglia Alta perché l'app mobile decodifica il file come immagine e non lo esegue; la valutazione finale è dell'agente `sicurezza`)
+- Collegato a: AT14, SEC-009 (stessa causa: le regole di Storage vedono solo il `contentType` dichiarato, non i byte).
+- Passi (solo emulatori): `POST /v0/b/demo-popi.appspot.com/o?name=profili/utenteA/foto.jpg` con `Content-Type: image/jpeg` e corpo `<html><script>alert(document.cookie)</script></html>`; poi leggerlo con il token di B.
+- Atteso: negato (non è un JPEG). Ottenuto: HTTP 200 per il caricamento; B scarica gli stessi byte con tipo `image/jpeg`.
+- Area/agente: `storage.rules` non può leggere i byte: serve una Cloud Function che ricodifica o scarta le foto caricate (come per SEC-009), **sviluppatore**.
+- Test: `test/regole/attacchi_s1.dart`, AT14: `BUG-009: un PNG, un HTML...` (**skip**) e `BUG-009 (stato attuale)`.
+- Stato: Aperto
+
+## BUG-010 — Caratteri di controllo, testo bidirezionale, invisibili e contatti camuffati sono accettati da profilo e messaggi
+
+- Gravità: Bassa (nessuna esecuzione: Flutter mostra il testo con `Text`, non lo interpreta come HTML; i limiti di lunghezza reggono)
+- Collegato a: AT15, RP38, RC5. Segnalato anche all'agente `sicurezza`.
+- Passi (solo emulatori): aggiornare `profili/A` con `nomeVisualizzato` = `Mario‮issor` (RLO), `Mario\u0007Rossi`, `Ma​rio`, `<script>alert(1)</script>`; `presentazione` = `mario chiocciola gmail punto com`, `scrivimi 333 123 45 67`, `333-123-4567`, `h t t p s : / / x . it`, `ｈｔｔｐ://x.it`, `mario＠gmail.com`; inviare un messaggio fatto solo di `​`.
+- Atteso: almeno caratteri di controllo e bidi rifiutati o ripuliti; il filtro dei contatti (`@`, `http`, `www`, 6 cifre) è "best-effort" noto. Ottenuto: tutti accettati (HTTP 200). Respinti correttamente: 10 000 caratteri, nome di 31, soli spazi, email/URL/6 cifre espliciti, saluto e nota oltre il limite.
+- Area/agente: `firestore.rules` (`contenutoVietato`, `haUnaLettera`, `testo`) e validatori in `lib/` (normalizzazione prima dell'invio), **sviluppatore**; il designer può isolare la direzione del testo in visualizzazione (U+2068..U+2069).
+- Test: `test/regole/attacchi_s1.dart`, AT15 (casi "ACCETTATO", che documentano lo stato attuale).
+- Stato: Aperto
+
+## BUG-011 — RM17 instabile: l'anteprima della conversazione può puntare al messaggio più vecchio di 1 ms
+
+- Gravità: Bassa (solo anteprima in elenco, nessuna perdita di dati; i due riepiloghi restano coerenti tra loro e i non letti sono esatti)
+- Passi: lanciare più volte `flutter test test/regole/emulatori_test.dart --plain-name 'Concorrenza (RM17)'` sugli emulatori. In 18 esecuzioni: 1 fallimento (8 su 8 con il gruppo chat intero, 4 su 5 da solo, 5 su 5 con 4 processi che saturano la CPU). Caso fallito: giro 7, `a7` con `inviatoIl` 06:59:46.226 e `b7` con 06:59:46.227; i due riepiloghi puntano entrambi ad `a7`.
+- Atteso (RM17): il riepilogo mostra il messaggio con `inviatoIl` maggiore. Ottenuto: due invii simultanei prendono `request.time` prima della serializzazione dei commit; il commit con ora minore può essere applicato per ultimo e sovrascrive `ultimoMessaggio`.
+- Area/agente: `firestore.rules` (`aggiornamentoDiInvio` non confronta `inviatoIl` con quello dell'anteprima precedente), **sviluppatore** (facoltativo: `d.ultimoMessaggio.inviatoIl >= p.ultimoMessaggio.inviatoIl`, con attenzione alle chat senza anteprima).
+- Test: `test/regole/regole_chat.dart` RM17: ora tollera un'inversione entro 5 ms (commento con il numero del bug) e richiede ancora riepiloghi coerenti e non letti esatti, così la suite è deterministica.
+- Stato: Aperto

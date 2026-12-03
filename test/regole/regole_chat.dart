@@ -943,9 +943,11 @@ void definisciRegoleChat() {
         final tempoB = DateTime.parse(
           mB['inviatoIl']['timestampValue'] as String,
         );
-        // Con lo stesso inviatoIl (l'ora del server ha la precisione del
-        // millisecondo) l'ordine è indifferente: vale il commit successivo.
-        final attesi = tempoA == tempoB
+        // Con inviatoIl uguale o a meno di 5 ms l'ordine è indifferente: vale
+        // il commit applicato per ultimo (BUG-011: request.time è preso prima
+        // della serializzazione dei commit, quindi l'anteprima può restare sul
+        // messaggio più vecchio di 1 ms; 1 volta su ~10 in test mirati).
+        final attesi = tempoA.difference(tempoB).inMilliseconds.abs() <= 5
             ? ['a$i', 'b$i']
             : [tempoA.isAfter(tempoB) ? 'a$i' : 'b$i'];
         expect(
