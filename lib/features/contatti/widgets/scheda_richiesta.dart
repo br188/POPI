@@ -27,7 +27,7 @@ class SchedaRichiesta extends ConsumerWidget {
         ? (voce.profilo.isLoading ? '' : TestiContatti.profiloNonDisponibile)
         : p.nomeVisualizzato;
     final nomeAzioni = nomeOSegnaposto(p?.nomeVisualizzato);
-    final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
+    final zona = p == null ? '' : TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     final saluto = voce.documento.saluto.trim();
     final inCorso = ref.watch(
       azioneContattoProvider(voce.uid).select((s) => s.inCorso != null),

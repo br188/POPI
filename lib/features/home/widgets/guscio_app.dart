@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
 import '../../../core/testi/testi_contatti.dart';
+import '../../../core/testi/testi_eventi.dart';
 import '../../../models/riepilogo_conversazione.dart';
 import '../../../providers/chat_provider.dart';
 
-/// Guscio delle tre schermate principali: contenuto e barra di navigazione
-/// in basso "Papà vicini" · "Messaggi" · "Profilo" (contatti.md §2).
-/// Niente voci disattivate o "presto disponibile" (Eventi arriva con M5).
+/// Guscio delle schermate principali: contenuto e barra di navigazione
+/// in basso "Papà vicini" · "Eventi" · "Messaggi" · "Profilo" (eventi.md §6).
+/// Niente voci disattivate o "presto disponibile".
 class GuscioApp extends StatelessWidget {
   const GuscioApp({super.key, required this.percorso, required this.child});
 
@@ -18,8 +19,9 @@ class GuscioApp extends StatelessWidget {
   final Widget child;
 
   static int indiceDi(String percorso) {
-    if (percorso.startsWith(Percorsi.messaggi)) return 1;
-    if (percorso.startsWith(Percorsi.profilo)) return 2;
+    if (percorso.startsWith(Percorsi.eventi)) return 1;
+    if (percorso.startsWith(Percorsi.messaggi)) return 2;
+    if (percorso.startsWith(Percorsi.profilo)) return 3;
     return 0;
   }
 
@@ -40,6 +42,7 @@ class BarraNavigazione extends ConsumerWidget {
 
   static const List<String> _percorsi = [
     Percorsi.home,
+    Percorsi.eventi,
     Percorsi.messaggi,
     Percorsi.profilo,
   ];
@@ -59,6 +62,12 @@ class BarraNavigazione extends ConsumerWidget {
           icon: Icon(Icons.people_outline),
           selectedIcon: Icon(Icons.people),
           label: TestiContatti.barraVicini,
+        ),
+        const NavigationDestination(
+          key: Key('barra_eventi'),
+          icon: Icon(Icons.event_outlined),
+          selectedIcon: Icon(Icons.event),
+          label: TestiEventi.barraEventi,
         ),
         NavigationDestination(
           key: const Key('barra_messaggi'),
