@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Prototipo POPI</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -570,6 +571,12 @@ button,a,label{touch-action:manipulation}
   if(vv){vv.addEventListener('resize',agg);vv.addEventListener('scroll',agg)}
   window.addEventListener('resize',agg);window.addEventListener('orientationchange',agg);
   document.addEventListener('focusin',function(){setTimeout(agg,50);setTimeout(agg,300)});
+  /* All'apertura il visualizzatore finisce di dimensionare la pagina dopo il primo calcolo:
+     si ricalcola al caricamento, al ritorno sulla pagina, a ogni cambio di dimensione e
+     ancora qualche volta nei primi secondi. */
+  window.addEventListener('load',agg);window.addEventListener('pageshow',agg);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)agg()});
+  [0,50,150,300,600,1000,2000,3500].forEach(function(t){setTimeout(agg,t)});
   agg();
 })();
 (function(){
