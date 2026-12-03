@@ -1213,3 +1213,94 @@ flutter analyze
 env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
   firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test"
 ```
+
+## M5 — Eventi con transazioni e chat di gruppo senza Cloud Functions (P5.2)
+
+Obiettivo: un papà con il profilo visibile crea un evento in un luogo pubblico, gli altri lo
+trovano entro 25 km dalla città scelta, partecipano fino al numero massimo e chattano tra
+partecipanti. Tutto con il piano gratuito (Spark): nessuna Cloud Function, quindi la coerenza dei
+dati la garantiscono **batch, transazioni e regole Firestore**.
+
+### Passo 1 — I dati (eventi.md §5)
+- `eventi/{id}`: 23 campi esatti (`Evento.campi` in `lib/models/evento.dart`). Il luogo è un
+  `GeoPoint` del luogo PUBBLICO, arrotondato a 5 decimali; `geohash4` è la sua cella di 4
+  caratteri (circa 20 × 28 km). Nessuna foto (privacy dei bambini).
+- `eventi/{id}/partecipanti/{uid}`: solo `uid` e `iscrittoIl`. L'organizzatore c'è sempre.
+- `chat/evento_{id}`: `tipo: 'evento'`, `evento`, `ultimoMessaggio`, `creataIl`.
+- `utenti/{uid}/conversazioni/evento_{id}`: il MIO riepilogo con `lettoFinoA`. È l'indice di
+  "I miei" e serve al pallino "nuovi messaggi".
+- `utenti/{uid}`: contatore `eventiGiorno`, `eventiNelGiorno`, `ultimoEvento` (3 al giorno).
+
+### Passo 2 — Modelli e validatori (funzioni pure, si provano senza Firebase)
+`BozzaEvento` tiene il modulo in 5 passi; `errori(passo, adesso)` restituisce gli errori in
+linea, `dati(adesso)` i dati ripuliti (testi con `pulisciNome`/`pulisciPresentazione`, che
+tolgono i caratteri invisibili di BUG-010). I testi rifiutano email, link, 6 cifre e HTML con le
+stesse funzioni del profilo (`testo_sicuro.dart`). `intervalloEventi` calcola le date dei filtri
+"Questa settimana" e "Weekend" nel fuso del telefono.
+
+### Passo 3 — Ricerca per vicinanza con una sola query
+`celleEventiEntroRaggio(centro, 25)` (in `lib/core/geo/celle_eventi.dart`) prende le celle di 4
+caratteri il cui RETTANGOLO dista al più 25 km dal centro del luogo attivo: per Milano sono 8.
+Poi una query: `geohash4 in [celle]`, `stato == 'attivo'`, `inizio` nell'intervallo, `orderBy
+inizio, __name__`, `limit 20`. Il telefono scarta gli eventi oltre 25 km (haversine), quelli di
+papà bloccati e quelli già iniziati. Servono 4 indici composti (`firestore.indexes.json`).
+
+### Passo 4 — Creare un evento (T1) con un'unica scrittura atomica
+`FirestoreRepositoryEventi.crea` apre una transazione: legge il mio profilo (deve essere
+visibile) e il contatore, poi scrive INSIEME evento, mia partecipazione, chat, mio riepilogo e
+contatore. Le regole controllano il tutto con `existsAfter`/`getAfter`: un evento senza
+partecipazione o senza chat è rifiutato, e il contatore deve contare proprio questo evento
+(`ultimoEvento == id`, la stessa idea della correzione BUG-008).
+
+### Passo 5 — Partecipare senza superare il massimo (T2, T3)
+La transazione legge l'evento, controlla stato, orario e posti, poi scrive la mia
+partecipazione, `numeroPartecipanti + 1` (valore esplicito, non `increment`) e il mio riepilogo.
+Se due papà prendono l'ultimo posto insieme, Firestore ripete la transazione del secondo, che ora
+vede l'evento pieno: "l'ultimo posto è appena stato preso". Anche le regole lo impediscono: il +1
+deve essere esatto e non superare il massimo, e la partecipazione deve nascere nella stessa
+scrittura. Il ritiro (T3) fa il contrario; l'organizzatore non può ritirarsi, solo annullare.
+
+### Passo 6 — Modifica e annullamento (T4, T5)
+Solo l'organizzatore, prima dell'inizio (modifica) o della fine (annullamento). Se cambiano data,
+ora, durata o luogo, `cambioImportanteIl` diventa l'ora del server: chi era già iscritto vede
+"Cambiato". Un evento annullato non torna attivo; `rimosso` si scrive solo da console.
+
+### Passo 7 — La chat dell'evento riusa il motore di M4
+Il motore (`RepositoryChat`) è generico su `chatId`; cambia solo la **strategia di riepilogo**:
+`RiepilogoEvento` aggiorna nello stesso batch del messaggio `ultimoMessaggio` della chat (primi
+100 caratteri). Ognuno ha solo il proprio `lettoFinoA`: il pallino è "ultimo messaggio di un
+altro più recente di quando ho letto". Così un messaggio costa 2 scritture invece di N+1 e
+nessuno scrive nei documenti degli altri. Le regole: legge chi partecipa, scrive chi partecipa
+finché l'evento è attivo e finito da meno di 7 giorni.
+
+### Passo 8 — Blocchi (T6)
+Bloccando un papà, nella stessa transazione del blocco mi ritiro dai suoi eventi futuri e lo tolgo
+dai miei. Le regole permettono all'organizzatore di togliere un altro partecipante solo se nella
+stessa scrittura esiste il blocco. Un batch ha al massimo 20 letture nelle regole: per questo si
+sistemano 3 eventi per volta.
+
+### Passo 9 — Il limite di 1000 espressioni delle regole
+Le regole del profilo controllano i testi con espressioni regolari lunghe. Controllando cinque
+testi dell'evento uno per uno si superava il limite di 1000 espressioni per richiesta (errore
+"maximum of 1000 expressions"). Soluzione: un solo controllo sui testi uniti da `|` (un carattere
+che non è un separatore dei contatti camuffati).
+
+### Passo 10 — Provare
+```
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+flutter test test/models/eventi_modelli_test.dart test/providers/eventi_provider_test.dart
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
+  firebase emulators:exec --project demo-popi --only auth,firestore,storage \
+  "flutter test --concurrency=1 test/regole/emulatori_test.dart"
+# dati di prova (emulatori accesi): 4 eventi a Milano e 1 a Roma
+dart run tool/dati_prova_eventi.dart
+```
+
+### Correzione BUG-014 — cercare i vicini in un'altra città
+La regola SEC-001 ammetteva la ricerca dei vicini solo intorno alla cella del MIO profilo: chi non
+ha zona di casa, o guarda un'altra città con la barra, non trovava nessuno. In una query
+`geohash in [...]` le regole controllano ogni cella da sola e non possono confrontarle tra loro;
+serve quindi un centro dichiarato. Il telefono scrive in `utenti/{me}.areaRicerca` la cella di 5
+caratteri del centro del luogo attivo prima di cercare; le regole ammettono solo celle entro 29 km
+da quel centro (25 km di raggio + mezza cella + tolleranza), a chi ha il profilo completo.
