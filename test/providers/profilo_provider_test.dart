@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:popi/models/errore_profilo.dart';
 import 'package:popi/models/stato_accesso.dart';
 import 'package:popi/models/utente_auth.dart';
-import 'package:popi/models/zona.dart';
 import 'package:popi/providers/foto_provider.dart';
 import 'package:popi/providers/modifica_profilo_provider.dart';
 import 'package:popi/providers/onboarding_provider.dart';
@@ -79,13 +78,6 @@ void main() {
           FaseAccesso.profiloDaCompletare);
       final b = container.read(bozzaOnboardingProvider.notifier)
         ..impostaNome('  Gian   Luca ')
-        ..impostaZona(Zona(
-          citta: 'Milano',
-          quartiere: manuale ? null : 'Brera',
-          paese: 'IT',
-          geohash: 'u0nd9',
-          origine: manuale ? OrigineZona.manuale : OrigineZona.posizione,
-        ))
         ..alternaInteresse('bici');
       if (foto != null) b.impostaFoto(foto);
     }
@@ -302,10 +294,10 @@ void main() {
       expect(profili.ultimoAggiornamento, {'visibile': false, 'aggiornatoIl': 'ORA'});
     });
 
+    // Adattato dallo sviluppatore (P5.2): Modifica profilo non ha più la
+    // zona; senza cambi non si salva nulla.
     test('P5.0 (CR22): la zona non si salva più da Modifica profilo', () async {
       final n = await apri();
-      n.impostaZona(const Zona(
-          citta: 'Roma', paese: 'IT', geohash: 'sr2yk', origine: OrigineZona.manuale));
       expect(container.read(modificaProfiloProvider).cambiato, isFalse);
       expect(await n.salva(), isFalse);
       expect(profili.chiamate, isNot(contains('aggiornaProfilo')));
@@ -318,15 +310,6 @@ void main() {
       expect(profili.chiamate, contains('eliminaFoto'));
       expect(profili.ultimoAggiornamento!.containsKey('fotoAggiornataIl'), isTrue);
       expect(profili.ultimoAggiornamento!['fotoAggiornataIl'], isNull);
-    });
-
-    test('interruttore quartiere: spento e riacceso ripristina il quartiere', () async {
-      final n = await apri();
-      n.impostaMostraQuartiere(false);
-      expect(container.read(modificaProfiloProvider).bozza.quartiereDaSalvare, isNull);
-      n.impostaMostraQuartiere(true);
-      expect(container.read(modificaProfiloProvider).bozza.quartiereDaSalvare, 'Brera');
-      expect(container.read(modificaProfiloProvider).cambiato, isFalse);
     });
   });
 }

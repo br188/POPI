@@ -3,7 +3,6 @@ import 'package:popi/models/bozza_profilo.dart';
 import 'package:popi/models/documento_utente.dart';
 import 'package:popi/models/errore_campo_profilo.dart';
 import 'package:popi/models/profilo.dart';
-import 'package:popi/models/zona.dart';
 
 import '../providers/finti_profilo.dart';
 
@@ -52,17 +51,8 @@ void main() {
   });
 
   group('BozzaProfilo', () {
-    const zonaPosizione = Zona(
-      citta: 'Milano',
-      quartiere: 'Brera',
-      paese: 'IT',
-      geohash: 'u0nd9',
-      origine: OrigineZona.posizione,
-    );
-
     BozzaProfilo valida() => const BozzaProfilo(
           nome: '  Gian   Luca ',
-          zona: zonaPosizione,
           interessi: ['bici'],
         );
 
@@ -79,9 +69,6 @@ void main() {
       const senzaZona = BozzaProfilo(nome: 'Luca', interessi: ['bici']);
       expect(senzaZona.valida, isTrue);
       expect(senzaZona.dati(), isNotNull);
-      // Il quartiere resta calcolato per le schermate di M1, ma non è nei dati.
-      expect(valida().quartiereDaSalvare, 'Brera');
-      expect(valida().copia(mostraQuartiere: false).quartiereDaSalvare, isNull);
     });
 
     test('alternaInteresse: l\'undicesimo non si seleziona (CP3)', () {
@@ -104,12 +91,10 @@ void main() {
       expect(saltata.figliFasce, isEmpty);
     });
 
-    test('daProfilo: precompila la Modifica con origine dalla cittaManuale', () {
-      final b = BozzaProfilo.daProfilo(profiloCompleto(), cittaManuale: true);
+    // Adattato dallo sviluppatore (P5.2): la bozza non ha più la zona.
+    test('daProfilo: precompila la Modifica (senza zona)', () {
+      final b = BozzaProfilo.daProfilo(profiloCompleto());
       expect(b.nome, 'Luca');
-      expect(b.zona!.manuale, isTrue);
-      expect(b.mostraQuartiere, isTrue);
-      expect(b.quartiereDaSalvare, isNull); // a mano: niente quartiere
     });
   });
 }

@@ -58,7 +58,6 @@ void main() {
 
     test('CP25: figli non detti -> figliNumero null e figliFasce []', () {
       final d = const BozzaProfilo(nome: 'Luca', interessi: ['bici'])
-          .copia(zona: null)
           .saltaFigli();
       expect(d.figliNumero, isNull);
       expect(d.figliFasce, isEmpty);

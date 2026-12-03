@@ -4,7 +4,6 @@ import '../core/validazione/validatori_profilo.dart';
 import 'costanti_profilo.dart';
 import 'errore_campo_profilo.dart';
 import 'profilo.dart';
-import 'zona.dart';
 
 /// I valori del profilo GIÀ PULITI e VALIDATI, pronti per la scrittura.
 ///
@@ -44,8 +43,6 @@ class BozzaProfilo {
     this.nome = '',
     this.fotoNuova,
     this.rimuoviFoto = false,
-    this.zona,
-    this.mostraQuartiere = true,
     this.interessi = const [],
     this.figliNumero,
     this.figliFasce = const [],
@@ -54,25 +51,10 @@ class BozzaProfilo {
   });
 
   /// Bozza iniziale della Modifica profilo, a partire dal profilo salvato.
-  ///
-  /// [cittaManuale] è il campo privato `utenti/{uid}.cittaManuale`.
-  factory BozzaProfilo.daProfilo(Profilo profilo, {required bool cittaManuale}) {
-    final citta = profilo.cittaCasa;
-    final paese = profilo.paese;
-    final geohash = profilo.geohash;
+  /// La zona di casa non c'è: si cambia da Zona di casa (`zonaCasaProvider`).
+  factory BozzaProfilo.daProfilo(Profilo profilo) {
     return BozzaProfilo(
       nome: profilo.nomeVisualizzato,
-      zona: citta == null || paese == null || geohash == null
-          ? null
-          : Zona(
-              citta: citta,
-              quartiere: profilo.quartiere,
-              paese: paese,
-              geohash: geohash,
-              origine:
-                  cittaManuale ? OrigineZona.manuale : OrigineZona.posizione,
-            ),
-      mostraQuartiere: profilo.quartiere != null,
       interessi: profilo.interessi,
       figliNumero: profilo.figliNumero,
       figliFasce: profilo.figliFasce,
@@ -90,16 +72,6 @@ class BozzaProfilo {
   /// Solo in Modifica: `true` se il papà ha toccato "Rimuovi foto".
   final bool rimuoviFoto;
 
-  /// Zona di casa attuale (solo da mostrare), oppure `null`.
-  ///
-  /// P5.0: NON si salva con il profilo ([dati] la ignora). Resta per le
-  /// schermate di M1 finché il designer non le aggiorna (P5.0c); la zona si
-  /// imposta con `zonaCasaProvider`.
-  final Zona? zona;
-
-  /// Interruttore "Mostra il mio quartiere" (come [zona]: non si salva qui).
-  final bool mostraQuartiere;
-
   final List<String> interessi;
 
   /// `null` = "Preferisco non dirlo".
@@ -111,28 +83,10 @@ class BozzaProfilo {
   /// Interruttore "Mostra il mio profilo agli altri papà".
   final bool visibile;
 
-  /// Quartiere che verrà salvato: solo se la zona viene dalla posizione,
-  /// il quartiere esiste e l'interruttore è acceso (§3.2, §3.3).
-  String? get quartiereDaSalvare {
-    final z = zona;
-    if (z == null || z.manuale || !mostraQuartiere) return null;
-    return z.quartiere;
-  }
-
-  /// `true` se l'interruttore del quartiere ha senso (zona dalla posizione
-  /// con quartiere disponibile).
-  bool get quartiereDisponibile {
-    final z = zona;
-    return z != null && !z.manuale && z.quartiere != null;
-  }
-
   // ---------- Validità dei passi dell'onboarding ----------
 
   /// Passo 1: nome valido (la foto è facoltativa).
   ErroreCampoProfilo? get erroreNome => validaNome(nome);
-
-  /// Zona valida (solo per le schermate di M1: non conta più per [valida]).
-  ErroreCampoProfilo? get erroreZona => validaZona(zona);
 
   /// Passo 2: 1–10 interessi.
   ErroreCampoProfilo? get erroreInteressi => validaInteressi(interessi);
@@ -167,15 +121,13 @@ class BozzaProfilo {
 
   /// Crea una copia con i campi indicati cambiati.
   ///
-  /// Per i campi che possono diventare `null` (foto, zona, figliNumero) si
+  /// Per i campi che possono diventare `null` (foto, figliNumero) si
   /// usano i parametri `togli...`: ad esempio `copia(togliFigliNumero: true)`.
   BozzaProfilo copia({
     String? nome,
     Uint8List? fotoNuova,
     bool togliFotoNuova = false,
     bool? rimuoviFoto,
-    Zona? zona,
-    bool? mostraQuartiere,
     List<String>? interessi,
     int? figliNumero,
     bool togliFigliNumero = false,
@@ -187,8 +139,6 @@ class BozzaProfilo {
       nome: nome ?? this.nome,
       fotoNuova: togliFotoNuova ? null : (fotoNuova ?? this.fotoNuova),
       rimuoviFoto: rimuoviFoto ?? this.rimuoviFoto,
-      zona: zona ?? this.zona,
-      mostraQuartiere: mostraQuartiere ?? this.mostraQuartiere,
       interessi: interessi ?? this.interessi,
       figliNumero:
           togliFigliNumero ? null : (figliNumero ?? this.figliNumero),
