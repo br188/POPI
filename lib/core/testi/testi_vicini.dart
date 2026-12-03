@@ -8,8 +8,11 @@ class TestiVicini {
 
   // Intestazione (§3.1)
   static const String titolo = 'Papà vicino a te';
-  static String zona(String citta, String? quartiere) =>
-      quartiere == null || quartiere.isEmpty ? citta : '$citta · $quartiere';
+  static String zona(String citta, String? quartiere) => citta.isEmpty
+      ? ''
+      : quartiere == null || quartiere.isEmpty
+      ? citta
+      : '$citta · $quartiere';
   static const String da = 'Da ';
   static const String centroCitta = ' (centro città)';
   static const String cambiaZona = 'Cambia zona';

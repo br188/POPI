@@ -53,6 +53,13 @@ terracotta (chiaro) o marrone su salmone (scuro), con un puntino ocra come fines
 - `LogoPopi`, `CampoEmail`, `CampoPassword` (mostra/nascondi), `CaselleConsensi`,
   `PulsanteConIndicatore` (pieno o contornato), `MessaggioAuth` (icona + testo, annunciato dai lettori di schermo).
 
+## Barra della città (`lib/features/vicini/widgets/`)
+- `BarraCitta`: riga larga quanto lo schermo, altezza minima 56 dp, angoli `raggio`, bordo `outline`
+  al 40%, icona segnaposto in `primary`, nome in grassetto, freccia. Riusabile in Papà vicini ed Eventi.
+- `foglio_dove_cerchi.dart`: foglio al 92% con campo di ricerca, voci da 48 dp, "Recenti" con "x".
+- `InvitoZonaCasa`: riquadro compatto come `BannerInfo`; `SchedaDoveVuoiCercare`: stato vuoto con
+  icona, titolo e contenuto del foglio in linea.
+
 ## Stati
 - **Caricamento:** indicatore nei pulsanti e nell'Avvio (con etichetta per i lettori di schermo).
 - **Errore:** sotto il campo per la validazione; riquadro sopra il pulsante per gli altri casi.

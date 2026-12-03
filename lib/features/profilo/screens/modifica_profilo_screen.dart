@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/router/percorsi.dart';
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_profilo.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../providers/modifica_profilo_provider.dart';
+import '../../../providers/zona_provider.dart';
 import '../../auth/widgets/messaggio_errore.dart';
 import '../../auth/widgets/pulsante_con_indicatore.dart';
 import '../widgets/campi_testo_profilo.dart';
-import '../widgets/passo_zona.dart';
 import '../widgets/selettore_foto.dart';
 import '../widgets/selettori_scelta.dart';
 
@@ -78,39 +80,6 @@ class _ModificaProfiloScreenState extends ConsumerState<ModificaProfiloScreen> {
     }
   }
 
-  void _apriZona(AvvioZona avvio) {
-    final azioni = ref.read(modificaProfiloProvider.notifier);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (contesto) => Scaffold(
-          appBar: AppBar(
-            title: Text(TestiProfilo.modificaZonaTitolo,
-                style: Theme.of(contesto).textTheme.titleLarge),
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(SpaziatureApp.margineSchermata),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                      maxWidth: SpaziatureApp.larghezzaMassima),
-                  child: PassoZona(
-                    avvio: avvio,
-                    onConfermata: (zona, mostra) {
-                      azioni.impostaZona(zona);
-                      azioni.impostaMostraQuartiere(mostra);
-                      Navigator.of(contesto).pop();
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final stato = ref.watch(modificaProfiloProvider);
@@ -145,7 +114,7 @@ class _ModificaProfiloScreenState extends ConsumerState<ModificaProfiloScreen> {
     final tema = Theme.of(context);
     final bozza = stato.bozza;
     final errore = stato.operazione.errore;
-    final zona = bozza.zona;
+    final zonaCasa = ref.watch(zonaCasaProvider).attuale;
     Widget titolo(String testo) => Padding(
           padding: const EdgeInsets.only(bottom: SpaziatureApp.s),
           child: Semantics(
@@ -189,46 +158,20 @@ class _ModificaProfiloScreenState extends ConsumerState<ModificaProfiloScreen> {
             ),
           ),
         spazio,
-        titolo(TestiProfilo.zonaEtichetta),
-        if (zona != null) ...[
-          Text(
-            TestiProfilo.cittaQuartiere(zona.citta, bozza.quartiereDaSalvare),
+        ListTile(
+          key: const Key('modifica_zona_casa'),
+          minTileHeight: SpaziatureApp.areaMinima,
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.home_outlined),
+          title: const Text(TestiCitta.zonaTitolo),
+          subtitle: Text(
+            zonaCasa == null
+                ? TestiCitta.zonaNonIndicata
+                : TestiProfilo.cittaQuartiere(zonaCasa.citta, zonaCasa.quartiere),
             key: const Key('modifica_zona'),
-            style: tema.textTheme.bodyLarge,
           ),
-          Text(
-            zona.manuale
-                ? TestiProfilo.zonaAMano
-                : TestiProfilo.zonaDallaPosizione,
-            style: tema.textTheme.bodyMedium
-                ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-          ),
-        ],
-        if (bozza.quartiereDisponibile)
-          SwitchListTile(
-            key: const Key('modifica_mostra_quartiere'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text(TestiProfilo.mostraQuartiere),
-            value: bozza.mostraQuartiere,
-            onChanged: azioni.impostaMostraQuartiere,
-          ),
-        const SizedBox(height: SpaziatureApp.s),
-        PulsanteConIndicatore(
-          chiave: const Key('modifica_zona_posizione'),
-          etichetta: TestiProfilo.aggiornaDallaPosizione,
-          secondario: true,
-          onPressed: stato.identitaModificabile
-              ? () => _apriZona(AvvioZona.leggiSePermesso)
-              : null,
-        ),
-        const SizedBox(height: SpaziatureApp.s),
-        PulsanteConIndicatore(
-          chiave: const Key('modifica_zona_mano'),
-          etichetta: TestiProfilo.cittaAManoModifica,
-          secondario: true,
-          onPressed: stato.identitaModificabile
-              ? () => _apriZona(AvvioZona.manuale)
-              : null,
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(Percorsi.zonaCasa),
         ),
         spazio,
         titolo(TestiProfilo.interessiTitolo),
