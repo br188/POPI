@@ -142,8 +142,9 @@ class RepositoryProfiliFinto implements RepositoryProfili {
     ultimaCreazione = datiCreazioneProfilo(dati, 'ORA', conFoto: conFoto);
     imposta(
       uid,
-      Profilo.fromMap(ultimaCreazione!
-          .map((k, v) => MapEntry(k, v == 'ORA' ? adesso : v))),
+      Profilo.fromMap(
+        ultimaCreazione!.map((k, v) => MapEntry(k, v == 'ORA' ? adesso : v)),
+      ),
     );
   }
 
@@ -156,11 +157,18 @@ class RepositoryProfiliFinto implements RepositoryProfili {
   }) async {
     await _prima('aggiornaProfilo');
     final adesso = DateTime.now();
-    ultimoAggiornamento =
-        datiAggiornamentoProfilo(originale, nuovi, 'ORA', foto: foto);
+    ultimoAggiornamento = datiAggiornamentoProfilo(
+      originale,
+      nuovi,
+      'ORA',
+      foto: foto,
+    );
     final mappa = originale.toMap()
-      ..addAll(ultimoAggiornamento!
-          .map((k, v) => MapEntry(k, v == 'ORA' ? adesso : v)));
+      ..addAll(
+        ultimoAggiornamento!.map(
+          (k, v) => MapEntry(k, v == 'ORA' ? adesso : v),
+        ),
+      );
     imposta(uid, Profilo.fromMap(mappa));
   }
 
@@ -173,8 +181,11 @@ class RepositoryProfiliFinto implements RepositoryProfili {
   }) async {
     await _prima('impostaZona');
     final adesso = DateTime.now();
-    ultimoAggiornamento =
-        datiImpostaZona(zona, 'ORA', mostraQuartiere: mostraQuartiere);
+    ultimoAggiornamento = datiImpostaZona(
+      zona,
+      'ORA',
+      mostraQuartiere: mostraQuartiere,
+    );
     ultimaCittaManuale = zona.manuale;
     cittaManuale[uid] = zona.manuale;
     _applica(uid, adesso);
@@ -193,10 +204,14 @@ class RepositoryProfiliFinto implements RepositoryProfili {
 
   void _applica(String uid, DateTime adesso) {
     final attuale = _leggi(uid);
-    if (attuale == null) throw const EccezioneProfilo(ErroreProfilo.sconosciuto);
+    if (attuale == null)
+      throw const EccezioneProfilo(ErroreProfilo.sconosciuto);
     final mappa = attuale.toMap()
-      ..addAll(ultimoAggiornamento!
-          .map((k, v) => MapEntry(k, v == 'ORA' ? adesso : v)));
+      ..addAll(
+        ultimoAggiornamento!.map(
+          (k, v) => MapEntry(k, v == 'ORA' ? adesso : v),
+        ),
+      );
     imposta(uid, Profilo.fromMap(mappa));
   }
 }
@@ -269,15 +284,16 @@ class ServizioGeocodificaFinto implements ServizioGeocodifica {
       paese: 'IT',
     ),
     List<LuogoGeocodificato>? risultatiDiretti,
-  }) : risultatiDiretti = risultatiDiretti ??
-            const [
-              LuogoGeocodificato(
-                citta: 'Milano',
-                provincia: 'MI',
-                paese: 'IT',
-                punto: Punto(45.4642, 9.19),
-              ),
-            ];
+  }) : risultatiDiretti =
+           risultatiDiretti ??
+           const [
+             LuogoGeocodificato(
+               citta: 'Milano',
+               provincia: 'MI',
+               paese: 'IT',
+               punto: Punto(45.4642, 9.19),
+             ),
+           ];
 
   LuogoGeocodificato? luogoInverso;
   List<LuogoGeocodificato> risultatiDiretti;

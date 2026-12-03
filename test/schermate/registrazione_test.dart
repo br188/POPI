@@ -22,48 +22,49 @@ void main() {
     final casi = <String, (Future<void> Function(WidgetTester), String)>{
       'email vuota': (
         (t) => compilaRegistrazione(t, email: ''),
-        TestiErrori.emailVuota
+        TestiErrori.emailVuota,
       ),
       'email non valida': (
         (t) => compilaRegistrazione(t, email: 'papa@'),
-        TestiErrori.emailNonValida
+        TestiErrori.emailNonValida,
       ),
       'password vuota': (
         (t) => compilaRegistrazione(t, password: '', conferma: ''),
-        TestiErrori.passwordVuota
+        TestiErrori.passwordVuota,
       ),
       'password troppo corta': (
         (t) => compilaRegistrazione(t, password: 'abc1'),
-        TestiErrori.passwordNonConforme
+        TestiErrori.passwordNonConforme,
       ),
       'password senza numero': (
         (t) => compilaRegistrazione(t, password: 'soloLettere'),
-        TestiErrori.passwordNonConforme
+        TestiErrori.passwordNonConforme,
       ),
       'password senza lettera': (
         (t) => compilaRegistrazione(t, password: '12345678'),
-        TestiErrori.passwordNonConforme
+        TestiErrori.passwordNonConforme,
       ),
       'password oltre 128 caratteri': (
         (t) => compilaRegistrazione(t, password: 'a1${'x' * 130}'),
-        TestiErrori.passwordTroppoLunga
+        TestiErrori.passwordTroppoLunga,
       ),
       'conferma diversa': (
         (t) => compilaRegistrazione(t, conferma: 'Password2'),
-        TestiErrori.passwordDiverse
+        TestiErrori.passwordDiverse,
       ),
       'casella 18+ non spuntata': (
         (t) => compilaRegistrazione(t, maggiorenne: false),
-        TestiErrori.maggiorenneMancante
+        TestiErrori.maggiorenneMancante,
       ),
       'casella consensi non spuntata': (
         (t) => compilaRegistrazione(t, consensi: false),
-        TestiErrori.consensiMancanti
+        TestiErrori.consensiMancanti,
       ),
     };
     casi.forEach((nome, caso) {
-      testWidgets('$nome mostra il messaggio e non chiama il servizio',
-          (tester) async {
+      testWidgets('$nome mostra il messaggio e non chiama il servizio', (
+        tester,
+      ) async {
         final servizio = await apri(tester);
         await caso.$1(tester);
         await tocca(tester, 'registrati_invia');
@@ -74,19 +75,25 @@ void main() {
     });
   });
 
-  testWidgets('CA4: email già registrata mostra il messaggio dedicato',
-      (tester) async {
+  testWidgets('CA4: email già registrata mostra il messaggio dedicato', (
+    tester,
+  ) async {
     final servizio = await apri(tester);
     servizio.account['papa@esempio.it'] = 'Altra1234';
     await compilaRegistrazione(tester);
     await tocca(tester, 'registrati_invia');
     await tester.pumpAndSettle();
     expect(find.text(TestiErrori.emailGiaRegistrata), findsWidgets);
-    expect(find.text('papa@esempio.it'), findsOneWidget, reason: 'campi restano compilati');
+    expect(
+      find.text('papa@esempio.it'),
+      findsOneWidget,
+      reason: 'campi restano compilati',
+    );
   });
 
-  testWidgets('CA6: doppio tocco rapido produce una sola registrazione',
-      (tester) async {
+  testWidgets('CA6: doppio tocco rapido produce una sola registrazione', (
+    tester,
+  ) async {
     final servizio = await apri(tester);
     servizio.attesa = Completer<void>();
     await compilaRegistrazione(tester);
@@ -101,8 +108,9 @@ void main() {
     expect(servizio.chiamateRegistra, 1);
   });
 
-  testWidgets('registrazione senza rete: errore chiaro e campi compilati',
-      (tester) async {
+  testWidgets('registrazione senza rete: errore chiaro e campi compilati', (
+    tester,
+  ) async {
     final servizio = await apri(tester);
     servizio.prossimoErrore = ErroreAccesso.nessunaRete;
     await compilaRegistrazione(tester);
@@ -112,15 +120,17 @@ void main() {
     expect(find.text('papa@esempio.it'), findsOneWidget);
   });
 
-  testWidgets('registrazione riuscita: si arriva a Verifica email con l\'email pulita',
-      (tester) async {
-    final servizio = await apri(tester);
-    await compilaRegistrazione(tester, email: '  Papa@Esempio.IT ');
-    await tocca(tester, 'registrati_invia');
-    await tester.pumpAndSettle();
-    expect(servizio.account.keys, contains('papa@esempio.it'));
-    expect(servizio.chiamateVerifica, 1);
-    expect(find.textContaining('papa@esempio.it'), findsWidgets);
-    expect(chiave('verifica_confermato'), findsOneWidget);
-  });
+  testWidgets(
+    'registrazione riuscita: si arriva a Verifica email con l\'email pulita',
+    (tester) async {
+      final servizio = await apri(tester);
+      await compilaRegistrazione(tester, email: '  Papa@Esempio.IT ');
+      await tocca(tester, 'registrati_invia');
+      await tester.pumpAndSettle();
+      expect(servizio.account.keys, contains('papa@esempio.it'));
+      expect(servizio.chiamateVerifica, 1);
+      expect(find.textContaining('papa@esempio.it'), findsWidgets);
+      expect(chiave('verifica_confermato'), findsOneWidget);
+    },
+  );
 }

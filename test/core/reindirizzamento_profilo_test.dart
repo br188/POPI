@@ -18,14 +18,22 @@ void main() {
     ]) {
       expect(reindirizzamento(s4, p), Percorsi.onboarding, reason: p);
     }
-    for (final p in [Percorsi.onboarding, Percorsi.informativa, Percorsi.termini]) {
+    for (final p in [
+      Percorsi.onboarding,
+      Percorsi.informativa,
+      Percorsi.termini,
+    ]) {
       expect(reindirizzamento(s4, p), isNull, reason: p);
     }
   });
 
   test('S5: Home, Il mio profilo e Modifica consentiti; Onboarding no', () {
     final s5 = _stato(FaseAccesso.attivo);
-    for (final p in [Percorsi.home, Percorsi.profilo, Percorsi.profiloModifica]) {
+    for (final p in [
+      Percorsi.home,
+      Percorsi.profilo,
+      Percorsi.profiloModifica,
+    ]) {
       expect(reindirizzamento(s5, p), isNull, reason: p);
     }
     expect(reindirizzamento(s5, Percorsi.onboarding), Percorsi.home);

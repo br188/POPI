@@ -35,20 +35,23 @@ void main() {
   late DateTime adesso;
   late ProviderContainer container;
 
-  ProviderContainer crea() => ProviderContainer.test(overrides: [
-        servizioAccessoProvider.overrideWithValue(accesso),
-        repositoryUtentiProvider.overrideWithValue(utenti),
-        repositoryProfiliProvider.overrideWithValue(profili),
-        servizioPosizioneProvider.overrideWithValue(posizione),
-        servizioGeocodificaProvider.overrideWithValue(geocodifica),
-        selettoreImmaginiProvider.overrideWithValue(selettore),
-        servizioFotoProvider.overrideWith(
-            (ref) => ServizioFoto(selettore, elabora: (b) async => b)),
-        orologioProvider.overrideWithValue(() => adesso),
-        // P5.0 (adattamento dello sviluppatore): elenco dei comuni finto.
-        repositoryComuniProvider.overrideWithValue(RepositoryComuniFinto()),
-        preferenzeLocaliProvider.overrideWithValue(PreferenzeLocaliFinte()),
-      ]);
+  ProviderContainer crea() => ProviderContainer.test(
+    overrides: [
+      servizioAccessoProvider.overrideWithValue(accesso),
+      repositoryUtentiProvider.overrideWithValue(utenti),
+      repositoryProfiliProvider.overrideWithValue(profili),
+      servizioPosizioneProvider.overrideWithValue(posizione),
+      servizioGeocodificaProvider.overrideWithValue(geocodifica),
+      selettoreImmaginiProvider.overrideWithValue(selettore),
+      servizioFotoProvider.overrideWith(
+        (ref) => ServizioFoto(selettore, elabora: (b) async => b),
+      ),
+      orologioProvider.overrideWithValue(() => adesso),
+      // P5.0 (adattamento dello sviluppatore): elenco dei comuni finto.
+      repositoryComuniProvider.overrideWithValue(RepositoryComuniFinto()),
+      preferenzeLocaliProvider.overrideWithValue(PreferenzeLocaliFinte()),
+    ],
+  );
 
   setUp(() {
     accesso = ServizioAccessoFinto(utenteIniziale: _utente);
@@ -61,7 +64,8 @@ void main() {
     container = crea();
   });
 
-  void tieniVivo(ProviderListenable<Object?> p) => container.listen(p, (_, _) {});
+  void tieniVivo(ProviderListenable<Object?> p) =>
+      container.listen(p, (_, _) {});
   Future<void> giri() async {
     for (var i = 0; i < 4; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
@@ -74,38 +78,51 @@ void main() {
       tieniVivo(bozzaOnboardingProvider);
       tieniVivo(completamentoProfiloProvider);
       await giri();
-      expect(container.read(statoAccessoProvider).fase,
-          FaseAccesso.profiloDaCompletare);
+      expect(
+        container.read(statoAccessoProvider).fase,
+        FaseAccesso.profiloDaCompletare,
+      );
       final b = container.read(bozzaOnboardingProvider.notifier)
         ..impostaNome('  Gian   Luca ')
         ..alternaInteresse('bici');
       if (foto != null) b.impostaFoto(foto);
     }
 
-    test('CP5 (P5.0, CR15): completa crea il profilo SENZA zona e passa a S5', () async {
-      await preparaBozza();
-      final ok = await container
-          .read(completamentoProfiloProvider.notifier)
-          .completa();
-      expect(ok, isTrue);
-      await giri();
-      expect(profili.ultimaCreazione!['nomeVisualizzato'], 'Gian Luca');
-      for (final campo in ['citta', 'paese', 'geohash', 'quartiere',
-          'zonaCambiataIl']) {
-        expect(profili.ultimaCreazione![campo], isNull, reason: campo);
-      }
-      // Nessuna scrittura di cittaManuale alla creazione.
-      expect(profili.ultimaCittaManuale, isNull);
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.attivo);
-    });
+    test(
+      'CP5 (P5.0, CR15): completa crea il profilo SENZA zona e passa a S5',
+      () async {
+        await preparaBozza();
+        final ok = await container
+            .read(completamentoProfiloProvider.notifier)
+            .completa();
+        expect(ok, isTrue);
+        await giri();
+        expect(profili.ultimaCreazione!['nomeVisualizzato'], 'Gian Luca');
+        for (final campo in [
+          'citta',
+          'paese',
+          'geohash',
+          'quartiere',
+          'zonaCambiataIl',
+        ]) {
+          expect(profili.ultimaCreazione![campo], isNull, reason: campo);
+        }
+        // Nessuna scrittura di cittaManuale alla creazione.
+        expect(profili.ultimaCittaManuale, isNull);
+        expect(container.read(statoAccessoProvider).fase, FaseAccesso.attivo);
+      },
+    );
 
-    test('P5.0: la bozza è valida anche senza zona (onboarding a 4 passi)', () async {
-      tieniVivo(bozzaOnboardingProvider);
-      container.read(bozzaOnboardingProvider.notifier)
-        ..impostaNome('Luca')
-        ..alternaInteresse('bici');
-      expect(container.read(bozzaOnboardingProvider).valida, isTrue);
-    });
+    test(
+      'P5.0: la bozza è valida anche senza zona (onboarding a 4 passi)',
+      () async {
+        tieniVivo(bozzaOnboardingProvider);
+        container.read(bozzaOnboardingProvider.notifier)
+          ..impostaNome('Luca')
+          ..alternaInteresse('bici');
+        expect(container.read(bozzaOnboardingProvider).valida, isTrue);
+      },
+    );
 
     test('CP6: doppio tocco -> una sola scrittura', () async {
       await preparaBozza();
@@ -119,70 +136,94 @@ void main() {
       expect(profili.chiamate.where((c) => c == 'creaProfilo'), hasLength(1));
     });
 
-    test('CP7: senza rete errore nessunaRete, poi riesce senza reinserire i dati', () async {
-      await preparaBozza();
-      profili.prossimiErrori['creaProfilo'] = ErroreProfilo.nessunaRete;
-      final n = container.read(completamentoProfiloProvider.notifier);
-      expect(await n.completa(), isFalse);
-      expect(container.read(completamentoProfiloProvider).errore,
-          ErroreProfilo.nessunaRete);
-      expect(container.read(bozzaOnboardingProvider).nome, '  Gian   Luca ');
-      expect(await n.completa(), isTrue);
-    });
+    test(
+      'CP7: senza rete errore nessunaRete, poi riesce senza reinserire i dati',
+      () async {
+        await preparaBozza();
+        profili.prossimiErrori['creaProfilo'] = ErroreProfilo.nessunaRete;
+        final n = container.read(completamentoProfiloProvider.notifier);
+        expect(await n.completa(), isFalse);
+        expect(
+          container.read(completamentoProfiloProvider).errore,
+          ErroreProfilo.nessunaRete,
+        );
+        expect(container.read(bozzaOnboardingProvider).nome, '  Gian   Luca ');
+        expect(await n.completa(), isTrue);
+      },
+    );
 
     test('CP23: caricamento foto fallito, poi "Continua senza foto"', () async {
       await preparaBozza(foto: Uint8List.fromList([1, 2, 3]));
       profili.prossimiErrori['caricaFoto'] = ErroreProfilo.nessunaRete;
       final n = container.read(completamentoProfiloProvider.notifier);
       expect(await n.completa(), isFalse);
-      expect(container.read(completamentoProfiloProvider).errore,
-          ErroreProfilo.caricamentoFotoFallito);
+      expect(
+        container.read(completamentoProfiloProvider).errore,
+        ErroreProfilo.caricamentoFotoFallito,
+      );
       expect(await n.completa(senzaFoto: true), isTrue);
       expect(profili.ultimaCreazione!['fotoAggiornataIl'], isNull);
     });
 
-    test('foto già caricata riusata al nuovo tentativo (un solo upload)', () async {
-      await preparaBozza(foto: Uint8List.fromList([1, 2, 3]));
-      profili.prossimiErrori['creaProfilo'] = ErroreProfilo.sconosciuto;
-      final n = container.read(completamentoProfiloProvider.notifier);
-      expect(await n.completa(), isFalse);
-      expect(await n.completa(), isTrue);
-      expect(profili.chiamate.where((c) => c == 'caricaFoto'), hasLength(1));
-      expect(profili.ultimaCreazione!['fotoAggiornataIl'], 'ORA');
-    });
+    test(
+      'foto già caricata riusata al nuovo tentativo (un solo upload)',
+      () async {
+        await preparaBozza(foto: Uint8List.fromList([1, 2, 3]));
+        profili.prossimiErrori['creaProfilo'] = ErroreProfilo.sconosciuto;
+        final n = container.read(completamentoProfiloProvider.notifier);
+        expect(await n.completa(), isFalse);
+        expect(await n.completa(), isTrue);
+        expect(profili.chiamate.where((c) => c == 'caricaFoto'), hasLength(1));
+        expect(profili.ultimaCreazione!['fotoAggiornataIl'], 'ORA');
+      },
+    );
 
     test('bozza non valida: nessuna chiamata al repository', () async {
       tieniVivo(bozzaOnboardingProvider);
       expect(
-          await container.read(completamentoProfiloProvider.notifier).completa(),
-          isFalse);
+        await container.read(completamentoProfiloProvider.notifier).completa(),
+        isFalse,
+      );
       expect(profili.chiamate, isEmpty);
     });
   });
 
   group('zona (§3.2, §3.3)', () {
-    test('CP10: nessuna lettura né richiesta finché non si chiama leggi()', () async {
-      posizione.permesso = PermessoPosizione.daChiedere;
-      tieniVivo(letturaZonaProvider);
-      tieniVivo(statoAccessoProvider);
-      await giri();
-      expect(posizione.richiestePermesso, 0);
-      expect(posizione.letture, 0);
-      final zona = await container.read(letturaZonaProvider.notifier).leggi();
-      expect(zona!.geohash, 'u0nd9');
-      expect(posizione.richiestePermesso, 1);
-      expect(posizione.letture, 1);
-    });
+    test(
+      'CP10: nessuna lettura né richiesta finché non si chiama leggi()',
+      () async {
+        posizione.permesso = PermessoPosizione.daChiedere;
+        tieniVivo(letturaZonaProvider);
+        tieniVivo(statoAccessoProvider);
+        await giri();
+        expect(posizione.richiestePermesso, 0);
+        expect(posizione.letture, 0);
+        final zona = await container.read(letturaZonaProvider.notifier).leggi();
+        expect(zona!.geohash, 'u0nd9');
+        expect(posizione.richiestePermesso, 1);
+        expect(posizione.letture, 1);
+      },
+    );
 
-    test('permesso negato per sempre -> errore nello stato, zona null', () async {
-      posizione.permesso = PermessoPosizione.negatoPerSempre;
-      tieniVivo(letturaZonaProvider);
-      expect(await container.read(letturaZonaProvider.notifier).leggi(), isNull);
-      expect(container.read(letturaZonaProvider).errore,
-          ErroreProfilo.permessoPosizioneNegatoPerSempre);
-      await container.read(letturaZonaProvider.notifier).apriImpostazioniApp();
-      expect(posizione.impostazioniApp, 1);
-    });
+    test(
+      'permesso negato per sempre -> errore nello stato, zona null',
+      () async {
+        posizione.permesso = PermessoPosizione.negatoPerSempre;
+        tieniVivo(letturaZonaProvider);
+        expect(
+          await container.read(letturaZonaProvider.notifier).leggi(),
+          isNull,
+        );
+        expect(
+          container.read(letturaZonaProvider).errore,
+          ErroreProfilo.permessoPosizioneNegatoPerSempre,
+        );
+        await container
+            .read(letturaZonaProvider.notifier)
+            .apriImpostazioniApp();
+        expect(posizione.impostazioniApp, 1);
+      },
+    );
 
     test('ricerca (P5.0): subito, almeno 2 caratteri, dall\'elenco, nessuna geocodifica', () {
       fakeAsync((tempo) {
@@ -221,10 +262,15 @@ void main() {
     selettore.errore = ErroreProfilo.permessoFotoNegato;
     tieniVivo(sceltaFotoProvider);
     expect(
-        await container.read(sceltaFotoProvider.notifier).scegli(SorgenteFoto.galleria),
-        isNull);
-    expect(container.read(sceltaFotoProvider).errore,
-        ErroreProfilo.permessoFotoNegato);
+      await container
+          .read(sceltaFotoProvider.notifier)
+          .scegli(SorgenteFoto.galleria),
+      isNull,
+    );
+    expect(
+      container.read(sceltaFotoProvider).errore,
+      ErroreProfilo.permessoFotoNegato,
+    );
   });
 
   group('modifica (§3.8)', () {
@@ -235,12 +281,13 @@ void main() {
       DateTime? foto,
     }) async {
       profili.imposta(
-          _uid,
-          profiloCompleto(
-            identitaCambiataIl: identitaCambiataIl,
-            aggiornatoIl: aggiornatoIl,
-            fotoAggiornataIl: foto,
-          ));
+        _uid,
+        profiloCompleto(
+          identitaCambiataIl: identitaCambiataIl,
+          aggiornatoIl: aggiornatoIl,
+          fotoAggiornataIl: foto,
+        ),
+      );
       utenti.imposta(_uid, documentoCorrente());
       if (cittaManuale) profili.cittaManuale[_uid] = true;
       tieniVivo(statoAccessoProvider);
@@ -257,33 +304,44 @@ void main() {
       n.impostaPresentazione('Mi piace la bici');
       expect(container.read(modificaProfiloProvider).puoSalvare, isTrue);
       expect(await n.salva(), isTrue);
-      expect(profili.ultimoAggiornamento,
-          {'presentazione': 'Mi piace la bici', 'aggiornatoIl': 'ORA'});
+      expect(profili.ultimoAggiornamento, {
+        'presentazione': 'Mi piace la bici',
+        'aggiornatoIl': 'ORA',
+      });
       expect(profili.ultimaCittaManuale, isNull);
     });
 
-    test('CP42: nome cambiato entro 24 ore -> bloccato; presentazione sì', () async {
-      final n = await apri(identitaCambiataIl: DateTime.utc(2026, 12, 2, 1));
-      final stato = container.read(modificaProfiloProvider);
-      expect(stato.identitaModificabile, isFalse);
-      expect(stato.identitaBloccataFinoA, DateTime.utc(2026, 12, 3, 1));
-      n.impostaNome('Marco');
-      expect(container.read(modificaProfiloProvider).puoSalvare, isFalse);
-      expect(await n.salva(), isFalse);
-      expect(container.read(modificaProfiloProvider).operazione.errore,
-          ErroreProfilo.limiteCambioIdentita);
-      n
-        ..impostaNome('Luca')
-        ..impostaPresentazione('Ciao');
-      expect(await n.salva(), isTrue);
-    });
+    test(
+      'CP42: nome cambiato entro 24 ore -> bloccato; presentazione sì',
+      () async {
+        final n = await apri(identitaCambiataIl: DateTime.utc(2026, 12, 2, 1));
+        final stato = container.read(modificaProfiloProvider);
+        expect(stato.identitaModificabile, isFalse);
+        expect(stato.identitaBloccataFinoA, DateTime.utc(2026, 12, 3, 1));
+        n.impostaNome('Marco');
+        expect(container.read(modificaProfiloProvider).puoSalvare, isFalse);
+        expect(await n.salva(), isFalse);
+        expect(
+          container.read(modificaProfiloProvider).operazione.errore,
+          ErroreProfilo.limiteCambioIdentita,
+        );
+        n
+          ..impostaNome('Luca')
+          ..impostaPresentazione('Ciao');
+        expect(await n.salva(), isTrue);
+      },
+    );
 
     test('scritture a meno di 10 s -> scrittureRavvicinate senza chiamare il repository', () async {
-      final n = await apri(aggiornatoIl: adesso.subtract(const Duration(seconds: 5)));
+      final n = await apri(
+        aggiornatoIl: adesso.subtract(const Duration(seconds: 5)),
+      );
       n.impostaVisibile(false);
       expect(await n.salva(), isFalse);
-      expect(container.read(modificaProfiloProvider).operazione.errore,
-          ErroreProfilo.scrittureRavvicinate);
+      expect(
+        container.read(modificaProfiloProvider).operazione.errore,
+        ErroreProfilo.scrittureRavvicinate,
+      );
       expect(profili.chiamate, isNot(contains('aggiornaProfilo')));
     });
 
@@ -291,7 +349,10 @@ void main() {
       final n = await apri(identitaCambiataIl: DateTime.utc(2026, 12, 2, 1));
       n.impostaVisibile(false);
       expect(await n.salva(), isTrue);
-      expect(profili.ultimoAggiornamento, {'visibile': false, 'aggiornatoIl': 'ORA'});
+      expect(profili.ultimoAggiornamento, {
+        'visibile': false,
+        'aggiornatoIl': 'ORA',
+      });
     });
 
     // Adattato dallo sviluppatore (P5.2): Modifica profilo non ha più la
@@ -303,13 +364,19 @@ void main() {
       expect(profili.chiamate, isNot(contains('aggiornaProfilo')));
     });
 
-    test('CP22: rimuovi foto -> elimina il file e fotoAggiornataIl null', () async {
-      final n = await apri(foto: DateTime.utc(2026, 11, 1));
-      n.rimuoviFoto();
-      expect(await n.salva(), isTrue);
-      expect(profili.chiamate, contains('eliminaFoto'));
-      expect(profili.ultimoAggiornamento!.containsKey('fotoAggiornataIl'), isTrue);
-      expect(profili.ultimoAggiornamento!['fotoAggiornataIl'], isNull);
-    });
+    test(
+      'CP22: rimuovi foto -> elimina il file e fotoAggiornataIl null',
+      () async {
+        final n = await apri(foto: DateTime.utc(2026, 11, 1));
+        n.rimuoviFoto();
+        expect(await n.salva(), isTrue);
+        expect(profili.chiamate, contains('eliminaFoto'));
+        expect(
+          profili.ultimoAggiornamento!.containsKey('fotoAggiornataIl'),
+          isTrue,
+        );
+        expect(profili.ultimoAggiornamento!['fotoAggiornataIl'], isNull);
+      },
+    );
   });
 }

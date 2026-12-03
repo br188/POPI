@@ -39,12 +39,16 @@ class _Amb {
   ServizioPosizioneFinto get posizione => ambiente.posizione;
   RepositoryProfiliFinto get profili => ambiente.profili;
 
-  Future<void> avvia(WidgetTester tester, {Vista vista = const Vista(altezza: 3000)}) async {
+  Future<void> avvia(
+    WidgetTester tester, {
+    Vista vista = const Vista(altezza: 3000),
+  }) async {
     tester.view.physicalSize = Size(vista.larghezza, vista.altezza);
     tester.view.devicePixelRatio = 1.0;
     tester.platformDispatcher.textScaleFactorTestValue = vista.testo;
-    tester.platformDispatcher.platformBrightnessTestValue =
-        vista.scuro ? Brightness.dark : Brightness.light;
+    tester.platformDispatcher.platformBrightnessTestValue = vista.scuro
+        ? Brightness.dark
+        : Brightness.light;
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
@@ -88,41 +92,51 @@ String _nomeBarra(WidgetTester t) =>
 
 void main() {
   group('Barra della città (CR1–CR4)', () {
-    testWidgets('CR1: zona di casa -> "Milano · Brera" e "La tua zona", con etichetta per il lettore',
-        (t) async {
-      await _Amb().avvia(t);
-      expect(_nomeBarra(t), 'Milano · Brera');
-      expect(_testo(TestiCitta.latuaZona), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Città: Milano · Brera. Tocca per cambiare.'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Distanze approssimate da Milano · Brera'),
-          findsOneWidget);
-    });
+    testWidgets(
+      'CR1: zona di casa -> "Milano · Brera" e "La tua zona", con etichetta per il lettore',
+      (t) async {
+        await _Amb().avvia(t);
+        expect(_nomeBarra(t), 'Milano · Brera');
+        expect(_testo(TestiCitta.latuaZona), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Città: Milano · Brera. Tocca per cambiare.'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Distanze approssimate da Milano · Brera'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('CR2, CR3: ricerca dalla seconda lettera, scelta, barra e recenti', (t) async {
-      final a = _Amb();
-      await a.avvia(t);
-      await _apriFoglio(t);
-      await _cerca(t, 'r');
-      expect(chiave('comune_058091'), findsNothing); // meno di 2 caratteri
-      await _cerca(t, 'rom');
-      expect(chiave('comune_058091'), findsOneWidget); // Roma (RM)
-      expect(_testo('Roma (RM)'), findsOneWidget);
-      await tocca(t, 'comune_058091');
-      await t.pumpAndSettle();
-      expect(chiave('campo_comune'), findsNothing, reason: 'foglio chiuso');
-      expect(_nomeBarra(t), 'Roma');
-      expect(find.textContaining('da il centro di Roma'), findsNothing);
-      expect(find.textContaining('Distanze approssimate dal centro di Roma'), findsOneWidget);
-      // Recenti: Roma c'è; "x" la toglie
-      await _apriFoglio(t);
-      expect(chiave('recente_058091'), findsOneWidget);
-      await tocca(t, 'recente_togli_058091');
-      await t.pumpAndSettle();
-      expect(chiave('recente_058091'), findsNothing);
-    });
+    testWidgets(
+      'CR2, CR3: ricerca dalla seconda lettera, scelta, barra e recenti',
+      (t) async {
+        final a = _Amb();
+        await a.avvia(t);
+        await _apriFoglio(t);
+        await _cerca(t, 'r');
+        expect(chiave('comune_058091'), findsNothing); // meno di 2 caratteri
+        await _cerca(t, 'rom');
+        expect(chiave('comune_058091'), findsOneWidget); // Roma (RM)
+        expect(_testo('Roma (RM)'), findsOneWidget);
+        await tocca(t, 'comune_058091');
+        await t.pumpAndSettle();
+        expect(chiave('campo_comune'), findsNothing, reason: 'foglio chiuso');
+        expect(_nomeBarra(t), 'Roma');
+        expect(find.textContaining('da il centro di Roma'), findsNothing);
+        expect(
+          find.textContaining('Distanze approssimate dal centro di Roma'),
+          findsOneWidget,
+        );
+        // Recenti: Roma c'è; "x" la toglie
+        await _apriFoglio(t);
+        expect(chiave('recente_058091'), findsOneWidget);
+        await tocca(t, 'recente_togli_058091');
+        await t.pumpAndSettle();
+        expect(chiave('recente_058091'), findsNothing);
+      },
+    );
 
     testWidgets('CR4: omonimi con la sigla, "Cancella recenti"', (t) async {
       await _Amb().avvia(t);
@@ -152,55 +166,69 @@ void main() {
   });
 
   group('Usa la mia posizione (CR10–CR12)', () {
-    testWidgets('CR10: la posizione si legge solo al tocco; barra "Vicino a te · Milano"',
-        (t) async {
-      final a = _Amb();
-      await a.avvia(t);
-      expect(a.posizione.letture, 0);
-      await _apriFoglio(t);
-      expect(a.posizione.letture, 0);
-      expect(_testo(TestiCitta.spiegazionePosizione), findsOneWidget);
-      await tocca(t, 'usa_posizione');
-      await t.pumpAndSettle();
-      expect(a.posizione.letture, 1);
-      expect(_nomeBarra(t), 'Vicino a te · Milano');
-      expect(find.textContaining('Distanze approssimate dalla tua posizione'), findsOneWidget);
-    });
+    testWidgets(
+      'CR10: la posizione si legge solo al tocco; barra "Vicino a te · Milano"',
+      (t) async {
+        final a = _Amb();
+        await a.avvia(t);
+        expect(a.posizione.letture, 0);
+        await _apriFoglio(t);
+        expect(a.posizione.letture, 0);
+        expect(_testo(TestiCitta.spiegazionePosizione), findsOneWidget);
+        await tocca(t, 'usa_posizione');
+        await t.pumpAndSettle();
+        expect(a.posizione.letture, 1);
+        expect(_nomeBarra(t), 'Vicino a te · Milano');
+        expect(
+          find.textContaining('Distanze approssimate dalla tua posizione'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('CR12: negato per sempre -> messaggio, "Apri impostazioni", la ricerca resta',
-        (t) async {
-      final a = _Amb(
-        posizione: ServizioPosizioneFinto(
-          permesso: PermessoPosizione.negatoPerSempre,
-          dopoRichiesta: PermessoPosizione.negatoPerSempre,
-        ),
-      );
-      await a.avvia(t);
-      await _apriFoglio(t);
-      await tocca(t, 'usa_posizione');
-      await t.pumpAndSettle();
-      expect(chiave('posizione_errore'), findsOneWidget);
-      expect(chiave('posizione_impostazioni'), findsOneWidget);
-      await tocca(t, 'posizione_impostazioni');
-      expect(a.posizione.impostazioniApp, 1);
-      expect(chiave('campo_comune'), findsOneWidget);
-      expect(_nomeBarra(t), 'Milano · Brera');
-    });
+    testWidgets(
+      'CR12: negato per sempre -> messaggio, "Apri impostazioni", la ricerca resta',
+      (t) async {
+        final a = _Amb(
+          posizione: ServizioPosizioneFinto(
+            permesso: PermessoPosizione.negatoPerSempre,
+            dopoRichiesta: PermessoPosizione.negatoPerSempre,
+          ),
+        );
+        await a.avvia(t);
+        await _apriFoglio(t);
+        await tocca(t, 'usa_posizione');
+        await t.pumpAndSettle();
+        expect(chiave('posizione_errore'), findsOneWidget);
+        expect(chiave('posizione_impostazioni'), findsOneWidget);
+        await tocca(t, 'posizione_impostazioni');
+        expect(a.posizione.impostazioniApp, 1);
+        expect(chiave('campo_comune'), findsOneWidget);
+        expect(_nomeBarra(t), 'Milano · Brera');
+      },
+    );
 
-    testWidgets('Posizione non trovata in tempo: messaggio e campo di ricerca', (t) async {
-      final a = _Amb(posizione: ServizioPosizioneFinto(scadeIlTempo: true));
-      await a.avvia(t);
-      await _apriFoglio(t);
-      await tocca(t, 'usa_posizione');
-      await t.pumpAndSettle();
-      expect(find.textContaining('Non riusciamo a trovare la tua posizione'),
-          findsOneWidget);
-      expect(chiave('campo_comune'), findsOneWidget);
-    });
+    testWidgets(
+      'Posizione non trovata in tempo: messaggio e campo di ricerca',
+      (t) async {
+        final a = _Amb(posizione: ServizioPosizioneFinto(scadeIlTempo: true));
+        await a.avvia(t);
+        await _apriFoglio(t);
+        await tocca(t, 'usa_posizione');
+        await t.pumpAndSettle();
+        expect(
+          find.textContaining('Non riusciamo a trovare la tua posizione'),
+          findsOneWidget,
+        );
+        expect(chiave('campo_comune'), findsOneWidget);
+      },
+    );
   });
 
   group('Senza zona di casa (CR14, CR18)', () {
-    testWidgets('invito e "Dove vuoi cercare papà?", nessun permesso chiesto', (t) async {
+    testWidgets('invito e "Dove vuoi cercare papà?", nessun permesso chiesto', (
+      t,
+    ) async {
       final a = _Amb(profilo: profiloCompleto(senzaZona: true));
       await a.avvia(t);
       expect(chiave('invito_zona_casa'), findsOneWidget);
@@ -235,7 +263,9 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('dalla posizione: conferma con il quartiere e salvataggio', (t) async {
+    testWidgets('dalla posizione: conferma con il quartiere e salvataggio', (
+      t,
+    ) async {
       final a = _Amb(profilo: profiloCompleto(senzaZona: true));
       await a.avvia(t);
       await apriZona(t);
@@ -288,26 +318,39 @@ void main() {
       expect(a.profili.profili[a.ambiente.uid]!.haZona, isFalse);
     });
 
-    testWidgets('CR21: cambio entro 24 ore -> pulsanti disattivati con la data, togliere resta possibile',
-        (t) async {
-      final adesso = DateTime(2026, 12, 3, 12);
-      final a = _Amb(
-        adesso: () => adesso,
-        profilo: profiloCompleto(
-          adesso: adesso.subtract(const Duration(days: 30)),
-          zonaCambiataIl: adesso.subtract(const Duration(hours: 1)),
-        ),
-      );
-      await a.avvia(t);
-      await apriZona(t);
-      expect(chiave('zona_bloccata'), findsOneWidget);
-      expect(find.textContaining('Potrai cambiare la zona dopo il'), findsOneWidget);
-      expect((t.widget(chiave('zona_usa_posizione')) as dynamic).onPressed, isNull);
-      expect((t.widget(chiave('zona_cerca_comune')) as dynamic).onPressed, isNull);
-      expect(chiave('zona_togli'), findsOneWidget);
-    });
+    testWidgets(
+      'CR21: cambio entro 24 ore -> pulsanti disattivati con la data, togliere resta possibile',
+      (t) async {
+        final adesso = DateTime(2026, 12, 3, 12);
+        final a = _Amb(
+          adesso: () => adesso,
+          profilo: profiloCompleto(
+            adesso: adesso.subtract(const Duration(days: 30)),
+            zonaCambiataIl: adesso.subtract(const Duration(hours: 1)),
+          ),
+        );
+        await a.avvia(t);
+        await apriZona(t);
+        expect(chiave('zona_bloccata'), findsOneWidget);
+        expect(
+          find.textContaining('Potrai cambiare la zona dopo il'),
+          findsOneWidget,
+        );
+        expect(
+          (t.widget(chiave('zona_usa_posizione')) as dynamic).onPressed,
+          isNull,
+        );
+        expect(
+          (t.widget(chiave('zona_cerca_comune')) as dynamic).onPressed,
+          isNull,
+        );
+        expect(chiave('zona_togli'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Il mio profilo e Modifica profilo: riga "Zona di casa"', (t) async {
+    testWidgets('Il mio profilo e Modifica profilo: riga "Zona di casa"', (
+      t,
+    ) async {
       final a = _Amb(profilo: profiloCompleto(senzaZona: true));
       await a.avvia(t);
       await tocca(t, 'home_profilo');
@@ -341,30 +384,45 @@ void main() {
   });
 
   group('Layout: 360 dp, testo al 200%, chiaro e scuro', () {
-    final schermate = <(String, Future<void> Function(WidgetTester, _Amb) )>[
+    final schermate = <(String, Future<void> Function(WidgetTester, _Amb))>[
       ('Papà vicini con la barra', (t, a) async {}),
-      ('Foglio "Dove cerchi?"', (t, a) async {
-        await _apriFoglio(t);
-      }),
-      ('Foglio con ricerca', (t, a) async {
-        await _apriFoglio(t);
-        await _cerca(t, 'cal');
-      }),
-      ('Foglio con errore di posizione', (t, a) async {
-        await _apriFoglio(t);
-        await tocca(t, 'usa_posizione');
-        await t.pumpAndSettle();
-      }),
-      ('Zona di casa', (t, a) async {
-        vaiA(t, '/zona-casa');
-        await t.pumpAndSettle();
-      }),
-      ('Zona di casa, conferma', (t, a) async {
-        vaiA(t, '/zona-casa');
-        await t.pumpAndSettle();
-        await tocca(t, 'zona_usa_posizione');
-        await t.pumpAndSettle();
-      }),
+      (
+        'Foglio "Dove cerchi?"',
+        (t, a) async {
+          await _apriFoglio(t);
+        },
+      ),
+      (
+        'Foglio con ricerca',
+        (t, a) async {
+          await _apriFoglio(t);
+          await _cerca(t, 'cal');
+        },
+      ),
+      (
+        'Foglio con errore di posizione',
+        (t, a) async {
+          await _apriFoglio(t);
+          await tocca(t, 'usa_posizione');
+          await t.pumpAndSettle();
+        },
+      ),
+      (
+        'Zona di casa',
+        (t, a) async {
+          vaiA(t, '/zona-casa');
+          await t.pumpAndSettle();
+        },
+      ),
+      (
+        'Zona di casa, conferma',
+        (t, a) async {
+          vaiA(t, '/zona-casa');
+          await t.pumpAndSettle();
+          await tocca(t, 'zona_usa_posizione');
+          await t.pumpAndSettle();
+        },
+      ),
     ];
     for (final scala in [1.0, 2.0]) {
       for (final scuro in [false, true]) {
@@ -380,7 +438,10 @@ void main() {
                       )
                     : null,
               );
-              await a.avvia(t, vista: Vista(testo: scala, scuro: scuro));
+              await a.avvia(
+                t,
+                vista: Vista(testo: scala, scuro: scuro),
+              );
               await s.$2(t, a);
               expect(t.takeException(), isNull);
             },
@@ -389,30 +450,39 @@ void main() {
       }
     }
     for (final scuro in [false, true]) {
-      testWidgets('Senza luogo e senza zona, testo 200%, ${scuro ? 'scuro' : 'chiaro'}',
-          (t) async {
-        final a = _Amb(profilo: profiloCompleto(senzaZona: true));
-        await a.avvia(t, vista: Vista(testo: 2.0, scuro: scuro));
-        await t.scrollUntilVisible(
-          chiave('dove_vuoi_cercare'),
-          300,
-          scrollable: find.descendant(
-              of: chiave('vicini_scroll'), matching: find.byType(Scrollable)),
-        );
-        expect(chiave('dove_vuoi_cercare'), findsOneWidget);
-        expect(t.takeException(), isNull);
-      });
+      testWidgets(
+        'Senza luogo e senza zona, testo 200%, ${scuro ? 'scuro' : 'chiaro'}',
+        (t) async {
+          final a = _Amb(profilo: profiloCompleto(senzaZona: true));
+          await a.avvia(t, vista: Vista(testo: 2.0, scuro: scuro));
+          await t.scrollUntilVisible(
+            chiave('dove_vuoi_cercare'),
+            300,
+            scrollable: find.descendant(
+              of: chiave('vicini_scroll'),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          expect(chiave('dove_vuoi_cercare'), findsOneWidget);
+          expect(t.takeException(), isNull);
+        },
+      );
     }
   });
 
   group('Verifica P5.0d: criteri senza test dedicato', () {
-    testWidgets('CR17: con la zona impostata non c\'è l\'invito in cima all\'elenco', (t) async {
-      await _Amb().avvia(t);
-      expect(chiave('invito_zona_casa'), findsNothing);
-      expect(chiave('dove_vuoi_cercare'), findsNothing);
-    });
+    testWidgets(
+      'CR17: con la zona impostata non c\'è l\'invito in cima all\'elenco',
+      (t) async {
+        await _Amb().avvia(t);
+        expect(chiave('invito_zona_casa'), findsNothing);
+        expect(chiave('dove_vuoi_cercare'), findsNothing);
+      },
+    );
 
-    testWidgets('CR23: la scheda pubblica con la zona mostra la città', (t) async {
+    testWidgets('CR23: la scheda pubblica con la zona mostra la città', (
+      t,
+    ) async {
       await _Amb().avvia(t);
       vaiA(t, '/papa/P0');
       await t.pumpAndSettle();
@@ -424,9 +494,14 @@ void main() {
         comune: comuniDiProva.firstWhere((c) => c.nome == 'Roma'),
         omonimo: false,
       );
-      expect(TestiCitta.distanzaScheda(FasciaDistanza.entro5, roma),
-          'a meno di 5 km dal centro di Roma');
-      expect(TestiCitta.distanzaScheda(FasciaDistanza.da5a10, null), 'tra 5 e 10 km da te');
+      expect(
+        TestiCitta.distanzaScheda(FasciaDistanza.entro5, roma),
+        'a meno di 5 km dal centro di Roma',
+      );
+      expect(
+        TestiCitta.distanzaScheda(FasciaDistanza.da5a10, null),
+        'tra 5 e 10 km da te',
+      );
     });
 
     test('CR23: senza città il testo della zona è vuoto, con quartiere "Milano · Brera"', () {

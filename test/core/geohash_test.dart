@@ -21,13 +21,19 @@ void main() {
     });
 
     test('valori noti di riferimento', () {
-      expect(codificaGeohash(const Punto(57.64911, 10.40744), 11), 'u4pruydqqvj');
+      expect(
+        codificaGeohash(const Punto(57.64911, 10.40744), 11),
+        'u4pruydqqvj',
+      );
       expect(codificaGeohash(const Punto(0, 0), 5), 's0000');
     });
 
     test('coordinate o precisione fuori intervallo -> ArgumentError', () {
       expect(() => codificaGeohash(const Punto(91, 0), 5), throwsArgumentError);
-      expect(() => codificaGeohash(const Punto(0, 181), 5), throwsArgumentError);
+      expect(
+        () => codificaGeohash(const Punto(0, 181), 5),
+        throwsArgumentError,
+      );
       expect(() => codificaGeohash(duomo, 0), throwsArgumentError);
     });
   });
@@ -63,7 +69,15 @@ void main() {
   test('formatoGeohash: solo l\'alfabeto e la lunghezza giusta', () {
     final f = formatoGeohash(5);
     expect(f.hasMatch('u0nd9'), isTrue);
-    for (final no in ['u0nd', 'u0nd9h', 'u0nda', 'u0ndi', 'u0ndl', 'u0ndo', 'U0ND9']) {
+    for (final no in [
+      'u0nd',
+      'u0nd9h',
+      'u0nda',
+      'u0ndi',
+      'u0ndl',
+      'u0ndo',
+      'U0ND9',
+    ]) {
       expect(f.hasMatch(no), isFalse, reason: no);
     }
   });

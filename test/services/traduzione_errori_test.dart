@@ -31,12 +31,15 @@ void main() {
       });
     });
 
-    test('password sbagliata ed email inesistente danno lo stesso errore (CA12)', () {
-      expect(
-        traduciCodiceErrore('wrong-password'),
-        traduciCodiceErrore('user-not-found'),
-      );
-    });
+    test(
+      'password sbagliata ed email inesistente danno lo stesso errore (CA12)',
+      () {
+        expect(
+          traduciCodiceErrore('wrong-password'),
+          traduciCodiceErrore('user-not-found'),
+        );
+      },
+    );
   });
 
   group('traduciEccezione', () {
@@ -50,7 +53,10 @@ void main() {
     });
 
     test('TimeoutException -> nessunaRete', () {
-      expect(traduciEccezione(TimeoutException('x')), ErroreAccesso.nessunaRete);
+      expect(
+        traduciEccezione(TimeoutException('x')),
+        ErroreAccesso.nessunaRete,
+      );
     });
 
     test('EccezioneAccesso resta com\'è', () {

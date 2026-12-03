@@ -37,7 +37,8 @@ void main() {
   }
 
   // Lascia scorrere i flussi asincroni (StreamProvider, async*) per qualche giro.
-  Future<void> attendiMicrotask() => Future<void>.delayed(const Duration(milliseconds: 5));
+  Future<void> attendiMicrotask() =>
+      Future<void>.delayed(const Duration(milliseconds: 5));
 
   /// Attende (al massimo 5 s) che lo stato di accesso raggiunga [fase]: evita
   /// le attese a tempo fisso, instabili quando la macchina è sotto carico.
@@ -52,7 +53,9 @@ void main() {
   group('registrazione', () {
     test('crea account, salva i consensi e invia la verifica', () async {
       tieniVivo(registrazioneProvider);
-      final ok = await container.read(registrazioneProvider.notifier).registra(
+      final ok = await container
+          .read(registrazioneProvider.notifier)
+          .registra(
             email: ' Papa@Esempio.IT ',
             password: 'Password1',
             maggiorenne: true,
@@ -60,7 +63,10 @@ void main() {
           );
       expect(ok, isTrue);
       expect(container.read(registrazioneProvider).riuscita, isTrue);
-      expect(repository.documenti['uid-papa@esempio.it']?.consensiCorrenti, isTrue);
+      expect(
+        repository.documenti['uid-papa@esempio.it']?.consensiCorrenti,
+        isTrue,
+      );
       expect(servizio.chiamateVerifica, 1);
     });
 
@@ -88,33 +94,38 @@ void main() {
       expect(servizio.chiamateRegistra, 0);
     });
 
-    test('doppio tocco: una sola chiamata e "in corso" visibile (CA6)', () async {
-      tieniVivo(registrazioneProvider);
-      servizio.attesa = Completer<void>();
-      final notifier = container.read(registrazioneProvider.notifier);
-      final primo = notifier.registra(
-        email: 'a@b.it',
-        password: 'Password1',
-        maggiorenne: true,
-        consensiAccettati: true,
-      );
-      expect(container.read(registrazioneProvider).inCorso, isTrue);
-      final secondo = await notifier.registra(
-        email: 'a@b.it',
-        password: 'Password1',
-        maggiorenne: true,
-        consensiAccettati: true,
-      );
-      expect(secondo, isFalse);
-      servizio.attesa!.complete();
-      expect(await primo, isTrue);
-      expect(servizio.chiamateRegistra, 1);
-    });
+    test(
+      'doppio tocco: una sola chiamata e "in corso" visibile (CA6)',
+      () async {
+        tieniVivo(registrazioneProvider);
+        servizio.attesa = Completer<void>();
+        final notifier = container.read(registrazioneProvider.notifier);
+        final primo = notifier.registra(
+          email: 'a@b.it',
+          password: 'Password1',
+          maggiorenne: true,
+          consensiAccettati: true,
+        );
+        expect(container.read(registrazioneProvider).inCorso, isTrue);
+        final secondo = await notifier.registra(
+          email: 'a@b.it',
+          password: 'Password1',
+          maggiorenne: true,
+          consensiAccettati: true,
+        );
+        expect(secondo, isFalse);
+        servizio.attesa!.complete();
+        expect(await primo, isTrue);
+        expect(servizio.chiamateRegistra, 1);
+      },
+    );
 
     test('email già registrata -> errore emailGiaRegistrata (CA4)', () async {
       tieniVivo(registrazioneProvider);
       servizio.account['a@b.it'] = 'Password1';
-      final ok = await container.read(registrazioneProvider.notifier).registra(
+      final ok = await container
+          .read(registrazioneProvider.notifier)
+          .registra(
             email: 'a@b.it',
             password: 'Password1',
             maggiorenne: true,
@@ -127,19 +138,24 @@ void main() {
       );
     });
 
-    test('consensi non salvati: l\'account resta e la registrazione riesce', () async {
-      tieniVivo(registrazioneProvider);
-      repository.prossimoErrore = ErroreAccesso.nessunaRete;
-      final ok = await container.read(registrazioneProvider.notifier).registra(
-            email: 'a@b.it',
-            password: 'Password1',
-            maggiorenne: true,
-            consensiAccettati: true,
-          );
-      expect(ok, isTrue);
-      expect(repository.documenti, isEmpty);
-      expect(servizio.chiamateVerifica, 1);
-    });
+    test(
+      'consensi non salvati: l\'account resta e la registrazione riesce',
+      () async {
+        tieniVivo(registrazioneProvider);
+        repository.prossimoErrore = ErroreAccesso.nessunaRete;
+        final ok = await container
+            .read(registrazioneProvider.notifier)
+            .registra(
+              email: 'a@b.it',
+              password: 'Password1',
+              maggiorenne: true,
+              consensiAccettati: true,
+            );
+        expect(ok, isTrue);
+        expect(repository.documenti, isEmpty);
+        expect(servizio.chiamateVerifica, 1);
+      },
+    );
   });
 
   group('accesso', () {
@@ -149,7 +165,10 @@ void main() {
           .read(accessoProvider.notifier)
           .accedi(email: 'x@y.it', password: 'sbagliata');
       expect(ok, isFalse);
-      expect(container.read(accessoProvider).errore, ErroreAccesso.credenzialiErrate);
+      expect(
+        container.read(accessoProvider).errore,
+        ErroreAccesso.credenzialiErrate,
+      );
     });
 
     test('senza rete -> nessunaRete', () async {
@@ -172,14 +191,18 @@ void main() {
   });
 
   group('verifica email', () {
-    test('"Ho confermato" senza verifica restituisce false senza errore (CA9)', () async {
-      tieniVivo(ricaricaUtenteProvider);
-      await servizio.registra(email: 'a@b.it', password: 'Password1');
-      final verificata =
-          await container.read(ricaricaUtenteProvider.notifier).ricarica();
-      expect(verificata, isFalse);
-      expect(container.read(ricaricaUtenteProvider).errore, isNull);
-    });
+    test(
+      '"Ho confermato" senza verifica restituisce false senza errore (CA9)',
+      () async {
+        tieniVivo(ricaricaUtenteProvider);
+        await servizio.registra(email: 'a@b.it', password: 'Password1');
+        final verificata = await container
+            .read(ricaricaUtenteProvider.notifier)
+            .ricarica();
+        expect(verificata, isFalse);
+        expect(container.read(ricaricaUtenteProvider).errore, isNull);
+      },
+    );
 
     test('"Ho confermato" dopo la verifica restituisce true', () async {
       tieniVivo(ricaricaUtenteProvider);
@@ -194,7 +217,10 @@ void main() {
     test('reinvio della verifica', () async {
       tieniVivo(reinvioVerificaProvider);
       await servizio.registra(email: 'a@b.it', password: 'Password1');
-      expect(await container.read(reinvioVerificaProvider.notifier).invia(), isTrue);
+      expect(
+        await container.read(reinvioVerificaProvider.notifier).invia(),
+        isTrue,
+      );
       expect(servizio.chiamateVerifica, 1);
     });
   });
@@ -226,54 +252,73 @@ void main() {
       await attendiFase(FaseAccesso.ospite);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.ospite);
 
-      await container.read(registrazioneProvider.notifier).registra(
+      await container
+          .read(registrazioneProvider.notifier)
+          .registra(
             email: 'a@b.it',
             password: 'Password1',
             maggiorenne: true,
             consensiAccettati: true,
           );
       await attendiFase(FaseAccesso.daVerificare);
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.daVerificare);
+      expect(
+        container.read(statoAccessoProvider).fase,
+        FaseAccesso.daVerificare,
+      );
 
       servizio.emailVerificataSulServer = true;
       await container.read(ricaricaUtenteProvider.notifier).ricarica();
       await attendiFase(FaseAccesso.profiloDaCompletare);
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.profiloDaCompletare);
+      expect(
+        container.read(statoAccessoProvider).fase,
+        FaseAccesso.profiloDaCompletare,
+      );
 
       await container.read(uscitaProvider.notifier).esci();
       await attendiFase(FaseAccesso.ospite);
       expect(container.read(statoAccessoProvider).fase, FaseAccesso.ospite);
     });
 
-    test('utente verificato senza documento: S3, poi consensi -> S4 (CA20)', () async {
-      servizio = ServizioAccessoFinto(
-        utenteIniziale: const UtenteAuth(
-          uid: 'u',
-          email: 'a@b.it',
-          emailVerificata: true,
-        ),
-      );
-      container = ProviderContainer.test(
-        overrides: [
-          servizioAccessoProvider.overrideWithValue(servizio),
-          repositoryUtentiProvider.overrideWithValue(repository),
-          repositoryProfiliProvider.overrideWithValue(RepositoryProfiliFinto()),
-        ],
-      );
-      tieniVivo(statoAccessoProvider);
-      tieniVivo(consensiProvider);
-      await attendiMicrotask();
-      await attendiFase(FaseAccesso.senzaConsensi);
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.senzaConsensi);
+    test(
+      'utente verificato senza documento: S3, poi consensi -> S4 (CA20)',
+      () async {
+        servizio = ServizioAccessoFinto(
+          utenteIniziale: const UtenteAuth(
+            uid: 'u',
+            email: 'a@b.it',
+            emailVerificata: true,
+          ),
+        );
+        container = ProviderContainer.test(
+          overrides: [
+            servizioAccessoProvider.overrideWithValue(servizio),
+            repositoryUtentiProvider.overrideWithValue(repository),
+            repositoryProfiliProvider.overrideWithValue(
+              RepositoryProfiliFinto(),
+            ),
+          ],
+        );
+        tieniVivo(statoAccessoProvider);
+        tieniVivo(consensiProvider);
+        await attendiMicrotask();
+        await attendiFase(FaseAccesso.senzaConsensi);
+        expect(
+          container.read(statoAccessoProvider).fase,
+          FaseAccesso.senzaConsensi,
+        );
 
-      expect(
-        await container
-            .read(consensiProvider.notifier)
-            .salva(maggiorenne: true, consensiAccettati: true),
-        isTrue,
-      );
-      await attendiFase(FaseAccesso.profiloDaCompletare);
-      expect(container.read(statoAccessoProvider).fase, FaseAccesso.profiloDaCompletare);
-    });
+        expect(
+          await container
+              .read(consensiProvider.notifier)
+              .salva(maggiorenne: true, consensiAccettati: true),
+          isTrue,
+        );
+        await attendiFase(FaseAccesso.profiloDaCompletare);
+        expect(
+          container.read(statoAccessoProvider).fase,
+          FaseAccesso.profiloDaCompletare,
+        );
+      },
+    );
   });
 }

@@ -26,25 +26,33 @@ void main() {
     for (final scuro in [false, true]) {
       for (final s in schermate) {
         testWidgets(
-            'CA27: ${s.$1} senza overflow a 360x640, testo ${(scala * 100).round()}%, tema ${scuro ? 'scuro' : 'chiaro'}',
-            (tester) async {
-          final servizio = switch (s.$3) {
-            UtenteAuthOpt.ospite => ServizioAccessoFinto(),
-            UtenteAuthOpt.nonVerificato =>
-              ServizioAccessoFinto(utenteIniziale: utenteNonVerificato),
-            _ => ServizioAccessoFinto(utenteIniziale: utenteVerificato),
-          };
-          final repo = RepositoryUtentiFinto();
-          if (s.$3 == UtenteAuthOpt.attivo) {
-            repo.imposta('uid-a@b.it', documentoCorrente());
-          }
-          await avviaApp(tester, servizio, repo,
-              vista: Vista(testo: scala, scuro: scuro));
-          final c = ProviderScope.containerOf(tester.element(find.byType(PopiApp)));
-          c.read(routerProvider).go(s.$2);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        });
+          'CA27: ${s.$1} senza overflow a 360x640, testo ${(scala * 100).round()}%, tema ${scuro ? 'scuro' : 'chiaro'}',
+          (tester) async {
+            final servizio = switch (s.$3) {
+              UtenteAuthOpt.ospite => ServizioAccessoFinto(),
+              UtenteAuthOpt.nonVerificato => ServizioAccessoFinto(
+                utenteIniziale: utenteNonVerificato,
+              ),
+              _ => ServizioAccessoFinto(utenteIniziale: utenteVerificato),
+            };
+            final repo = RepositoryUtentiFinto();
+            if (s.$3 == UtenteAuthOpt.attivo) {
+              repo.imposta('uid-a@b.it', documentoCorrente());
+            }
+            await avviaApp(
+              tester,
+              servizio,
+              repo,
+              vista: Vista(testo: scala, scuro: scuro),
+            );
+            final c = ProviderScope.containerOf(
+              tester.element(find.byType(PopiApp)),
+            );
+            c.read(routerProvider).go(s.$2);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
   }

@@ -60,8 +60,7 @@ class DocumentoFinto extends Fake
   Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
     bool includeMetadataChanges = false,
     ListenSource source = ListenSource.defaultSource,
-  }) =>
-      flusso.stream;
+  }) => flusso.stream;
 }
 
 class CollezioneFinta extends Fake
@@ -101,26 +100,32 @@ void main() {
   group('mappe di scrittura', () {
     const ora = 'ORA-DEL-SERVER';
 
-    test('creazione: tutti gli 8 campi, date = ora del server, niente email', () {
-      final dati = datiCreazioneUtente(ora);
-      expect(dati.keys.toSet(), DocumentoUtente.campi.toSet());
-      expect(dati[DocumentoUtente.campoMaggiorenne], true);
-      expect(
-        dati[DocumentoUtente.campoInformativaVersione],
-        VersioniConsensi.informativa,
-      );
-      expect(dati[DocumentoUtente.campoTerminiVersione], VersioniConsensi.termini);
-      for (final campo in [
-        DocumentoUtente.campoMaggiorenneDichiaratoIl,
-        DocumentoUtente.campoInformativaAccettataIl,
-        DocumentoUtente.campoTerminiAccettatiIl,
-        DocumentoUtente.campoCreatoIl,
-        DocumentoUtente.campoAggiornatoIl,
-      ]) {
-        expect(dati[campo], ora, reason: campo);
-      }
-      expect(dati.containsKey('email'), isFalse);
-    });
+    test(
+      'creazione: tutti gli 8 campi, date = ora del server, niente email',
+      () {
+        final dati = datiCreazioneUtente(ora);
+        expect(dati.keys.toSet(), DocumentoUtente.campi.toSet());
+        expect(dati[DocumentoUtente.campoMaggiorenne], true);
+        expect(
+          dati[DocumentoUtente.campoInformativaVersione],
+          VersioniConsensi.informativa,
+        );
+        expect(
+          dati[DocumentoUtente.campoTerminiVersione],
+          VersioniConsensi.termini,
+        );
+        for (final campo in [
+          DocumentoUtente.campoMaggiorenneDichiaratoIl,
+          DocumentoUtente.campoInformativaAccettataIl,
+          DocumentoUtente.campoTerminiAccettatiIl,
+          DocumentoUtente.campoCreatoIl,
+          DocumentoUtente.campoAggiornatoIl,
+        ]) {
+          expect(dati[campo], ora, reason: campo);
+        }
+        expect(dati.containsKey('email'), isFalse);
+      },
+    );
 
     test('aggiornamento: come la creazione ma senza creatoIl (R12)', () {
       final dati = datiAggiornamentoConsensi(ora);
@@ -162,12 +167,19 @@ void main() {
     });
 
     test('errore di rete -> nessunaRete', () async {
-      doc('A').erroreGet =
-          FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      doc('A').erroreGet = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'unavailable',
+      );
       await expectLater(
         repository.salvaConsensi('A'),
-        throwsA(isA<EccezioneAccesso>()
-            .having((e) => e.errore, 'errore', ErroreAccesso.nessunaRete)),
+        throwsA(
+          isA<EccezioneAccesso>().having(
+            (e) => e.errore,
+            'errore',
+            ErroreAccesso.nessunaRete,
+          ),
+        ),
       );
     });
 
@@ -175,31 +187,41 @@ void main() {
       doc('A').bloccaGet = true;
       await expectLater(
         repository.salvaConsensi('A'),
-        throwsA(isA<EccezioneAccesso>()
-            .having((e) => e.errore, 'errore', ErroreAccesso.nessunaRete)),
+        throwsA(
+          isA<EccezioneAccesso>().having(
+            (e) => e.errore,
+            'errore',
+            ErroreAccesso.nessunaRete,
+          ),
+        ),
       );
     });
   });
 
   group('osservaDocumento', () {
-    test('emette null se assente e il documento convertito se presente', () async {
-      final emessi = <DocumentoUtente?>[];
-      final ascolto = repository.osservaDocumento('A').listen(emessi.add);
-      final data = DateTime.utc(2026, 12, 2);
-      doc('A').flusso
-        ..add(IstantaneaFinta(null))
-        ..add(IstantaneaFinta({
-          'maggiorenne': true,
-          'informativaVersione': VersioniConsensi.informativa,
-          'terminiVersione': VersioniConsensi.termini,
-          'creatoIl': Timestamp.fromDate(data),
-        }));
-      await Future<void>.delayed(Duration.zero);
-      expect(emessi.first, isNull);
-      expect(emessi.last?.consensiCorrenti, isTrue);
-      expect(emessi.last?.creatoIl?.toUtc(), data);
-      await ascolto.cancel();
-    });
+    test(
+      'emette null se assente e il documento convertito se presente',
+      () async {
+        final emessi = <DocumentoUtente?>[];
+        final ascolto = repository.osservaDocumento('A').listen(emessi.add);
+        final data = DateTime.utc(2026, 12, 2);
+        doc('A').flusso
+          ..add(IstantaneaFinta(null))
+          ..add(
+            IstantaneaFinta({
+              'maggiorenne': true,
+              'informativaVersione': VersioniConsensi.informativa,
+              'terminiVersione': VersioniConsensi.termini,
+              'creatoIl': Timestamp.fromDate(data),
+            }),
+          );
+        await Future<void>.delayed(Duration.zero);
+        expect(emessi.first, isNull);
+        expect(emessi.last?.consensiCorrenti, isTrue);
+        expect(emessi.last?.creatoIl?.toUtc(), data);
+        await ascolto.cancel();
+      },
+    );
 
     test('gli errori arrivano come EccezioneAccesso', () async {
       final errori = <Object>[];
@@ -207,8 +229,8 @@ void main() {
           .osservaDocumento('A')
           .listen((_) {}, onError: errori.add);
       doc('A').flusso.addError(
-            FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
-          );
+        FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+      );
       await Future<void>.delayed(Duration.zero);
       expect(errori.single, isA<EccezioneAccesso>());
       await ascolto.cancel();

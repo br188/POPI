@@ -8,29 +8,40 @@ import '../providers/finti_profilo.dart';
 
 void main() {
   group('Profilo', () {
-    test('toMap/fromMap: andata e ritorno con i 17 campi (§5.5 + zonaCambiataIl)', () {
-      final p = profiloCompleto(fotoAggiornataIl: DateTime.utc(2026, 12, 1));
-      expect(p.toMap().keys.toSet(), Profilo.campi.toSet());
-      expect(Profilo.campi, hasLength(17));
-      expect(Profilo.fromMap(p.toMap()), p);
-      expect(p.haFoto, isTrue);
-    });
+    test(
+      'toMap/fromMap: andata e ritorno con i 17 campi (§5.5 + zonaCambiataIl)',
+      () {
+        final p = profiloCompleto(fotoAggiornataIl: DateTime.utc(2026, 12, 1));
+        expect(p.toMap().keys.toSet(), Profilo.campi.toSet());
+        expect(Profilo.campi, hasLength(17));
+        expect(Profilo.fromMap(p.toMap()), p);
+        expect(p.haFoto, isTrue);
+      },
+    );
 
-    test('documento rotto: valori sicuri (non completo, non visibile, sospeso)', () {
-      final p = Profilo.fromMap({'nomeVisualizzato': 3, 'figliNumero': 'due'});
-      expect(p.completo, isFalse);
-      expect(p.visibile, isFalse);
-      expect(p.sospeso, isTrue);
-      expect(p.nomeVisualizzato, '');
-      expect(p.figliNumero, isNull);
-      expect(p.interessi, isEmpty);
-    });
+    test(
+      'documento rotto: valori sicuri (non completo, non visibile, sospeso)',
+      () {
+        final p = Profilo.fromMap({
+          'nomeVisualizzato': 3,
+          'figliNumero': 'due',
+        });
+        expect(p.completo, isFalse);
+        expect(p.visibile, isFalse);
+        expect(p.sospeso, isTrue);
+        expect(p.nomeVisualizzato, '');
+        expect(p.figliNumero, isNull);
+        expect(p.interessi, isEmpty);
+      },
+    );
 
     test('limite di 24 ore su nome e zona (§7.8)', () {
       final ieri = DateTime.utc(2026, 12, 1, 10);
       final p = profiloCompleto(identitaCambiataIl: ieri);
-      expect(p.identitaBloccataFinoA(DateTime.utc(2026, 12, 2, 9)),
-          DateTime.utc(2026, 12, 2, 10));
+      expect(
+        p.identitaBloccataFinoA(DateTime.utc(2026, 12, 2, 9)),
+        DateTime.utc(2026, 12, 2, 10),
+      );
       expect(p.identitaBloccataFinoA(DateTime.utc(2026, 12, 2, 10)), isNull);
     });
 
@@ -46,18 +57,22 @@ void main() {
       expect(m0.toMap().containsKey('cittaManuale'), isFalse);
       final m1 = DocumentoUtente.fromMap({'cittaManuale': true});
       expect(m1.cittaManuale, isTrue);
-      expect(DocumentoUtente.fromMap({'cittaManuale': 'sì'}).cittaManuale, isNull);
+      expect(
+        DocumentoUtente.fromMap({'cittaManuale': 'sì'}).cittaManuale,
+        isNull,
+      );
     });
   });
 
   group('BozzaProfilo', () {
-    BozzaProfilo valida() => const BozzaProfilo(
-          nome: '  Gian   Luca ',
-          interessi: ['bici'],
-        );
+    BozzaProfilo valida() =>
+        const BozzaProfilo(nome: '  Gian   Luca ', interessi: ['bici']);
 
     test('vuota: il primo errore è il nome', () {
-      expect(const BozzaProfilo().primoErrore, ErroreCampoProfilo.nomeTroppoCorto);
+      expect(
+        const BozzaProfilo().primoErrore,
+        ErroreCampoProfilo.nomeTroppoCorto,
+      );
       expect(const BozzaProfilo().dati(), isNull);
     });
 
@@ -73,8 +88,18 @@ void main() {
 
     test('alternaInteresse: l\'undicesimo non si seleziona (CP3)', () {
       var b = const BozzaProfilo();
-      for (final c in ['calcio', 'corsa', 'bici', 'escursioni', 'nuoto',
-          'palestra', 'parchi', 'natura', 'cucina', 'viaggi']) {
+      for (final c in [
+        'calcio',
+        'corsa',
+        'bici',
+        'escursioni',
+        'nuoto',
+        'palestra',
+        'parchi',
+        'natura',
+        'cucina',
+        'viaggi',
+      ]) {
         b = b.alternaInteresse(c)!;
       }
       expect(b.interessi, hasLength(10));
