@@ -193,7 +193,7 @@ class _Corpo extends ConsumerWidget {
                 ),
               ),
               Text(
-                TestiVicini.zona(p.citta, p.quartiere),
+                TestiVicini.zona(p.cittaCasa ?? '', p.quartiere),
                 textAlign: TextAlign.center,
                 style: tema.textTheme.bodyLarge?.copyWith(
                   color: colori.onSurfaceVariant,

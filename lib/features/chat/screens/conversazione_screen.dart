@@ -295,7 +295,7 @@ class _Intestazione extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final p = profilo.value;
-    final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
+    final zona = p == null ? '' : TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     return Semantics(
       button: true,
       label: TestiChat.intestazioneApri(nome),
