@@ -170,7 +170,7 @@ class _PulsanteMioProfilo extends ConsumerWidget {
       child: InkWell(
         key: const Key('home_profilo'),
         customBorder: const CircleBorder(),
-        onTap: () => context.push(Percorsi.profilo),
+        onTap: () => context.go(Percorsi.profilo),
         child: Padding(
           padding: const EdgeInsets.all(SpaziatureApp.xs),
           child: profilo == null

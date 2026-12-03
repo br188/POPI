@@ -66,3 +66,13 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Area/agente: `intestazione_vicini.dart` (designer).
 - Verifica (tester, branch `integrazione/M2`, commit 7ddb10c): `flussi_profilo_test.dart` CP5 superato (Home con "Ciao, Gian Luca!"); `vicini_test.dart` CV18 superato con l'elenco scoperto alle card; suite completa verde.
 - Stato: Verificato
+
+## BUG-007 — Conversazione "non disponibile": overflow a 200% di testo
+
+- Gravità: Bassa (solo con testo al 200%; layout, nessun dato)
+- Passi: a 360x640 dp con testo al 200% aprire `/chat/<chatId>` di una chat altrui, inesistente o di un papà escluso.
+- Atteso (CM17): nessun overflow. Ottenuto: `A RenderFlex overflowed by 93 pixels on the bottom.` (chiaro e scuro; a 100% e 130% va bene). Stesso difetto di BUG-004: `StatoMessaggio` dentro un `Center` non scorrevole.
+- Area/agente: `lib/features/chat/screens/conversazione_screen.dart` (ramo `DisponibilitaConversazione.nonDisponibile`, riga 175), **designer**: rendere il contenuto scorrevole (`SingleChildScrollView`).
+- Test: `test/schermate/layout_contatti_chat_test.dart`, i due casi a 200% (chiaro e scuro) riattivati, senza `skip`.
+- Stato: Verificato
+- Verifica (tester, 2026-12-02): correzione `1f340b1`; `flutter analyze` senza problemi, `flutter test` suite completa verde (esito 0), casi a 200% eseguiti e superati.

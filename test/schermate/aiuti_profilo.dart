@@ -1,7 +1,6 @@
 // Aiuti dei test di M1 (profilo): app intera con utente verificato, consensi
 // correnti e servizi finti per profilo, posizione, geocoder e foto.
 
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,8 @@ import 'package:image/image.dart' as img;
 import 'package:popi/core/app/popi_app.dart';
 import 'package:popi/core/router/router_app.dart';
 import 'package:popi/providers/servizi_provider.dart';
+
+import '../providers/finti_m3_m4.dart';
 import '../providers/finti_vicini.dart';
 
 import '../providers/finti_profilo.dart';
@@ -27,13 +28,13 @@ class AmbienteProfilo {
     SelettoreImmaginiFinto? selettore,
     this.adesso,
     RepositoryViciniFinto? vicini,
-  })  : vicini = vicini ?? RepositoryViciniFinto(),
-        profili = profili ?? RepositoryProfiliFinto(),
-        posizione = posizione ?? ServizioPosizioneFinto(),
-        geocoder = geocoder ?? ServizioGeocodificaFinto(),
-        selettore = selettore ?? SelettoreImmaginiFinto(),
-        servizio = ServizioAccessoFinto(utenteIniziale: utenteVerificato),
-        utenti = RepositoryUtentiFinto() {
+  }) : vicini = vicini ?? RepositoryViciniFinto(),
+       profili = profili ?? RepositoryProfiliFinto(),
+       posizione = posizione ?? ServizioPosizioneFinto(),
+       geocoder = geocoder ?? ServizioGeocodificaFinto(),
+       selettore = selettore ?? SelettoreImmaginiFinto(),
+       servizio = ServizioAccessoFinto(utenteIniziale: utenteVerificato),
+       utenti = RepositoryUtentiFinto() {
     utenti.imposta(utenteVerificato.uid, documentoCorrente());
   }
 
@@ -59,8 +60,9 @@ Future<void> avviaProfilo(
   tester.view.physicalSize = Size(vista.larghezza, vista.altezza);
   tester.view.devicePixelRatio = 1.0;
   tester.platformDispatcher.textScaleFactorTestValue = vista.testo;
-  tester.platformDispatcher.platformBrightnessTestValue =
-      vista.scuro ? Brightness.dark : Brightness.light;
+  tester.platformDispatcher.platformBrightnessTestValue = vista.scuro
+      ? Brightness.dark
+      : Brightness.light;
   addTearDown(() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -78,6 +80,8 @@ Future<void> avviaProfilo(
         servizioGeocodificaProvider.overrideWithValue(a.geocoder),
         selettoreImmaginiProvider.overrideWithValue(a.selettore),
         if (a.adesso != null) orologioProvider.overrideWithValue(a.adesso!),
+        // M3-M4 (adattamento dello sviluppatore, P3.2): finti vuoti.
+        ...overrideFintiM3M4(),
       ],
       child: const PopiApp(),
     ),
@@ -117,8 +121,11 @@ Future<void> passoZonaAMano(WidgetTester t) async {
   await sceltaCitta(t);
 }
 
-Future<void> sceltaCitta(WidgetTester t,
-    {String testo = 'Milano', String risultato = 'citta_Milano_MI'}) async {
+Future<void> sceltaCitta(
+  WidgetTester t, {
+  String testo = 'Milano',
+  String risultato = 'citta_Milano_MI',
+}) async {
   await scrivi(t, 'campo_citta', testo);
   await t.pump(const Duration(seconds: 2));
   await t.pumpAndSettle();

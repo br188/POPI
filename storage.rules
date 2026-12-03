@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Regole di Cloud Storage per POPI — M1 (profilo.md §7.6, RS1–RS10).
+// Regole di Cloud Storage per POPI — M1 (profilo.md §7.6, RS1–RS10) e M3
+// (sicurezza.md §9, RB9).
 // Si apre solo la foto del profilo `profili/{uid}/foto.jpg`; ogni altro
 // percorso non ha regole ed è quindi NEGATO (RS8).
 // Il limite di 1 MB è lo stesso di CostantiProfilo.fotoCaricataMassimaByte.
@@ -12,9 +13,20 @@ service firebase.storage {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
+    // M3 (sicurezza.md §4.2, RB9): c'è un blocco tra chi legge e il
+    // proprietario della foto, in una delle due direzioni? Legge Firestore
+    // dalle regole di Storage (sul progetto reale va concesso il permesso
+    // al primo deploy: vedi docs/consegne/M3-M4-contatti-chat.md).
+    function bloccoTra(a, b) {
+      return firestore.exists(/databases/(default)/documents/blocchi/$(a + '_' + b))
+        || firestore.exists(/databases/(default)/documents/blocchi/$(b + '_' + a));
+    }
+
     match /profili/{uid}/foto.jpg {
-      // RS2 consentito; RS1, RS3 negati.
-      allow read: if verificato();
+      // RS2 consentito; RS1, RS3 negati. RB9: negata tra bloccati (la
+      // propria foto si legge sempre).
+      allow read: if verificato()
+        && (request.auth.uid == uid || !bloccoTra(request.auth.uid, uid));
 
       // RS4 consentito; RS1, RS5, RS6, RS7 negati.
       allow create, update: if verificato()

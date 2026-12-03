@@ -17,6 +17,7 @@ import 'package:popi/providers/vicini_provider.dart';
 import 'package:popi/services/repository_vicini.dart';
 
 import 'finti_accesso.dart' show documentoCorrente;
+import 'finti_m3_m4.dart';
 import 'finti_vicini.dart';
 
 const _io = 'IO';
@@ -67,6 +68,8 @@ void main() {
           )
         else
           repositoryViciniProvider.overrideWithValue(repo),
+        // M3 (adattamento dello sviluppatore, P3.2): blocchi dal finto.
+        ...overrideFintiM3M4(),
       ],
     );
     container.listen(elencoViciniProvider, (_, _) {});

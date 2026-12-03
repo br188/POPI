@@ -32,6 +32,18 @@ class TestiLegali {
       'altri papà quando vuoi.\n\n'
       'Segnalazioni: i profili falsi o scorretti possono essere segnalati e '
       'sospesi.\n\n'
+      'Contatti e messaggi: quando chiedi il contatto a un papà, lui vede il '
+      'tuo profilo e il saluto che scrivi. Puoi scrivere solo ai papà che '
+      'hanno accettato il tuo contatto. I messaggi sono di solo testo e sono '
+      'conservati sui server di Firebase (Google) finché uno dei due non '
+      'elimina l\'account. Non sono cifrati end-to-end: li leggiamo solo per '
+      'esaminare una segnalazione. Contiamo quante richieste di contatto '
+      'invii ogni giorno per limitare gli abusi.\n\n'
+      'Blocchi e segnalazioni: se blocchi un papà non vi vedete più '
+      'nell\'app; lui non riceve avvisi. Se segnali un papà o un messaggio, '
+      'conserviamo la segnalazione (con il testo del messaggio segnalato) '
+      'per esaminarla, per al massimo 12 mesi dalla decisione. Chi è '
+      'segnalato non sa chi l\'ha segnalato.\n\n'
       'Puoi chiedere in qualsiasi momento la cancellazione del tuo account e dei '
       'tuoi dati.';
 

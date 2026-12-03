@@ -16,6 +16,7 @@ import 'package:popi/providers/stato_accesso_provider.dart';
 import 'package:popi/providers/vicini_provider.dart';
 
 import 'finti_accesso.dart' show documentoCorrente;
+import 'finti_m3_m4.dart';
 import 'finti_vicini.dart';
 
 const _io = 'IO';
@@ -25,6 +26,7 @@ void main() {
   late StreamController<Profilo?> mioProfilo;
   late DocumentoUtente documento;
   late ProviderContainer c;
+  late FintiM3M4 finti;
 
   ProviderContainer crea({Set<String>? esclusi}) {
     final container = ProviderContainer.test(
@@ -36,6 +38,8 @@ void main() {
         documentoUtenteProvider.overrideWith((ref) => Stream.value(documento)),
         repositoryViciniProvider.overrideWithValue(repo),
         if (esclusi != null) uidEsclusiProvider.overrideWithValue(esclusi),
+        // M3: blocchi e contatti dal finto (vuoti salvo diverso).
+        ...finti.override,
       ],
     );
     container.listen(elencoViciniProvider, (_, _) {});
@@ -55,6 +59,7 @@ void main() {
   List<String> uid(StatoElencoVicini s) => [for (final p in s.papa) p.uid];
 
   setUp(() {
+    finti = FintiM3M4();
     repo = RepositoryViciniFinto()..aggiungiDatiDiProva();
     repo.profili.removeWhere((k, _) => k.startsWith('F'));
     // Il proprio profilo è nella stessa cella dei dati di prova (CV18).

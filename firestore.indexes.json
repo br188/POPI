@@ -1,4 +1,31 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "contatti",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "destinatario", "order": "ASCENDING" },
+        { "fieldPath": "stato", "order": "ASCENDING" },
+        { "fieldPath": "creataIl", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "contatti",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "mittente", "order": "ASCENDING" },
+        { "fieldPath": "stato", "order": "ASCENDING" },
+        { "fieldPath": "creataIl", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "contatti",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "membri", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "stato", "order": "ASCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": []
 }

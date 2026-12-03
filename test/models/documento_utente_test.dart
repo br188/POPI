@@ -72,8 +72,8 @@ void main() {
   });
 
   test('versioni correnti come da specifica', () {
-    // M2 (papa-vicini.md §8.4): nuova versione dell'informativa.
-    expect(VersioniConsensi.informativa, '2026-12-vicini-provvisoria');
+    // M3-M4 (sicurezza.md §8.3): nuova versione dell'informativa.
+    expect(VersioniConsensi.informativa, '2026-12-chat-provvisoria');
     expect(VersioniConsensi.termini, '2026-12-provvisori');
   });
 }

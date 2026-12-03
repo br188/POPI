@@ -653,3 +653,5 @@ Domanda aperta (non blocca P1.2):
    evento in comune vede comunque il mio nome e la mia foto? Proposta: sì, solo per chi ha un
    contatto accettato o partecipa a un mio evento (da decidere in `sicurezza.md`, M3);
    in M1 la regola è "non compare a nessun altro".
+   **Risposta (2026-12-02, in vece di Bruno):** visibile ai contatti accettati e alle richieste
+   in attesa, senza poter chiedere nuovi contatti ([contatti.md](contatti.md) §4.5).

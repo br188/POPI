@@ -21,6 +21,9 @@ const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
     Percorsi.home,
     Percorsi.profilo,
     Percorsi.profiloModifica,
+    Percorsi.messaggi,
+    Percorsi.contatti,
+    Percorsi.bloccati,
     Percorsi.affidabilita,
     ..._percorsiLegali,
   },
@@ -47,12 +50,24 @@ String? reindirizzamento(StatoAccesso stato, String percorso) {
   if (consentiti.contains(percorso)) return null;
   // Scheda di un papà (`/papa/:uid`): solo con profilo completo (M2).
   if (stato.fase == FaseAccesso.attivo && _eSchedaPapa(percorso)) return null;
+  // Conversazione (`/chat/<id>`, M4): solo con profilo completo.
+  if (stato.fase == FaseAccesso.attivo && _eConversazione(percorso)) {
+    return null;
+  }
   return destinazione[stato.fase]!;
 }
 
 /// `true` per `/papa/<uid>` (un solo segmento dopo `/papa/`).
 bool _eSchedaPapa(String percorso) {
   const prefisso = '/papa/';
+  return percorso.startsWith(prefisso) &&
+      percorso.length > prefisso.length &&
+      !percorso.substring(prefisso.length).contains('/');
+}
+
+/// `true` per `/chat/<chatId>` (un solo segmento dopo `/chat/`).
+bool _eConversazione(String percorso) {
+  const prefisso = '/chat/';
   return percorso.startsWith(prefisso) &&
       percorso.length > prefisso.length &&
       !percorso.substring(prefisso.length).contains('/');
