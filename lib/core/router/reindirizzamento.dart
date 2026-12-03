@@ -21,6 +21,7 @@ const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
     Percorsi.home,
     Percorsi.profilo,
     Percorsi.profiloModifica,
+    Percorsi.zonaCasa,
     Percorsi.messaggi,
     Percorsi.contatti,
     Percorsi.bloccati,

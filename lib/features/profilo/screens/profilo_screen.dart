@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
 import '../../../core/testi/testi_auth.dart';
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_contatti.dart';
 import '../../../core/testi/testi_errori.dart';
 import '../../../core/testi/testi_sicurezza.dart';
@@ -146,13 +147,15 @@ class _Corpo extends ConsumerWidget {
                   fotoAggiornataIl: profilo.fotoAggiornataIl,
                 ),
                 nome: profilo.nomeVisualizzato,
-                citta: profilo.citta,
+                citta: profilo.cittaCasa,
                 quartiere: profilo.quartiere,
                 interessi: profilo.interessi,
                 figliNumero: profilo.figliNumero,
                 figliFasce: profilo.figliFasce,
                 presentazione: profilo.presentazione,
               ),
+              const SizedBox(height: SpaziatureApp.m),
+              _RigaZonaCasa(profilo: profilo),
               const SizedBox(height: SpaziatureApp.m),
               SchedaComeCrescere(profilo: profilo),
               const SizedBox(height: SpaziatureApp.l),
@@ -223,6 +226,31 @@ class _PrivacyESicurezza extends StatelessWidget {
           Percorsi.bloccati,
         ),
       ],
+    );
+  }
+}
+
+/// Riga "Zona di casa" (citta-ricerca.md §3.4, §3.7): apre `/zona-casa`.
+class _RigaZonaCasa extends StatelessWidget {
+  const _RigaZonaCasa({required this.profilo});
+
+  final Profilo profilo;
+
+  @override
+  Widget build(BuildContext context) {
+    final citta = profilo.cittaCasa;
+    final valore = citta == null
+        ? TestiCitta.zonaNonIndicata
+        : TestiProfilo.cittaQuartiere(citta, profilo.quartiere);
+    return ListTile(
+      key: const Key('profilo_zona_casa'),
+      minTileHeight: SpaziatureApp.areaMinima,
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.home_outlined),
+      title: const Text(TestiCitta.zonaTitolo),
+      subtitle: Text(valore),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Percorsi.zonaCasa),
     );
   }
 }

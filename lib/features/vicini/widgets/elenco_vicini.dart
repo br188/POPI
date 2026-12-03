@@ -10,6 +10,7 @@ import '../../../providers/profilo_provider.dart';
 import '../../../providers/servizi_provider.dart';
 import '../../../providers/vicini_provider.dart';
 import 'intestazione_vicini.dart';
+import 'inviti_citta.dart';
 import 'scheda_papa_vicino.dart';
 import 'stati_elenco.dart';
 
@@ -80,6 +81,7 @@ class ElencoVicini extends ConsumerWidget {
     StatoElencoVicini stato,
   ) {
     final elenco = ref.read(elencoViciniProvider.notifier);
+    if (stato.senzaLuogo) return const [SchedaDoveVuoiCercare()];
     if (stato.caricamentoIniziale) {
       return [
         Semantics(

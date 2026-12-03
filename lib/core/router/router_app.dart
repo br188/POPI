@@ -17,6 +17,7 @@ import '../../features/home/screens/home_screen.dart';
 import '../../features/home/widgets/guscio_app.dart';
 import '../../features/sicurezza/screens/bloccati_screen.dart';
 import '../../features/vicini/screens/affidabilita_screen.dart';
+import '../../features/profilo/screens/zona_casa_screen.dart';
 import '../../features/vicini/screens/scheda_papa_screen.dart';
 import '../../features/profilo/screens/modifica_profilo_screen.dart';
 import '../../features/profilo/screens/onboarding_screen.dart';
@@ -104,6 +105,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Percorsi.profiloModifica,
         builder: (context, state) => const ModificaProfiloScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.zonaCasa,
+        builder: (context, state) => const ZonaCasaScreen(),
       ),
       GoRoute(
         path: Percorsi.contatti,

@@ -19,7 +19,7 @@ class TestiProfilo {
   static const String caricamento = 'Caricamento…';
 
   // Onboarding
-  static String passoDi(int n) => 'Passo $n di 5';
+  static String passoDi(int n) => 'Passo $n di 4';
   static const String onboardingTitolo = 'Completa il tuo profilo';
   static const String esciTitolo = 'Vuoi uscire da POPI?';
 
@@ -114,7 +114,7 @@ class TestiProfilo {
       'Se lo spegni, nessuno potrà vedere il tuo profilo. Tu continui a '
       'vedere quello degli altri.';
   static String identitaBloccata(String dataOra) =>
-      'Potrai cambiare nome e zona dopo il $dataOra.';
+      'Potrai cambiare il nome dopo il $dataOra.';
 
   // Home
   static String saluto(String nome) => 'Ciao, $nome!';

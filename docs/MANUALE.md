@@ -870,6 +870,71 @@ dart run tool/dati_prova_vicini.dart --senza-zona
 Nei test i finti `RepositoryComuniFinto` (15 comuni) e `PreferenzeLocaliFinte` (in memoria)
 sono già inclusi in `FintiM3M4().override`: nessun test legge l'asset vero tramite plugin.
 
+## P5.0c — Barra della città, zona di casa e onboarding a 4 passi: le schermate
+
+Obiettivo: dare un volto ai provider di P5.0a (`luogoAttivoProvider`, `ricercaComuniProvider`,
+`posizioneBarraProvider`, `zonaCasaProvider`). Le schermate non toccano mai Firebase né le
+coordinate: leggono solo gli stati dei provider.
+
+### 1. I testi
+`lib/core/testi/testi_citta.dart` raccoglie i testi della barra, del foglio, degli errori di
+posizione (`TestiCitta.perErrore`), dell'invito, della zona di casa e le frasi della distanza
+("Distanze approssimate dal centro di Roma", "a meno di 5 km da te"). Le frasi di citta-ricerca.md §8
+sono vincolanti nel contenuto.
+
+### 2. La barra della città (`barra_citta.dart`)
+Una riga toccabile alta almeno 56 dp: icona del segnaposto, nome del luogo in grassetto e freccia.
+`ref.watch(luogoAttivoProvider)` dà `luogo` (`LuogoCasa`, `LuogoPosizione`, `LuogoComune`, `null`):
+`TestiCitta.nomeLuogo` produce "Milano · Brera" (con "La tua zona" sotto), "Vicino a te · Milano",
+"Roma" o "Calliano (TN)". Con `AsyncLoading` mostra una barra di avanzamento. L'etichetta per il
+lettore di schermo è "Città: Roma. Tocca per cambiare." Il widget non sa nulla di Papà vicini:
+per Eventi (P5.4) basta metterlo in cima alla schermata.
+
+### 3. Il foglio "Dove cerchi?" (`foglio_dove_cerchi.dart`)
+`mostraFoglioDoveCerchi(context)` apre un foglio al 92% dell'altezza. Il contenuto
+(`ContenutoDoveCerchi`) è un widget a parte, così la stessa grafica serve anche in linea:
+1. campo "Cerca un comune" collegato a `ricercaComuniProvider.aggiornaTesto` (nessuna attesa, la
+   ricerca è sul telefono); sotto, "Per ora puoi cercare solo comuni italiani.";
+2. con due o più caratteri: fino a 8 suggerimenti "Nome (Sigla)", oppure "Nessun comune trovato.
+   Controlla il nome.", oppure l'errore con "Riprova" (`ref.invalidate(elencoComuniProvider)`);
+3. con il campo vuoto: "Usa la mia posizione" (con la frase "Usiamo la posizione solo adesso..."
+   sempre visibile e nessun permesso chiesto prima del tocco), "La mia zona di casa · ..." se c'è,
+   "Recenti" con la "x" (o tocco lungo) e "Cancella recenti";
+4. gli errori di posizione compaiono sotto la voce; con permesso negato per sempre o localizzazione
+   spenta c'è "Apri impostazioni" e il campo di ricerca resta usabile (nessun vicolo cieco).
+
+### 4. Papà vicini
+- `IntestazioneVicini` mette la barra al posto di "Da Milano · Brera"; la riga di privacy
+  (`RigaPrivacyDistanze(luogo:)`) dice da dove sono calcolate le distanze.
+- `InvitoZonaCasa` (in `inviti_citta.dart`) compare sotto la barra se `profilo.haZona == false`.
+- Con `StatoElencoVicini.senzaLuogo` l'elenco lascia posto a `SchedaDoveVuoiCercare`: lo stesso
+  `ContenutoDoveCerchi`, in linea; raggio e filtri si nascondono.
+- La scheda di un papà legge il luogo attivo per dire "dal centro di Roma" o "da te".
+
+### 5. Zona di casa (`/zona-casa`)
+`ZonaCasaScreen` ha quattro fasi (inizio, lettura, conferma, cerca) e legge `zonaCasaProvider`:
+stato attuale ("Milano · Brera, dalla posizione" / "Milano, scelta da te" / "Non indicata"),
+"Usa la mia posizione" (con `letturaZonaProvider`, poi `ConfermaZona` con l'interruttore del
+quartiere), "Cerca il tuo comune" (`RicercaCitta`, che ora cerca nell'elenco) e "Togli la zona di
+casa" con dialogo di conferma. Se `bloccataFinoA` non è `null` i due pulsanti sono disattivati e un
+riquadro dice "Potrai cambiare la zona dopo il ...": togliere resta sempre possibile. Dopo il
+salvataggio, snackbar "Zona di casa aggiornata." e ritorno. Il percorso è in `router_app.dart` e
+fra quelli consentiti in `reindirizzamento.dart`.
+
+### 6. Onboarding, Profilo e Modifica profilo
+- L'onboarding passa a 4 passi (nome e foto, interessi, figli, presentazione): `_passi = 4`,
+  `TestiProfilo.passoDi` dice "di 4", l'anteprima non mostra la città (`SchedaProfilo.citta` è
+  nullable e la riga sparisce se manca).
+- Il Profilo ha la riga "Zona di casa" (valore o "Non indicata"); Modifica profilo perde la sezione
+  "La tua zona" e ha la stessa riga; il limite di 24 ore di Modifica profilo riguarda solo il nome.
+
+### 7. Test
+`test/schermate/barra_citta_test.dart` usa `FintiM3M4` (elenco di 15 comuni, preferenze in
+memoria), `ServizioPosizioneFinto` e `RepositoryProfiliFinto`: barra nei tre stati, ricerca, recenti,
+posizione e suoi errori, stato senza luogo, invito, zona di casa (imposta da posizione e da
+comune, togli, blocco di 24 ore), onboarding a 4 passi e controllo di overflow a 360 dp con testo
+al 100% e 200%, chiaro e scuro.
+
 ## S1 — Primo controllo di sicurezza: segreti, configurazioni e regole
 
 Questo capitolo spiega come si fa da zero un controllo di sicurezza di un'app Flutter +
