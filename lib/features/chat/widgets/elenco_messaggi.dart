@@ -32,6 +32,7 @@ class ElencoMessaggi extends StatefulWidget {
     this.onElimina,
     this.onAzioni,
     this.etichettaAzioni,
+    this.nomiSopraLeBolle = false,
   });
 
   /// In ordine cronologico (il più recente in fondo).
@@ -51,6 +52,10 @@ class ElencoMessaggi extends StatefulWidget {
   /// Pressione lunga su una bolla (copia / segnala).
   final void Function(Messaggio messaggio)? onAzioni;
   final String Function(Messaggio messaggio)? etichettaAzioni;
+
+  /// Chat di gruppo (evento): il nome dell'autore compare sopra ogni gruppo
+  /// di bolle degli altri (eventi.md §3.8).
+  final bool nomiSopraLeBolle;
 
   @override
   State<ElencoMessaggi> createState() => _ElencoMessaggiState();
@@ -153,6 +158,16 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
     for (var i = 0; i < m.length; i++) {
       final msg = m[i];
       righe.add(_bolla(msg));
+      final precedenteMsg = i > 0 ? m[i - 1] : null;
+      final inizioGruppo =
+          precedenteMsg == null ||
+          precedenteMsg.autore != msg.autore ||
+          (msg.inviatoIl != null &&
+              precedenteMsg.inviatoIl != null &&
+              !FormatiData.stessoGiorno(msg.inviatoIl!, precedenteMsg.inviatoIl!));
+      if (widget.nomiSopraLeBolle && !msg.mio(widget.me) && inizioGruppo) {
+        righe.add(_nomeAutore(widget.nomeAutore(msg.autore), msg.id));
+      }
       final data = msg.inviatoIl;
       final precedente = i > 0 ? m[i - 1].inviatoIl : null;
       final nuovoGiorno =
@@ -168,6 +183,25 @@ class _ElencoMessaggiState extends State<ElencoMessaggi> {
       }
     }
     return righe.reversed.toList();
+  }
+
+  /// Nome dell'autore sopra il gruppo di bolle (il lettore di schermo lo
+  /// legge già nell'etichetta della bolla: qui è escluso).
+  Widget _nomeAutore(String nome, String id) {
+    final tema = Theme.of(context);
+    return ExcludeSemantics(
+      child: Padding(
+        key: Key('autore_$id'),
+        padding: const EdgeInsets.only(top: SpaziatureApp.s, left: 4, bottom: 2),
+        child: Text(
+          nome,
+          style: tema.textTheme.labelMedium?.copyWith(
+            color: tema.colorScheme.primary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _bolla(Messaggio msg) {

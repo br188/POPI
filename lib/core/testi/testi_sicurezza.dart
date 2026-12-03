@@ -63,7 +63,7 @@ class TestiSicurezza {
     MotivoSegnalazione.inappropriato => 'Contenuti sessuali o inappropriati',
     MotivoSegnalazione.minori => 'Comportamento preoccupante verso i bambini',
     MotivoSegnalazione.altro => 'Altro',
-    MotivoSegnalazione.luogoNonPubblico => 'Non è un luogo pubblico',
+    MotivoSegnalazione.luogoNonPubblico => 'Il luogo non è pubblico (per esempio una casa)',
   };
 
   // Profilo sospeso (§3.6). L'indirizzo di supporto lo fornisce Bruno (§13):
