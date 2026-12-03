@@ -869,3 +869,347 @@ dart run tool/dati_prova_vicini.dart --senza-zona
 ```
 Nei test i finti `RepositoryComuniFinto` (15 comuni) e `PreferenzeLocaliFinte` (in memoria)
 sono già inclusi in `FintiM3M4().override`: nessun test legge l'asset vero tramite plugin.
+
+## S1 — Primo controllo di sicurezza: segreti, configurazioni e regole
+
+Questo capitolo spiega come si fa da zero un controllo di sicurezza di un'app Flutter +
+Firebase come POPI. Il registro completo (vulnerabilità SEC-NNN e piano degli attacchi) è
+in [SICUREZZA.md](SICUREZZA.md).
+
+### 1. Prima di cercare: avere tutta la cronologia
+
+Un segreto committato e poi cancellato **resta** nei commit vecchi. Se il clone è "shallow"
+(con pochi commit) la ricerca non li vede:
+
+```bash
+git rev-parse --is-shallow-repository   # true = cronologia incompleta
+git fetch --unshallow                   # scarica tutto
+```
+
+### 2. Cercare i segreti senza stamparli
+
+Si cercano schemi riconoscibili (chiavi Google `AIza...`, `-----BEGIN PRIVATE KEY`,
+`"private_key"` dei service account, token GitHub, URL con `utente:password@`, password di
+firma Android...) sia nei file di oggi sia nella cronologia. La regola d'oro: **l'output
+mostra dove, mai il valore**, altrimenti il segreto finisce nei log del terminale o in un documento.
+
+```bash
+bash tool/sicurezza/cerca_segreti.sh
+```
+
+Lo script usa `git grep -nIE` (file tracciati) e `git log -p --all -G` (cronologia) e taglia
+ogni riga a `percorso:riga`. Ogni risultato poi si apre a mano: in POPI erano tutte password
+finte dei test sull'emulatore. Strumenti più completi come `gitleaks` funzionano allo stesso
+modo, in locale; mai caricare il codice su servizi online per "controllarlo".
+
+### 3. Cosa è un segreto e cosa no
+
+- **Segreti:** keystore e password di firma, chiavi private, service account
+  (`*-adminsdk-*.json`), chiavi di servizi a pagamento, token. Vanno **fuori dal
+  repository** (`.env`, `android/key.properties`, `--dart-define-from-file`, secret della
+  CI o Secret Manager), con un file `*.esempio` di soli segnaposto.
+- **Non segreti:** la `apiKey` dei client Firebase (`google-services.json`,
+  `firebase_options.dart`). Identifica il progetto e finisce comunque dentro l'app. Si
+  protegge con le regole di sicurezza, App Check e le restrizioni della chiave nella console.
+- Un segreto finito in un commit è **compromesso**: va rigenerato, non basta cancellarlo.
+
+### 4. `.gitignore` come prima difesa
+
+Si prova che i nomi pericolosi siano davvero esclusi, senza crearli:
+
+```bash
+git check-ignore -v chiave.p12 firma.pem progetto-adminsdk-abc.json .env.locale
+git check-ignore .env.esempio || echo "i file d'esempio restano versionabili"
+git ls-files -ci --exclude-standard   # file già tracciati che ora sarebbero ignorati
+```
+
+In S1 sono stati aggiunti certificati (`.p12`, `.p8`, `.pem`, `.key`, `.mobileprovision`),
+service account, `.env.*`, `dart_define*.json` e i segreti delle Cloud Functions, con
+l'eccezione `!*.esempio`.
+
+### 5. Le configurazioni da leggere una per una
+
+- **Android:** permessi minimi (POPI chiede solo la posizione approssimativa e rimuove le
+  altre con `tools:node="remove"`), `usesCleartextTraffic` solo nel manifest di debug,
+  firma di release con una chiave propria, `allowBackup`.
+- **iOS:** testi dei permessi chiari in `Info.plist`, nessuna eccezione ATS.
+- **Firebase:** emulatori legati a `127.0.0.1`, progetto `demo-` per lo sviluppo.
+- **Dipendenze:** `flutter pub outdated` e sorgenti di `pubspec.lock` (solo `pub.dev` con `sha256`).
+- **Claude Code:** `.claude/settings.json` senza permessi larghi; `settings.local.json` mai versionato.
+
+### 6. Leggere le regole come un attaccante
+
+Per ogni `match` ci si chiede: chi può leggere? con quale query? quali campi può scrivere,
+e può cambiarne uno "protetto" (`sospeso`, autore, contatori)? Una `get` protetta non basta
+se la `list` sulla stessa collezione è più larga: in POPI il `get` di un profilo è negato
+tra bloccati, ma la query dei vicini no (SEC-002), e la query non obbliga a filtrare per zona
+(SEC-001). Le regole Firestore non possono controllare un documento esterno per ogni
+risultato di una `list`: quando serve, si usa una Cloud Function.
+
+### 7. Dal controllo agli attacchi simulati
+
+Ogni debolezza diventa un attacco da provare sull'emulatore (piano AT1–AT17 in
+`SICUREZZA.md` §6) e poi un test di regressione del tester. La gravità si decide da cosa
+espone: dati di altri o azioni non consentite → almeno Alta.
+
+---
+
+## S1-fix — Correzioni di sicurezza dello sviluppatore (SEC-001, 002, 006, 007, 008, 010)
+
+Questo capitolo spiega come sono state chiuse, **senza Cloud Functions e senza piano Blaze**,
+le debolezze del primo controllo di sicurezza (`docs/SICUREZZA.md`) assegnate allo sviluppatore.
+
+### 1. SEC-001: la query dei vicini deve restare nella propria zona
+
+**Problema.** La regola `list` di `profili` chiedeva solo i tre filtri (`completo`, `visibile`,
+`sospeso`) e `limit <= 50`: con un client modificato si potevano sfogliare tutti i profili.
+
+**Idea.** Nelle query, Firestore valuta la regola come se `resource.data` fosse un documento
+"qualsiasi" che rispetta i filtri. Con `geohash in [24 celle]` la query viene scomposta in
+24 rami, uno per cella, e in ognuno `resource.data.geohash` vale **una cella precisa**. Quindi
+la regola può fare un calcolo su quel valore: la distanza tra il centro di quella cella e il
+centro della cella del **mio** profilo. Se la query non filtra il geohash, il valore è
+sconosciuto e la regola fallisce (query negata).
+
+**Passo 1 — decodificare un geohash nelle regole.** Le regole non hanno cicli né operazioni
+sui bit, ma hanno mappe e aritmetica. Ogni carattere del geohash vale 5 bit, alternati tra
+longitudine e latitudine (si parte dalla longitudine). Una tabella (`bitGeohash()`) dà per ogni
+simbolo il valore dei 3 bit nelle posizioni 4-2-0 e dei 2 bit nelle posizioni 3-1; nei caratteri
+pari i 3 bit sono di longitudine, nei dispari di latitudine. Mettendoli in fila si ottengono
+la colonna (13 bit, 0–8191) e la riga (12 bit, 0–4095) della cella:
+
+```
+colonna = a3·1024 + b2·256 + c3·32 + d2·8 + e3
+riga    = a2·1024 + b3·128 + c2·32 + d3·4  + e2
+```
+
+(`a`…`e` sono i 5 caratteri; `3` = valore dei 3 bit, `2` = valore dei 2 bit.) Ogni cella misura
+180/4096 gradi sia in latitudine sia in longitudine.
+
+**Passo 2 — la distanza.** Le regole non hanno `cos`: si usa la serie di Taylor fino a `x^10`
+(errore sotto un milionesimo fino a 90°). La distanza tra i centri è quella "equirettangolare"
+alla latitudine media: a 25 km differisce dalla formula haversine del telefono per meno di un
+metro. La differenza di colonna si "avvolge" sull'antimeridiano (oltre 4096 colonne si prende
+`8192 − differenza`).
+
+**Passo 3 — la soglia.** Si ammette una cella se il suo centro è entro **26 km** dal centro
+della mia: il raggio massimo dell'app (25 km) più 1 km di margine per gli arrotondamenti. Così
+tutte le celle che `celleEntroRaggio` del telefono può chiedere passano, e nessuna oltre.
+
+```
+allow list: if verificato()
+  && profiloVisibile(resource.data)
+  && request.query.limit <= 50
+  && cellaVicinaAllaMia(resource.data.geohash);
+```
+
+`cellaVicinaAllaMia` legge con `get()` il proprio `profili/{uid}`: chi cerca **deve avere un
+profilo** con il geohash (nell'app è sempre vero: i vicini si cercano dopo l'onboarding).
+
+**Passo 4 — provarlo.** In `test/regole/regole_profilo.dart`, gruppo "Zona della query
+(SEC-001)": query senza geohash, con una cella a Roma, con una cella a 6 righe (~29 km), con
+5 celle vicine più una lontana, senza profilo o con il profilo a Roma → negate; cella a 5 righe
+(~24 km) → consentita; e, per Oslo, Rovaniemi, Quito, Figi (antimeridiano) e Auckland, **tutti**
+i gruppi di `pianoQuery(cella, 25)` consentiti e la cella a 29 km negata. I vecchi test RP6,
+CP39, RV6 e la semina dei vicini creano ora anche il profilo di chi cerca.
+
+**Limiti rimasti.** Un client modificato può ancora cambiare zona (al massimo una volta ogni
+24 ore, regola RP35) e raccogliere i profili entro 25 km da lì: molto meno di "tutta Italia".
+App Check (SEC-004) ridurrà anche questo. Da verificare sul progetto reale (P0.14): che la
+regola resti sotto il limite di espressioni valutate per richiesta con 24 celle (l'emulatore
+la accetta).
+
+### 2. SEC-002: blocchi e ricerca dei vicini
+
+Le regole di una `list` non possono leggere un documento di `blocchi` **per ogni risultato**:
+non conoscono l'uid del documento restituito. Con le sole regole si è fatto quello che si può:
+
+- il `get` della scheda è già negato tra bloccati in entrambe le direzioni (RB8), anche per i
+  profili nascosti con una relazione;
+- la foto è negata tra bloccati (RB9) e ora segue la visibilità del profilo (SEC-008);
+- la query dei vicini è confinata alla zona (SEC-001): chi è stato bloccato vede la persona
+  solo se è già vicino, e solo i campi della scheda (mai posizione, email, coordinate).
+
+**Rischio residuo:** con un client modificato, il bloccato nella stessa zona continua a trovare
+nella query il profilo di chi lo ha bloccato. La soluzione completa è una Cloud Function di
+ricerca che applica i blocchi lato server (piano Blaze): decisione del PM con Bruno.
+
+### 3. SEC-006: firmare la release con una chiave propria
+
+`android/app/build.gradle.kts` legge `android/key.properties` (escluso da Git) e crea
+`signingConfigs.release`. Passo passo per Bruno:
+
+1. Generare il keystore **fuori** dal repository:
+   ```bash
+   keytool -genkey -v -keystore ~/chiavi/popi-release.jks -keyalg RSA \
+     -keysize 2048 -validity 10000 -alias popi
+   ```
+2. Copiare `android/key.properties.esempio` in `android/key.properties` e mettere password,
+   alias e percorso **assoluto** del keystore (mai committare questo file: `git status` non
+   deve mostrarlo).
+3. Fare un backup sicuro del keystore e delle password (gestore di password).
+4. Build per gli store: `flutter build appbundle --release -PrichiediChiaveRelease=true`
+   (con quel parametro, se manca la chiave la build si ferma invece di usare quella di debug).
+5. Su Google Play attivare **Play App Signing**: il keystore diventa la chiave di caricamento.
+
+Senza `key.properties` la release viene firmata con la chiave di debug **solo per le prove in
+locale** e Gradle stampa un avviso "ATTENZIONE (SEC-006)".
+
+### 4. SEC-007: mai emulatori in release
+
+`lib/services/inizializzazione_firebase.dart` ha una funzione pura:
+
+```dart
+bool emulatoriDaUsare({required bool richiesti, required bool release}) =>
+    richiesti && !release;
+```
+
+`inizializzaFirebase` la chiama con `kReleaseMode`: in una build di release gli emulatori sono
+ignorati anche con `--dart-define=USA_EMULATORI=true` (e lo si annota nel log). In sviluppo il
+predefinito resta `true`. Test: `test/services/inizializzazione_firebase_test.dart`.
+
+### 5. SEC-008: la foto segue la visibilità del profilo
+
+In `storage.rules` la lettura di `profili/{uid}/foto.jpg` ora richiede, oltre all'assenza di
+blocchi, che il profilo sia leggibile come in `firestore.rules`: completo e non sospeso, e
+visibile **oppure** con una richiesta in attesa o un contatto accettato tra i due. Le regole di
+Storage leggono Firestore con `firestore.get()`/`firestore.exists()` (sul progetto reale serve
+il permesso concesso al primo deploy, già previsto per RB9). Il proprietario legge sempre la
+propria foto. Test "Foto e visibilità del profilo (SEC-008)" in `test/regole/regole_sicurezza.dart`.
+
+### 6. SEC-010: niente backup Android
+
+Nel manifest: `android:allowBackup="false"` e `android:fullBackupContent="false"` (Android 11
+e precedenti) e `android:dataExtractionRules="@xml/regole_estrazione_dati"` (Android 12 e
+successivi), che esclude tutti i domini sia dal backup su cloud sia dal trasferimento a un
+nuovo telefono. Così il token di sessione e la cache di Firestore non lasciano il telefono:
+dopo un ripristino si rifà l'accesso. Test sul testo: `test/services/configurazione_android_test.dart`.
+
+### 7. Verifica
+
+```bash
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+flutter test
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
+  firebase emulators:exec --project demo-popi --only auth,firestore,storage \
+  "flutter test test/regole"
+```
+
+Le modifiche Android (firma e backup) non sono state compilate in questo ambiente (manca
+l'Android SDK): vanno provate con `flutter build apk --release` su un computer con Android Studio.
+
+## S1-fix-2 — Correzioni di BUG-008, BUG-009 e BUG-010
+
+Gli attacchi simulati del tester (`test/regole/attacchi_s1.dart`) hanno trovato tre problemi.
+Qui si spiega come sono stati corretti e perché proprio così.
+
+### 1. BUG-008: un +1 del contatore deve valere UNA sola richiesta
+
+**Il problema.** Il limite di 20 richieste al giorno (RC16) si basava su questa idea: chi crea
+`contatti/{idCoppia}` deve, nella stessa scrittura atomica, aumentare di 1 il contatore
+`richiesteNelGiorno` in `utenti/{me}`. La regola della richiesta confrontava il documento
+utente *dopo* la scrittura (`getAfter`) con quello *prima* (`get`). Ma in un batch con quattro
+richieste e un solo +1, **ognuna** delle quattro regole vedeva lo stesso "dopo" con +1 e diceva
+di sì. Le regole valutano ogni documento per conto suo: non sanno contare quante richieste ci
+sono nel batch.
+
+**L'idea.** Un campo di un documento può avere un solo valore. Se il +1 deve dire *quale*
+richiesta sta contando, due richieste diverse non possono usare lo stesso +1. Nel documento
+utente si aggiunge `ultimaRichiesta` = id della coppia della richiesta contata.
+
+**Le regole** (`firestore.rules`):
+
+1. `campiUtenteAmmessi()` accetta `ultimaRichiesta`; `documentoUtenteValido` chiede che sia una
+   stringa di 3–300 caratteri; alla creazione di `utenti/{uid}` è vietato (come il contatore).
+2. `contatoreAumentato(me, id)` ora controlla anche
+   `getAfter(utenti/me).data.ultimaRichiesta == id`.
+
+Con due richieste nel batch, almeno una ha un id diverso da `ultimaRichiesta`: il batch intero
+viene rifiutato. Cambiare `ultimaRichiesta` senza creare richieste non dà vantaggi (il +1 serve
+comunque per ogni richiesta).
+
+**Il client.** `datiContatore(...)` in `lib/services/dati_contatti_firestore.dart` ha il nuovo
+parametro obbligatorio `idRichiesta`; il repository passa `riferimento.id` (l'id della coppia).
+
+**Test.** In AT6 il test "due richieste in un solo batch" non è più `skip` e verifica il 403;
+un secondo test prova batch da 2 a 30 richieste (tutti negati); altri tre provano
+`ultimaRichiesta` sbagliato, assente e scritto alla creazione dell'utente.
+
+### 2. BUG-009: Storage non può guardare dentro il file
+
+**Il problema.** Le regole di Storage vedono solo i *metadati* del file (nome, dimensione, tipo
+dichiarato...), mai i byte. Un HTML caricato dichiarando `image/jpeg` passa.
+
+**Cosa si può fare con le sole regole** (`storage.rules`, funzione `fotoAmmessa()`):
+
+- nome fisso `profili/{uid}/foto.jpg` (c'era già);
+- `contentType` esattamente `image/jpeg` (`image/jpeg; charset=utf-8` è negato);
+- dimensione tra 1 byte e 1 MB escluso;
+- `contentEncoding` assente o `identity` (con `gzip` si potrebbero servire byte diversi);
+- `contentDisposition` assente o `inline`;
+- nessun metadato personalizzato (solo `firebaseStorageDownloadTokens`, che mette Firebase).
+
+Trucco utile: sull'emulatore una proprietà mai impostata può essere *non definita* (non `null`):
+`contentLanguage` dava "Property contentLanguage is undefined" e negava tutto, per questo non
+si controlla. `contentEncoding` e `contentDisposition` invece si possono confrontare con `null`.
+
+**Il client garantisce il contenuto.** `elaboraFoto` già ricodificava ogni foto (JPEG
+512 × 512, senza EXIF, SEC-009). Ora c'è anche `fotoPronta(byte)` in
+`lib/services/servizio_foto.dart`, chiamata da `caricaFoto` prima di ogni caricamento: controlla
+i *magic byte* (`FF D8 FF` all'inizio, `FF D9` alla fine), che ci sia l'inizio dei dati
+dell'immagine (`FF DA`) e che prima non ci siano segmenti APP1 (EXIF/GPS/XMP) o APP13 (IPTC).
+
+**Rischio residuo.** Chi salta l'app e usa direttamente l'API può ancora caricare byte non
+JPEG (max 1 MB, solo sulla propria foto). L'app li decodifica come immagine e fallisce, nessuna
+esecuzione; un browser riceve `image/jpeg` e non esegue HTML. La soluzione completa è una Cloud
+Function `onObjectFinalized` che legge i byte, controlla i magic byte, ricodifica e cancella i
+file non validi: richiede il piano Blaze.
+
+**Test.** AT14: il test `skip` di BUG-009 resta saltato con il motivo del rischio residuo;
+nuovi test negano metadati personalizzati, `gzip`, disposizione personalizzata, tipo con
+parametri, file vuoto. Unitari: `test/services/foto_pronta_test.dart`.
+
+### 3. BUG-010: testi con caratteri invisibili, bidi e contatti camuffati
+
+**Il validatore condiviso** è `lib/core/validazione/testo_sicuro.dart` (Dart puro):
+
+- `togliCaratteriVietati` / `contieneCaratteriVietati`: controllo (tranne l'a capo), direzione
+  del testo (RLO, LRO, RLI, LRM...) e invisibili (U+200B, BOM...). ZWJ e ZWNJ restano: servono
+  alle emoji composte e ad alcune lingue;
+- `contieneContattoOCamuffato`: `@` e varianti, "chiocciola", "(at)", "h t t p", "ｈｔｔｐ",
+  "w w w", "punto com"/"dot it", 6 cifre anche separate da spazi, trattini, punti o parentesi,
+  a larghezza piena o scritte a parole;
+- `contieneTagHtml`: `<` seguito da lettera, `/`, `!` o `?` ("<3" resta ammesso);
+- `haContenutoVisibile`: almeno un carattere che si vede (per i messaggi).
+
+**Pulire o rifiutare?** I caratteri invisibili si *tolgono* in silenzio (`pulisciNome`,
+`pulisciPresentazione`, `pulisciSaluto`, `pulisciTestoMessaggio`, `pulisciNotaSegnalazione` e
+la zona del geocoder): spesso arrivano da un copia-incolla e il papà non li vede. Contatti
+camuffati e HTML si *rifiutano* con il messaggio d'errore già esistente: cambiarli di nascosto
+cambierebbe il senso del testo. Nei messaggi link e HTML restano ammessi (Flutter li mostra
+come testo).
+
+**Le stesse regole in `firestore.rules`:** `caratteriVietati`, `contenutoVietato` (estesa),
+`tagHtml`, `haContenutoVisibile` e `testoPulito(valore, min, max)`, usate per nome (anche niente
+`<`, `>` e a capo), presentazione, città, quartiere, saluto, nota di segnalazione e testo dei
+messaggi. Nelle regole le espressioni sono RE2: i caratteri si scrivono `\\x{202E}` (doppia
+barra perché la stringa delle regole consuma la prima).
+
+**Tenere Dart e regole allineati.** `test/core/testo_sicuro_test.dart` legge `firestore.rules`,
+trasforma le espressioni RE2 in RegExp di Dart e confronta: per `caratteriVietati` tutti i
+65 536 caratteri del piano base, per `contenutoVietato` un elenco di esempi vietati e ammessi.
+Se qualcuno cambia una lista da una parte sola, il test fallisce.
+
+**Attenzione agli editor.** Scrivere nel sorgente un RLO "vero" invece di `\u202E` fa apparire
+il codice diverso da com'è (`flutter analyze` lo segnala con
+`text_direction_code_point_in_literal`): usare sempre la forma `\uXXXX`.
+
+### 4. Verifica
+
+```bash
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
+  firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test"
+```

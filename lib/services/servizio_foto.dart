@@ -119,6 +119,41 @@ Uint8List elaboraFoto(Uint8List sorgente) {
   return jpeg;
 }
 
+/// BUG-009 / SEC-009: ultimo controllo prima del caricamento.
+///
+/// Le regole di Storage non leggono i byte, quindi è il client a garantire
+/// di caricare solo foto "pulite". `true` se [byte] sono un JPEG come quelli
+/// prodotti da [elaboraFoto]:
+/// - dimensione tra 4 byte e il limite delle regole (1 MB escluso);
+/// - inizia con i "magic byte" del JPEG (`FF D8 FF`) e finisce con `FF D9`;
+/// - prima dei dati dell'immagine (segmento SOS, `FF DA`) non c'è nessun
+///   segmento APP1 (`FF E1`: EXIF, posizione GPS, XMP) né APP13 (`FF ED`:
+///   IPTC).
+/// Un file HTML, PNG o un JPEG con l'EXIF originale non passa.
+bool fotoPronta(Uint8List byte) {
+  final n = byte.lengthInBytes;
+  if (n < 4 || n >= CostantiProfilo.fotoCaricataMassimaByte) return false;
+  if (byte[0] != 0xFF || byte[1] != 0xD8 || byte[2] != 0xFF) return false;
+  if (byte[n - 2] != 0xFF || byte[n - 1] != 0xD9) return false;
+  // Scorriamo i segmenti dell'intestazione: ognuno è FF, tipo, lunghezza
+  // su 2 byte (che comprende i 2 byte della lunghezza stessa).
+  var i = 2;
+  while (i + 3 < n) {
+    if (byte[i] != 0xFF) return false; // struttura rotta
+    final tipo = byte[i + 1];
+    if (tipo == 0xFF) {
+      i++; // byte di riempimento ammesso dallo standard
+      continue;
+    }
+    if (tipo == 0xDA) return true; // inizio dei dati: intestazione finita
+    if (tipo == 0xE1 || tipo == 0xED) return false; // EXIF/XMP/IPTC
+    final lunghezza = (byte[i + 2] << 8) | byte[i + 3];
+    if (lunghezza < 2) return false;
+    i += 2 + lunghezza;
+  }
+  return false; // nessun segmento SOS: non è un'immagine completa
+}
+
 /// Sceglie e elabora una foto.
 class ServizioFoto {
   ServizioFoto(this._selettore, {Future<Uint8List> Function(Uint8List)? elabora})

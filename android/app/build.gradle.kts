@@ -1,8 +1,31 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// ---------- Firma della build di release (SEC-006, docs/SICUREZZA.md) ----------
+// La chiave di release NON sta nel repository: si legge da android/key.properties
+// (escluso da Git, vedi .gitignore). Il modello con i soli nomi dei campi è
+// android/key.properties.esempio; come generare il keystore è spiegato in
+// docs/MANUALE.md. Senza il file la release è firmata con la chiave di DEBUG,
+// che va bene solo per provare in locale (`flutter run --release`): Gradle
+// stampa un avviso. Con `-PrichiediChiaveRelease=true` (da usare per le build
+// destinate agli store) la build si ferma invece con un errore.
+val fileChiaveRelease = rootProject.file("key.properties")
+val chiaveRelease = Properties()
+val chiaveReleasePresente = fileChiaveRelease.exists()
+if (chiaveReleasePresente) {
+    FileInputStream(fileChiaveRelease).use { chiaveRelease.load(it) }
+}
+
+// Legge un campo obbligatorio di key.properties, con un errore chiaro se manca.
+fun campoChiave(nome: String): String =
+    chiaveRelease.getProperty(nome)?.takeIf { it.isNotBlank() }
+        ?: throw GradleException("android/key.properties: manca il campo '$nome'")
 
 android {
     namespace = "it.popi.popi"
@@ -29,11 +52,35 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (chiaveReleasePresente) {
+            create("release") {
+                keyAlias = campoChiave("keyAlias")
+                keyPassword = campoChiave("keyPassword")
+                // Percorso relativo alla cartella android/app (o assoluto).
+                storeFile = file(campoChiave("storeFile"))
+                storePassword = campoChiave("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (chiaveReleasePresente) {
+                signingConfigs.getByName("release")
+            } else if (project.findProperty("richiediChiaveRelease") == "true") {
+                throw GradleException(
+                    "Manca android/key.properties: la build per gli store deve " +
+                        "essere firmata con la chiave di release (SEC-006).",
+                )
+            } else {
+                logger.warn(
+                    "ATTENZIONE (SEC-006): android/key.properties assente, la " +
+                        "release è firmata con la chiave di DEBUG. Va bene solo " +
+                        "per le prove in locale, MAI per gli store.",
+                )
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

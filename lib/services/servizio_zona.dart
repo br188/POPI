@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import '../core/geo/geohash.dart';
+import '../core/validazione/testo_sicuro.dart';
 import '../core/validazione/validatori_profilo.dart';
 import '../models/comune.dart';
 import '../models/costanti_citta.dart';
@@ -189,7 +190,9 @@ class ServizioZona {
 }
 
 String? _accorcia(String? testo, int massimo) {
-  final t = testo?.trim();
+  // BUG-010: i caratteri di controllo, di direzione e invisibili si tolgono
+  // anche dai nomi restituiti dal geocoder.
+  final t = testo == null ? null : togliCaratteriVietati(testo).trim();
   if (t == null || t.isEmpty) return null;
   final rune = t.runes;
   return rune.length <= massimo

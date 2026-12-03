@@ -70,3 +70,22 @@ GoogleService-Info.plist
 .firebase/
 *-debug.log
 emulatori-dati/
+
+# Sicurezza (S1): chiavi, certificati e credenziali che non devono MAI entrare
+# nel repository. Restano versionabili solo i file d'esempio `*.esempio`.
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.cer
+*-adminsdk-*.json
+service-account*.json
+serviceAccount*.json
+credenziali*.json
+.env.*
+!*.esempio
+dart_define*.json
+functions/.env*
+functions/.runtimeconfig.json
+.secret.local

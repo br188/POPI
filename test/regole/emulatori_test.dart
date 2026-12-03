@@ -6,6 +6,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'attacchi_s1.dart';
 import 'auth_emulatore.dart';
 import 'emulatore.dart';
 import 'regole_chat.dart';
@@ -22,5 +23,6 @@ void main() {
   group('Regole contatti RC1-RC22', definisciRegoleContatti);
   group('Regole blocchi e segnalazioni RB/RG', definisciRegoleSicurezza);
   group('Regole chat RM1-RM17', definisciRegoleChat);
+  group('Attacchi simulati S1 AT1-AT17', definisciAttacchiS1);
   group('Auth sull\'emulatore', definisciProveAuth);
 }
