@@ -1446,3 +1446,17 @@ sull'emulatore con `test/regole/regole_eventi.dart`.
    uid (negli elenchi dei papà non compaio): usato negli eventi rendeva "non disponibile"
    il mio evento. Nuovo `uidBloccatiProvider` (solo i blocchi, senza me) per eventi,
    partecipanti e chat degli eventi; il mio profilo arriva da `profiloUtenteProvider`.
+
+## Mappe vettoriali con OpenFreeMap (P5)
+
+1. **Dipendenze.** `flutter pub add vector_map_tiles vector_tile_renderer`: sono il plugin
+   di `flutter_map` che disegna le tile vettoriali. Nessuna chiave API né account.
+2. **Provider.** `lib/providers/stile_mappa_provider.dart` contiene `CostantiMappa`
+   (indirizzo dello stile `liberty`, testo di attribuzione obbligatoria) e
+   `stileMappaProvider`, un `FutureProvider<Style>` che scarica lo stile con `StyleReader`,
+   con timeout di 15 secondi. Se la rete manca l'`AsyncValue` va in errore e la schermata
+   mostra un ripiego; `ref.invalidate(stileMappaProvider)` riprova.
+3. **Test.** Il caricamento passa da `caricatoreStileProvider`, che nei test si sostituisce
+   con una funzione finta (nessuna rete).
+4. **Consensi.** `VersioniConsensi.informativa` diventa `2027-02-eventi-mappe-provvisoria`:
+   chi aveva accettato la precedente deve riaccettare.

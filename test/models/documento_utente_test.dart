@@ -73,7 +73,7 @@ void main() {
 
   test('versioni correnti come da specifica', () {
     // M3-M4 (sicurezza.md §8.3): nuova versione dell'informativa.
-    expect(VersioniConsensi.informativa, '2027-01-eventi-provvisoria');
+    expect(VersioniConsensi.informativa, '2027-02-eventi-mappe-provvisoria');
     expect(VersioniConsensi.termini, '2026-12-provvisori');
   });
 }
