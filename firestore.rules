@@ -3,7 +3,9 @@ rules_version = '2';
 // Regole di sicurezza di Cloud Firestore per POPI — M0 + M1 + M2 + M3 + M4.
 // Realizzano le regole R1–R16 di docs/specifiche/modello-dati.md §6,
 // RP1–RP39 di docs/specifiche/profilo.md §7.5 (con RP23 aggiornata in M2),
-// RV1–RV15 di docs/specifiche/papa-vicini.md §11, RC1–RC22 di
+// RV1–RV15 di docs/specifiche/papa-vicini.md §11, RR1–RR14 di
+// docs/specifiche/citta-ricerca.md §6.4 (P5.0: zona di casa facoltativa),
+// RC1–RC22 di
 // docs/specifiche/contatti.md §10, RB1–RB8 e RG1–RG10 di
 // docs/specifiche/sicurezza.md §9 e RM1–RM17 di docs/specifiche/chat.md §10.
 //
@@ -206,8 +208,9 @@ service cloud.firestore {
 
     // ---------- profili/{uid}: pubblico tra utenti verificati (M1) ----------
 
-    // Tutti e soli i campi di profilo.md §5.5. Nessun GeoPoint, lat, lng,
-    // email, livello di affidabilità o altro (RP10).
+    // Tutti i campi OBBLIGATORI di profilo.md §5.5. Nessun GeoPoint, lat,
+    // lng, email, livello di affidabilità o altro (RP10). I campi della zona
+    // sono sempre presenti, anche quando valgono null (citta-ricerca §6.1).
     function campiProfilo() {
       return [
         'nomeVisualizzato', 'fotoAggiornataIl', 'presentazione',
@@ -216,6 +219,24 @@ service cloud.firestore {
         'visibile', 'sospeso', 'completo',
         'creatoIl', 'aggiornatoIl', 'identitaCambiataIl'
       ];
+    }
+
+    // Campi AMMESSI: gli obbligatori più `zonaCambiataIl` (P5.0), che manca
+    // nei profili creati prima di P5.0 (assente = null).
+    function campiProfiloAmmessi() {
+      return campiProfilo().concat(['zonaCambiataIl']);
+    }
+
+    // Zona di casa coerente (citta-ricerca §6.1, RR2, RR3): o tutti e tre
+    // città, paese e geohash valorizzati (quartiere facoltativo), o tutti
+    // null con il quartiere null.
+    function zonaValida(d) {
+      return (d.citta == null && d.paese == null && d.geohash == null
+          && d.quartiere == null)
+        || (testo(d.citta, 1, 60)
+          && (d.quartiere == null || testo(d.quartiere, 1, 60))
+          && d.paese is string && d.paese.matches('[A-Z]{2}')
+          && d.geohash is string && d.geohash.matches('[0-9b-hjkmnp-z]{5}'));
     }
 
     // Lista chiusa degli interessi (profilo.md §5.3).
@@ -258,9 +279,10 @@ service cloud.firestore {
       return valore is string && valore.size() >= minimo && valore.size() <= massimo;
     }
 
-    // Controlli comuni a creazione e aggiornamento (RP10–RP17, RP32, RP38).
+    // Controlli comuni a creazione e aggiornamento (RP10–RP17, RP32, RP38;
+    // P5.0: zona facoltativa, RR1–RR3).
     function profiloValido(d) {
-      return d.keys().hasOnly(campiProfilo())
+      return d.keys().hasOnly(campiProfiloAmmessi())
         && d.keys().hasAll(campiProfilo())
         && testo(d.nomeVisualizzato, 2, 30)
         && haUnaLettera(d.nomeVisualizzato)
@@ -272,10 +294,9 @@ service cloud.firestore {
         && (d.figliNumero == null
             || (d.figliNumero is int && d.figliNumero >= 0 && d.figliNumero <= 10))
         && listaValida(d.figliFasce, fasceAmmesse(), 0, 6)
-        && testo(d.citta, 1, 60)
-        && (d.quartiere == null || testo(d.quartiere, 1, 60))
-        && d.paese is string && d.paese.matches('[A-Z]{2}')
-        && d.geohash is string && d.geohash.matches('[0-9b-hjkmnp-z]{5}')
+        && zonaValida(d)
+        && (d.get('zonaCambiataIl', null) == null
+          || d.get('zonaCambiataIl', null) is timestamp)
         && d.visibile is bool
         && d.sospeso is bool
         && d.completo == true
@@ -289,16 +310,36 @@ service cloud.firestore {
       return d.completo == true && d.visibile == true && d.sospeso == false;
     }
 
-    // Limite di 24 ore su nome e zona (RP35, RP36, RP39): se cambiano nome,
-    // città, paese o geohash, identitaCambiataIl deve diventare l'ora del
-    // server e devono essere passate almeno 24 ore dal cambio precedente;
-    // altrimenti identitaCambiataIl resta com'era. Il quartiere non conta.
+    // Limite di 24 ore sul NOME (RP35, RP36, RR10): se cambia il nome,
+    // identitaCambiataIl deve diventare l'ora del server e devono essere
+    // passate almeno 24 ore dal cambio precedente; altrimenti resta com'era.
+    // P5.0 (RR9): la zona non conta più qui, ha un limite suo (sotto).
     function identitaRispettata() {
       return request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['nomeVisualizzato', 'citta', 'paese', 'geohash'])
+          .hasAny(['nomeVisualizzato'])
         ? (request.resource.data.identitaCambiataIl == request.time
            && request.time >= resource.data.identitaCambiataIl + duration.value(24, 'h'))
         : request.resource.data.identitaCambiataIl == resource.data.identitaCambiataIl;
+    }
+
+    // Limite di 24 ore sulla ZONA DI CASA (citta-ricerca §6.1, RR4–RR8):
+    // - impostare o cambiare (città, paese o geohash cambiano e la zona dopo
+    //   c'è): zonaCambiataIl = ora del server e, se c'era un cambio
+    //   precedente, almeno 24 ore dopo (RR4, RR5, RR8);
+    // - togliere (la zona dopo è null): sempre, con zonaCambiataIl
+    //   invariato, così "togli e rimetti" non aggira le 24 ore (RR6, RR7);
+    // - nessun cambio di zona: zonaCambiataIl invariato. Il quartiere da
+    //   solo non conta (RP39).
+    function zonaRispettata() {
+      let d = request.resource.data;
+      let prima = resource.data.get('zonaCambiataIl', null);
+      let dopo = d.get('zonaCambiataIl', null);
+      let cambia = d.diff(resource.data).affectedKeys()
+        .hasAny(['citta', 'paese', 'geohash']);
+      return !cambia || d.geohash == null
+        ? dopo == prima
+        : (dopo == request.time
+          && (prima == null || request.time >= prima + duration.value(24, 'h')));
     }
 
     match /profili/{uid} {
@@ -327,6 +368,8 @@ service cloud.firestore {
         && request.query.limit <= 50;
 
       // RP7, RP16, RP31 consentiti; RP8–RP18, RP32, RP33, RP38, RV15 negati.
+      // P5.0 (RR1): senza zona zonaCambiataIl è null; con la zona (dati di
+      // prova, versioni vecchie) deve essere l'ora del server.
       allow create: if verificato()
         && request.auth.uid == uid
         && profiloValido(request.resource.data)
@@ -334,10 +377,15 @@ service cloud.firestore {
         && request.resource.data.creatoIl == request.time
         && request.resource.data.aggiornatoIl == request.time
         && request.resource.data.identitaCambiataIl == request.time
+        && (request.resource.data.geohash == null
+          ? request.resource.data.get('zonaCambiataIl', null) == null
+          : request.resource.data.get('zonaCambiataIl', null) == request.time)
         && (request.resource.data.fotoAggiornataIl == null
             || request.resource.data.fotoAggiornataIl == request.time);
 
       // RP19, RP30, RP36, RP39 consentiti; RP9, RP18, RP20, RP33, RP35, RP37 negati.
+      // P5.0: RR4, RR5 (25 h), RR6, RR9 consentiti; RR2, RR3, RR5 (23 h),
+      // RR7, RR8, RR10 negati.
       allow update: if verificato()
         && request.auth.uid == uid
         && profiloValido(request.resource.data)
@@ -348,7 +396,8 @@ service cloud.firestore {
         && (request.resource.data.fotoAggiornataIl == resource.data.fotoAggiornataIl
             || request.resource.data.fotoAggiornataIl == null
             || request.resource.data.fotoAggiornataIl == request.time)
-        && identitaRispettata();
+        && identitaRispettata()
+        && zonaRispettata();
 
       // RP21: nessuna cancellazione dal client (Cloud Function in M6).
       allow delete: if false;

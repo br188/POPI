@@ -216,6 +216,9 @@ Map<String, Object?> _profilo([Map<String, Object?> cambi = const {}]) {
     'creatoIl': _server,
     'aggiornatoIl': _server,
     'identitaCambiataIl': _server,
+    // P5.0 (adattamento dello sviluppatore): con la zona presente la
+    // creazione chiede zonaCambiataIl = ora del server (citta-ricerca §6.1).
+    'zonaCambiataIl': _server,
     ...cambi,
   };
   p.removeWhere((_, v) => v == _togli);
@@ -232,6 +235,7 @@ Future<void> _profiloAdmin(
       'creatoIl': _passato,
       'aggiornatoIl': _passato,
       'identitaCambiataIl': _passato,
+      'zonaCambiataIl': _passato,
       ...cambi,
     }),
     _admin,
@@ -748,11 +752,11 @@ void definisciRegoleProfilo() {
     );
     caso(
       'RP35',
-      'geohash cambiato entro 24 ore',
+      'geohash cambiato entro 24 ore (P5.0: limite su zonaCambiataIl)',
       false,
       () => _aggiornaA(
-        {'geohash': 'u0nd8', 'identitaCambiataIl': _server},
-        {'identitaCambiataIl': _recente},
+        {'geohash': 'u0nd8', 'zonaCambiataIl': _server},
+        {'zonaCambiataIl': _recente},
       ),
     );
     caso(
@@ -778,13 +782,13 @@ void definisciRegoleProfilo() {
     );
     caso(
       'RP36',
-      'zona cambiata dopo 24 ore',
+      'zona cambiata dopo 24 ore (P5.0: con zonaCambiataIl)',
       true,
       () => _aggiornaA({
         'citta': 'Roma',
         'geohash': 'sr2yk',
         'quartiere': null,
-        'identitaCambiataIl': _server,
+        'zonaCambiataIl': _server,
       }),
     );
     caso(
