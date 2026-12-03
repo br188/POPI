@@ -116,20 +116,28 @@ passi, branch, modelli, prompt e modifiche al prototipo in
 | P5.0 | Specifica `citta-ricerca.md` (barra della città, luogo attivo solo sul telefono, zona di casa facoltativa e fuori dall'onboarding, elenco ISTAT dei comuni). Modello: opus | project-manager | Alta | Fatto (branch `docs/P5.0-citta-ricerca`, da approvare) | — |
 | P5.1 | Specifica `eventi.md` (M5) | project-manager | Alta | Fatto (branch `docs/P5.0-citta-ricerca`, da approvare) | P5.0 |
 | PROTO-P5 | Prototipo HTML: togliere il passo zona dall'onboarding (bug della città a mano), barra della città, Zona di casa, Eventi, Crea evento in 5 passi, dettaglio, chat dell'evento | designer | Alta | Da fare | P5.0, P5.1 |
-| P5.0a | Backend barra della città e zona facoltativa: elenco comuni (script, asset, `FONTE.md` con licenza verificata), `RepositoryComuni`, `LuogoAttivo` con `shared_preferences`, punto di partenza dei vicini, regole RR1–RR14, informativa. Modello: opus | sviluppatore | Alta | Da fare | P5.0 |
-| P5.0b | Test delle regole RR1–RR14, aggiornamento dei test RP, unitari della ricerca | tester | Alta | Da fare | P5.0a |
-| P5.0c | Schermate: barra della città, "Dove cerchi?", Zona di casa, onboarding a 4 passi, Modifica profilo, licenze | designer | Alta | Da fare | P5.0a (‖ P5.0b) |
-| P5.0d | Verifica CR1–CR30 e regressione M1–M4 | tester | Alta | Da fare | P5.0b, P5.0c |
-| P5.2 | Backend eventi: modelli, celle di 4, `RepositoryEventi` T1–T6, ramo `evento` della chat, blocco esteso, segnalazione `evento`, regole RE1–RE26, indici. Modello: opus | sviluppatore | Alta | Da fare | P5.0d |
-| P5.3 | Test delle regole RE1–RE26 (RE10 concorrente) | tester | Alta | Da fare | P5.2 |
-| P5.4 | Schermate eventi: voce Eventi, elenco/mappa, Crea evento, dettaglio, chat dell'evento | designer | Alta | Da fare | P5.2 (‖ P5.3) |
-| P5.5 | Verifica CE1–CE33 e regressione | tester | Alta | Da fare | P5.3, P5.4 |
-| P5.6 | Chiusura di M5 (senza M5b). Modello: haiku | project-manager | Alta | Da fare | P5.5 |
-| P5-R1 | Scegliere il fornitore di tile con piano gratuito per la beta (policy OpenStreetMap) e aggiornare l'attribuzione | Bruno + project-manager | Media | Fatto (scelta: OpenFreeMap, DECISIONI 2026-12-03; resta P5-R3, P5-R4) | Prima di M7 |
-| P5-R3 | Sostituire le tile OSM con OpenFreeMap in `mappa_eventi.dart` (plugin `vector_map_tiles`, stile `liberty`), attribuzione sempre visibile e pagina Licenze | designer (+ sviluppatore per la dipendenza in `pubspec.yaml`) | Alta | Da fare | P5-R1 |
-| P5-R4 | Informativa `2027-02-eventi-mappe-provvisoria`: copiare i testi di `informativa-P5.md` in `testi_legali.dart` e aggiornare `VersioniConsensi`; verifica dei criteri 1-5 | designer, sviluppatore, tester | Alta | Da fare | informativa-P5.md |
+| P5.0a | Backend barra della città e zona facoltativa: elenco comuni (script, asset, `FONTE.md` con licenza verificata), `RepositoryComuni`, `LuogoAttivo` con `shared_preferences`, punto di partenza dei vicini, regole RR1–RR14, informativa. Modello: opus | sviluppatore | Alta | Fatto (`integrazione/P5`, in attesa di merge) | P5.0 |
+| P5.0b | Test delle regole RR1–RR14, aggiornamento dei test RP, unitari della ricerca | tester | Alta | Fatto (`integrazione/P5`, in attesa di merge) | P5.0a |
+| P5.0c | Schermate: barra della città, "Dove cerchi?", Zona di casa, onboarding a 4 passi, Modifica profilo, licenze | designer | Alta | Fatto (`integrazione/P5`, in attesa di merge) | P5.0a (‖ P5.0b) |
+| P5.0d | Verifica CR1–CR30 e regressione M1–M4 | tester | Alta | Fatto (`integrazione/P5`, in attesa di merge; CR1–CR30: 29 superati, CR28 con riserva per BUG-019) | P5.0b, P5.0c |
+| P5.2 | Backend eventi: modelli, celle di 4, `RepositoryEventi` T1–T6, ramo `evento` della chat, blocco esteso, segnalazione `evento`, regole RE1–RE26, indici. Modello: opus | sviluppatore | Alta | Fatto (`integrazione/P5`, in attesa di merge; RE1–RE26 verdi sull'emulatore) | P5.0d |
+| P5.3 | Test delle regole RE1–RE26 (RE10 concorrente) | tester | Alta | Fatto (`integrazione/P5`, in attesa di merge; RE10 concorrente incluso) | P5.2 |
+| P5.4 | Schermate eventi: voce Eventi, elenco/mappa, Crea evento, dettaglio, chat dell'evento | designer | Alta | Fatto (`integrazione/P5`, in attesa di merge) | P5.2 (‖ P5.3) |
+| P5.5 | Verifica CE1–CE33 e regressione | tester | Alta | Fatto (`integrazione/P5`, in attesa di merge; CE1–CE33 superati; prova sull'app reale con emulatori; esito in consegne/P5.0-citta-ricerca.md) | P5.3, P5.4 |
+| P5.6 | Chiusura di M5 (senza M5b). Modello: haiku | project-manager | Alta | Fatto (branch `docs/P5.6-chiusura`, in attesa di merge) | P5.5 |
+| P5-R1 | Scegliere il fornitore di tile con piano gratuito per la beta (policy OpenStreetMap) e aggiornare l'attribuzione | Bruno + project-manager | Media | Fatto (scelta: OpenFreeMap, DECISIONI 2026-12-03) | Prima di M7 |
+| P5-R3 | Sostituire le tile OSM con OpenFreeMap in `mappa_eventi.dart` (plugin `vector_map_tiles`, stile `liberty`), attribuzione sempre visibile e pagina Licenze | designer (+ sviluppatore per la dipendenza in `pubspec.yaml`) | Alta | Fatto (`integrazione/P5`, in attesa di merge) | P5-R1 |
+| P5-R4 | Informativa `2027-02-eventi-mappe-provvisoria`: copiare i testi di `informativa-P5.md` in `testi_legali.dart` e aggiornare `VersioniConsensi`; verifica dei criteri 1-5 | designer, sviluppatore, tester | Alta | Fatto (`integrazione/P5`, in attesa di merge; informativa `2027-02-eventi-mappe-provvisoria` in `testi_legali.dart`) | informativa-P5.md |
 | P5-R5 | Rileggere le condizioni di openfreemap.org (limiti, attribuzione) e valutare il ripiego prima del lancio pubblico | Bruno + project-manager | Media | Da fare | Prima di M7 |
 | P5-R2 | Aggiornare `profilo.md` e `papa-vicini.md` con i rimandi a `citta-ricerca.md` alla chiusura di P5.0 | project-manager | Bassa | Da fare | P5.0d |
+| P5.5-B18 | BUG-018: nella chat il separatore del giorno e il nome dell'autore compaiono sotto la bolla | designer | Media | Fatto (corretto nel commit 68fe211 su `integrazione/P5`; `BUG.md` riporta ancora "Aperto": verifica e aggiornamento da parte del tester) | P5.4 |
+| BUG-009 | Storage accetta come `image/jpeg` contenuti non JPEG (rischio residuo; mitigazioni attive) | sviluppatore (+ agente sicurezza) | Media | Rinviato (serve Blaze: Cloud Function che controlla i byte) | Blaze |
+| BUG-012 | Storage: regola di lettura su profilo inesistente genera un errore di valutazione (`profiloLeggibile`) | sviluppatore | Bassa | Da fare | — |
+| BUG-013 | Test con etichetta "BUG-008" disattivato: il controllo import chat -> contatti non è attivo (`AvatarAltro` spostato nel commit 68fe211, test ancora in skip) | tester | Bassa | Da fare | — |
+| BUG-019 | Dati dei comuni: licenze ISTAT/GeoNames non verificate alla fonte, nessuna pagina licenze (CR28) | project-manager + sviluppatore | Bassa | Da fare | Prima di M7 |
+| P5-R6 | Revisione legale delle informative `2026-12-chat-provvisoria` e `2027-02-eventi-mappe-provvisoria` prima del lancio pubblico | Bruno (con consulente legale) | Alta | Da fare | P5-R4 |
+| P5-R7 | Prova su dispositivo con rete delle mappe vere (OpenFreeMap) a 360 dp e con lettore di schermo: Eventi, Crea evento, dettaglio, chat dell'evento, attribuzione | tester (+ Bruno per il dispositivo) | Alta | Da fare | P5-R3 |
+| P5-R8 | Controllo di sicurezza delle funzioni di P5 (barra della città, zona di casa, eventi, chat dell'evento, mappe, regole RR/RE, Storage) | sicurezza | Alta | Da fare | P5.6 |
 
 ### Affidabilità (trasversale)
 

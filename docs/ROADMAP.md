@@ -19,9 +19,9 @@ milestone con funzionalità il tester verifica i criteri di accettazione della s
 | M2 | Papà vicini | M1 | Completata in `integrazione/M2`, in attesa di merge (specifica: [papa-vicini.md](specifiche/papa-vicini.md), P1.7; passi P2.1–P2.5) |
 | M3 | Contatti e sicurezza tra utenti | M2 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M4; specifiche [contatti.md](specifiche/contatti.md), [sicurezza.md](specifiche/sicurezza.md); passi P3.1–P3.6) |
 | M4 | Chat 1:1 | M3 | Completata in `integrazione/M3-M4`, in attesa di merge (ciclo unico con M3; specifica [chat.md](specifiche/chat.md); passi P4.1–P4.6) |
-| P5.0 | Barra della città e zona di casa facoltativa | M2 | Specifica scritta ([citta-ricerca.md](specifiche/citta-ricerca.md)), da approvare; passi in [consegne/P5.0-citta-ricerca.md](consegne/P5.0-citta-ricerca.md) |
-| M5 | Eventi e chat dell'evento | P5.0, M4 | Specifica scritta ([eventi.md](specifiche/eventi.md)), da approvare; presenze e valutazioni in M5b (dopo Blaze) |
-| M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare |
+| P5.0 | Barra della città e zona di casa facoltativa | M2 | Completata in `integrazione/P5`, in attesa di merge (specifica [citta-ricerca.md](specifiche/citta-ricerca.md); passi P5.0a–P5.0d in [consegne/P5.0-citta-ricerca.md](consegne/P5.0-citta-ricerca.md)) |
+| M5 | Eventi e chat dell'evento | P5.0, M4 | Completata in beta in `integrazione/P5`, in attesa di merge (specifica [eventi.md](specifiche/eventi.md); passi P5.2–P5.5; M5b, presenze e valutazioni, rinviata a Blaze) |
+| M6 | Notifiche push ed eliminazione account | M4, M5 | Da fare (richiede Blaze: decisione di Bruno) |
 | M7 | Rifinitura e beta chiusa (fine MVP) | M0–M6 | Da fare |
 | P1–P6 | Post-MVP | M7 | — |
 
@@ -259,6 +259,15 @@ Specifica: [eventi.md](specifiche/eventi.md). Prima di M5 si realizza P5.0, la b
 
 **Dipendenze:** P5.0 (barra della città) e M4 (motore della chat); M5b dopo il passaggio a Blaze di M6. La parte eventi può essere
 avviata in parallelo a M3/M4 se c'è capacità.
+
+**Stato (2026-12-03, `integrazione/P5`, in attesa di merge; chiusura in
+`docs/consegne/P5.0-citta-ricerca.md`, sezione "Consegna — project-manager (P5.6)"):** M5 è
+completata in beta, senza M5b. Esito: CE1–CE33 superati (tester, P5.5) e CR1–CR30 con CR28 con
+riserva (BUG-019); suite `flutter test` verde e regole sugli emulatori verdi; prova sull'app reale
+con due utenti (crea, partecipa, chat, annullamento) superata. Restano: prova su dispositivo con
+rete e mappe vere (P5-R7), revisione legale delle informative (P5-R6), condizioni di OpenFreeMap
+(P5-R5), controllo di sicurezza (P5-R8), verifica di BUG-018 e BUG-019 da chiudere prima di M7.
+M5b resta rinviata a Blaze.
 
 ---
 
