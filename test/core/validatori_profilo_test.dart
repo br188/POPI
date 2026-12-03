@@ -6,11 +6,14 @@ import 'package:popi/models/zona.dart';
 
 void main() {
   group('nome (§5.1, CP2, CP41)', () {
-    test('pulizia: "  Gian   Luca  " -> "Gian Luca", a capo e controllo tolti', () {
-      expect(pulisciNome('  Gian   Luca  '), 'Gian Luca');
-      expect(pulisciNome('Gian\nLuca\t'), 'Gian Luca');
-      expect(pulisciNome('Lu\u0007ca'), 'Luca');
-    });
+    test(
+      'pulizia: "  Gian   Luca  " -> "Gian Luca", a capo e controllo tolti',
+      () {
+        expect(pulisciNome('  Gian   Luca  '), 'Gian Luca');
+        expect(pulisciNome('Gian\nLuca\t'), 'Gian Luca');
+        expect(pulisciNome('Lu\u0007ca'), 'Luca');
+      },
+    );
 
     test('lunghezze 2–30 contate in caratteri Unicode', () {
       expect(validaNome(''), ErroreCampoProfilo.nomeTroppoCorto);
@@ -47,8 +50,10 @@ void main() {
     test('vuota va bene, oltre 300 no', () {
       expect(validaPresentazione(''), isNull);
       expect(validaPresentazione('a' * 300), isNull);
-      expect(validaPresentazione('a' * 301),
-          ErroreCampoProfilo.presentazioneTroppoLunga);
+      expect(
+        validaPresentazione('a' * 301),
+        ErroreCampoProfilo.presentazioneTroppoLunga,
+      );
     });
 
     test('stessi divieti del nome, anche dopo un a capo', () {
@@ -58,8 +63,11 @@ void main() {
         'chiama 3331234567',
         'WWW.x.it',
       ]) {
-        expect(validaPresentazione(no),
-            ErroreCampoProfilo.presentazioneNonAmmessa, reason: no);
+        expect(
+          validaPresentazione(no),
+          ErroreCampoProfilo.presentazioneNonAmmessa,
+          reason: no,
+        );
       }
       expect(validaPresentazione('Due figli,\nmi piace la bici.'), isNull);
     });
@@ -69,12 +77,19 @@ void main() {
     test('interessi: 1–10, in lista, senza ripetizioni', () {
       expect(validaInteressi([]), ErroreCampoProfilo.interessiNessuno);
       expect(validaInteressi(['calcio']), isNull);
-      expect(validaInteressi(CostantiProfilo.interessi.take(10).toList()), isNull);
-      expect(validaInteressi(CostantiProfilo.interessi.take(11).toList()),
-          ErroreCampoProfilo.interessiTroppi);
+      expect(
+        validaInteressi(CostantiProfilo.interessi.take(10).toList()),
+        isNull,
+      );
+      expect(
+        validaInteressi(CostantiProfilo.interessi.take(11).toList()),
+        ErroreCampoProfilo.interessiTroppi,
+      );
       expect(validaInteressi(['golf']), ErroreCampoProfilo.interessiNonValidi);
-      expect(validaInteressi(['bici', 'bici']),
-          ErroreCampoProfilo.interessiNonValidi);
+      expect(
+        validaInteressi(['bici', 'bici']),
+        ErroreCampoProfilo.interessiNonValidi,
+      );
     });
 
     test('figli: null o 0–10; fasce in lista senza ripetizioni', () {
@@ -91,14 +106,28 @@ void main() {
 
     test('20 interessi e 6 fasce come da specifica', () {
       expect(CostantiProfilo.interessi.toSet(), hasLength(20));
-      expect(CostantiProfilo.fasceFigli,
-          ['inArrivo', '0-2', '3-5', '6-10', '11-14', '15-17']);
+      expect(CostantiProfilo.fasceFigli, [
+        'inArrivo',
+        '0-2',
+        '3-5',
+        '6-10',
+        '11-14',
+        '15-17',
+      ]);
     });
   });
 
   group('zona e paese (§5.5)', () {
-    Zona zona({String citta = 'Milano', String paese = 'IT', String gh = 'u0nd9'}) =>
-        Zona(citta: citta, paese: paese, geohash: gh, origine: OrigineZona.manuale);
+    Zona zona({
+      String citta = 'Milano',
+      String paese = 'IT',
+      String gh = 'u0nd9',
+    }) => Zona(
+      citta: citta,
+      paese: paese,
+      geohash: gh,
+      origine: OrigineZona.manuale,
+    );
 
     test('paese: due lettere maiuscole, qualsiasi paese', () {
       expect(paeseValido('IT'), isTrue);
@@ -113,7 +142,10 @@ void main() {
       expect(validaZona(zona(paese: 'FR')), isNull);
       expect(validaZona(null), ErroreCampoProfilo.zonaNonValida);
       expect(validaZona(zona(citta: '')), ErroreCampoProfilo.zonaNonValida);
-      expect(validaZona(zona(citta: 'a' * 61)), ErroreCampoProfilo.zonaNonValida);
+      expect(
+        validaZona(zona(citta: 'a' * 61)),
+        ErroreCampoProfilo.zonaNonValida,
+      );
       expect(validaZona(zona(gh: 'u0nd9h')), ErroreCampoProfilo.zonaNonValida);
       expect(validaZona(zona(gh: 'u0nda')), ErroreCampoProfilo.zonaNonValida);
       expect(validaZona(zona(paese: 'it')), ErroreCampoProfilo.zonaNonValida);

@@ -59,35 +59,35 @@ void main() {
     addTearDown(mioProfilo.close);
   });
 
-  test(
-    'CM6: B rimuove A con la conversazione aperta da A: la barra lascia il posto '
-    'a "non siete più in contatto" e la cronologia resta',
-    () async {
-      contattoAccettato('A', 'B');
-      finti.chat.aggiungiDiretta('A', 'B', messaggiDiProva: 3);
-      final a = crea('A');
-      a.listen(conversazioneProvider('A_B'), (_, _) {});
-      await attendi();
-      expect(a.read(conversazioneProvider('A_B')).puoScrivere, isTrue);
-
-      await finti.contatti.rimuovi('B', 'A');
-      await attendi();
-      final s = a.read(conversazioneProvider('A_B'));
-      expect(s.puoScrivere, isFalse);
-      expect(s.motivoSolaLettura, MotivoSolaLettura.contattoChiuso);
-      expect(s.messaggi, hasLength(3));
-    },
-  );
-
-  test('CM6: dopo la chiusura la barra di scrittura non è disponibile', () async {
+  test('CM6: B rimuove A con la conversazione aperta da A: la barra lascia il posto '
+      'a "non siete più in contatto" e la cronologia resta', () async {
     contattoAccettato('A', 'B');
-    finti.chat.aggiungiDiretta('A', 'B', messaggiDiProva: 1);
+    finti.chat.aggiungiDiretta('A', 'B', messaggiDiProva: 3);
     final a = crea('A');
     a.listen(conversazioneProvider('A_B'), (_, _) {});
     await attendi();
+    expect(a.read(conversazioneProvider('A_B')).puoScrivere, isTrue);
+
     await finti.contatti.rimuovi('B', 'A');
     await attendi();
     final s = a.read(conversazioneProvider('A_B'));
     expect(s.puoScrivere, isFalse);
+    expect(s.motivoSolaLettura, MotivoSolaLettura.contattoChiuso);
+    expect(s.messaggi, hasLength(3));
   });
+
+  test(
+    'CM6: dopo la chiusura la barra di scrittura non è disponibile',
+    () async {
+      contattoAccettato('A', 'B');
+      finti.chat.aggiungiDiretta('A', 'B', messaggiDiProva: 1);
+      final a = crea('A');
+      a.listen(conversazioneProvider('A_B'), (_, _) {});
+      await attendi();
+      await finti.contatti.rimuovi('B', 'A');
+      await attendi();
+      final s = a.read(conversazioneProvider('A_B'));
+      expect(s.puoScrivere, isFalse);
+    },
+  );
 }

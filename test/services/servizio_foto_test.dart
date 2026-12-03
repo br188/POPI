@@ -28,11 +28,14 @@ bool haSegmentoApp1(Uint8List jpeg) {
 }
 
 void main() {
-  test('la sorgente di prova contiene davvero EXIF con GPS (controllo del test)', () {
-    final sorgente = immagineConGps();
-    expect(haSegmentoApp1(sorgente), isTrue);
-    expect(img.decodeJpg(sorgente)!.exif.gpsIfd.isEmpty, isFalse);
-  });
+  test(
+    'la sorgente di prova contiene davvero EXIF con GPS (controllo del test)',
+    () {
+      final sorgente = immagineConGps();
+      expect(haSegmentoApp1(sorgente), isTrue);
+      expect(img.decodeJpg(sorgente)!.exif.gpsIfd.isEmpty, isFalse);
+    },
+  );
 
   test('CP20: JPEG 512 × 512 senza blocco EXIF e sotto 1 MB', () {
     final risultato = elaboraFoto(immagineConGps());
@@ -42,7 +45,10 @@ void main() {
     expect(decodificata.exif.isEmpty, isTrue);
     expect(haSegmentoApp1(risultato), isFalse);
     expect(String.fromCharCodes(risultato), isNot(contains('Exif')));
-    expect(String.fromCharCodes(risultato), isNot(contains('FotocameraDiProva')));
+    expect(
+      String.fromCharCodes(risultato),
+      isNot(contains('FotocameraDiProva')),
+    );
     expect(risultato.lengthInBytes, lessThan(1024 * 1024));
   });
 
@@ -55,8 +61,13 @@ void main() {
   test('file non immagine -> immagineNonValida', () {
     expect(
       () => elaboraFoto(Uint8List.fromList(List.filled(100, 7))),
-      throwsA(isA<EccezioneProfilo>()
-          .having((e) => e.errore, 'errore', ErroreProfilo.immagineNonValida)),
+      throwsA(
+        isA<EccezioneProfilo>().having(
+          (e) => e.errore,
+          'errore',
+          ErroreProfilo.immagineNonValida,
+        ),
+      ),
     );
   });
 
@@ -66,17 +77,30 @@ void main() {
       final servizio = ServizioFoto(selettore, elabora: (b) async => b);
       expect(await servizio.scegliEdElabora(SorgenteFoto.galleria), isNull);
       selettore.byte = Uint8List.fromList([1, 2, 3]);
-      expect(await servizio.scegliEdElabora(SorgenteFoto.fotocamera), [1, 2, 3]);
-      expect(selettore.sorgenti, [SorgenteFoto.galleria, SorgenteFoto.fotocamera]);
+      expect(await servizio.scegliEdElabora(SorgenteFoto.fotocamera), [
+        1,
+        2,
+        3,
+      ]);
+      expect(selettore.sorgenti, [
+        SorgenteFoto.galleria,
+        SorgenteFoto.fotocamera,
+      ]);
     });
 
     test('permesso negato passa così com\'è; errore di elaborazione -> immagineNonValida', () async {
       final negato = ServizioFoto(
-          SelettoreImmaginiFinto(errore: ErroreProfilo.permessoFotoNegato));
+        SelettoreImmaginiFinto(errore: ErroreProfilo.permessoFotoNegato),
+      );
       await expectLater(
         negato.scegliEdElabora(SorgenteFoto.fotocamera),
-        throwsA(isA<EccezioneProfilo>()
-            .having((e) => e.errore, 'e', ErroreProfilo.permessoFotoNegato)),
+        throwsA(
+          isA<EccezioneProfilo>().having(
+            (e) => e.errore,
+            'e',
+            ErroreProfilo.permessoFotoNegato,
+          ),
+        ),
       );
       final rotto = ServizioFoto(
         SelettoreImmaginiFinto(byte: Uint8List(1)),
@@ -84,8 +108,13 @@ void main() {
       );
       await expectLater(
         rotto.scegliEdElabora(SorgenteFoto.galleria),
-        throwsA(isA<EccezioneProfilo>()
-            .having((e) => e.errore, 'e', ErroreProfilo.immagineNonValida)),
+        throwsA(
+          isA<EccezioneProfilo>().having(
+            (e) => e.errore,
+            'e',
+            ErroreProfilo.immagineNonValida,
+          ),
+        ),
       );
     });
   });

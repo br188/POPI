@@ -140,7 +140,8 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi: `flutter test test/flussi/controlli_codice_verifica_contatti_chat_test.dart`; il caso con `skip: 'BUG-008: importa avatar_altro.dart da features/contatti'` è saltato.
 - Atteso: il controllo "i widget della chat non importano da `contatti/`" è attivo. Ottenuto: il controllo è saltato; l'etichetta "BUG-008" è riusata e non si riferisce alla richiesta di contatto (BUG-008 di questo file). Gli import reali esistono in `lib/features/chat/screens/conversazione_screen.dart` e `lib/features/chat/widgets/riga_conversazione.dart`.
 - Area/agente: `lib/features/chat/` (importare il widget avatar da un'area condivisa), **designer**; poi riattivare il test (rimuovere lo skip) e rinumerare l'etichetta nel test, a cura del tester.
-- Stato: Aperto
+- Verifica (2026-12-03, branch test/P5-chiusura): riga_conversazione non importa più da `contatti/`; test riattivato senza skip e verde.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
 
 ## BUG-014 — La regola SEC-001 `cellaVicinaAllaMia` blocca la ricerca per città (RR12, CR5) e gli utenti senza zona
 
@@ -187,7 +188,8 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso: ordine dall'alto in basso "Oggi", nome dell'autore ("Luca"), bolla con l'ora. Ottenuto: bolla e ora, poi "Luca" sotto la bolla, poi la pillola "Oggi" ancora più sotto, sopra il campo di scrittura.
 - Causa probabile: `_righe()` aggiunge per ogni messaggio bolla, nome, separatore e poi inverte l'intera lista per il `ListView` con `reverse: true`: l'ordine tra bolla, nome e separatore dello stesso messaggio risulta capovolto (per un elenco rovesciato, per ogni messaggio vanno aggiunti prima la bolla, poi il nome, poi il separatore, scorrendo i messaggi dal più recente).
 - Area/agente: `lib/features/chat/widgets/elenco_messaggi.dart` (`_righe`), **designer**. I widget test esistenti (CE21) controllano solo la presenza del nome, non la posizione: dopo la correzione aggiungere un test sulle coordinate verticali (`getTopLeft` del separatore < nome < bolla).
-- Stato: Aperto
+- Verifica (2026-12-03, branch test/P5-chiusura): `test/schermate/ordine_chat_test.dart` controlla le coordinate verticali (pillola < nome < bolla); con il vecchio `_righe()` (lista invertita per intero) la pillola finirebbe sotto la bolla e il test fallirebbe. Passa.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
 
 ## BUG-019 — Dati dei comuni: licenze ISTAT/GeoNames non verificate alla fonte e attribuzione solo nell'informativa (CR28)
 

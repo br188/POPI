@@ -65,7 +65,11 @@ void main() {
               evento: 'ch',
             );
             a.f.chat.riceviMessaggio('evento_ch', 'ORG', 'Ciao a tutti');
-            a.f.chat.riceviMessaggio('evento_ch', 'P1', 'Messaggio del bloccato');
+            a.f.chat.riceviMessaggio(
+              'evento_ch',
+              'P1',
+              'Messaggio del bloccato',
+            );
             a.f.sicurezza.aggiungiBlocco(a.io, 'P1', nome: 'Luca');
           },
         );
@@ -97,30 +101,32 @@ void main() {
             );
           },
         );
-        expect(find.textContaining('Data o luogo sono cambiati'), findsOneWidget);
+        expect(
+          find.textContaining('Data o luogo sono cambiati'),
+          findsOneWidget,
+        );
       },
     );
 
-    testWidgets(
-      'CE24: senza cambio importante il banner non compare',
-      (t) async {
-        await apri(
-          t,
-          percorso: '/evento/nocam',
-          prepara: (a) {
-            a.eventi.aggiungi(
-              eventoDiProva(
-                id: 'nocam',
-                organizzatore: 'ORG',
-                inizio: oraDiProva().add(const Duration(days: 2)),
-              ),
-              altri: [a.io],
-            );
-          },
-        );
-        expect(find.textContaining('Data o luogo sono cambiati'), findsNothing);
-      },
-    );
+    testWidgets('CE24: senza cambio importante il banner non compare', (
+      t,
+    ) async {
+      await apri(
+        t,
+        percorso: '/evento/nocam',
+        prepara: (a) {
+          a.eventi.aggiungi(
+            eventoDiProva(
+              id: 'nocam',
+              organizzatore: 'ORG',
+              inizio: oraDiProva().add(const Duration(days: 2)),
+            ),
+            altri: [a.io],
+          );
+        },
+      );
+      expect(find.textContaining('Data o luogo sono cambiati'), findsNothing);
+    });
 
     testWidgets(
       'CE26: un evento annullato di cui sono partecipante sta in "Passati e annullati" e non in elenco',

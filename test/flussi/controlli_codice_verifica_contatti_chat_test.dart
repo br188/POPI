@@ -231,7 +231,7 @@ void main() {
     });
 
     test(
-      'anche riga_conversazione non importa nulla di contatti (BUG-008)',
+      'anche riga_conversazione non importa nulla di contatti (BUG-013)',
       () {
         final importazioni = _senzaCommenti(
           'lib/features/chat/widgets/riga_conversazione.dart',
@@ -240,7 +240,6 @@ void main() {
           expect(i, isNot(contains('contatti/')));
         }
       },
-      skip: 'BUG-008: importa avatar_altro.dart da features/contatti',
     );
 
     test('RepositoryChat e Messaggio non nominano contatti o coppie', () {

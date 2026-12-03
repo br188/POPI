@@ -6,6 +6,7 @@
 
 import 'package:material_ui/material_ui.dart'
     show Checkbox, FilledButton, ListTile, TextField;
+
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -23,7 +24,8 @@ import 'package:popi/providers/eventi_provider.dart';
 import 'package:popi/providers/servizi_provider.dart';
 import 'package:popi/providers/stile_mappa_provider.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
-import 'package:vector_tile_renderer/vector_tile_renderer.dart' show ThemeReader;
+import 'package:vector_tile_renderer/vector_tile_renderer.dart'
+    show ThemeReader;
 
 import '../providers/finti_eventi.dart';
 import '../providers/finti_vicini.dart';
@@ -67,6 +69,12 @@ class AmbienteEventi extends AmbienteMessaggi {
 
   /// Se valorizzato sostituisce lo stile vuoto (es. per simulare errori).
   Style? stileMappa;
+
+  /// Se `true` il caricamento dello stile lancia un errore (ripiego mappa).
+  bool stileInErrore = false;
+
+  /// Quante volte è stato richiesto lo stile.
+  int caricamentiStile = 0;
 
   final luogo = ServizioLuogoFinto();
 
@@ -124,9 +132,11 @@ Future<AmbienteEventi> apri(
         costruttoreTessereProvider.overrideWithValue(
           (_) => const SizedBox.shrink(),
         ),
-        caricatoreStileProvider.overrideWithValue(
-          () async => a.stileMappa ?? _stileVuoto(),
-        ),
+        caricatoreStileProvider.overrideWithValue(() async {
+          a.caricamentiStile++;
+          if (a.stileInErrore) throw Exception('rete assente');
+          return a.stileMappa ?? _stileVuoto();
+        }),
         ...a.f.override,
       ],
       child: const PopiApp(),

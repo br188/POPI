@@ -34,43 +34,70 @@ const _io = 'IO';
 /// Stato di accesso modificabile dal test (cambio di account, CR8).
 class _AccessoProva extends Notifier<StatoAccesso> {
   @override
-  StatoAccesso build() => const StatoAccesso(fase: FaseAccesso.attivo, uid: _io);
+  StatoAccesso build() =>
+      const StatoAccesso(fase: FaseAccesso.attivo, uid: _io);
 
   void cambia(String uid) =>
       state = StatoAccesso(fase: FaseAccesso.attivo, uid: uid);
 }
 
-final _accessoProva =
-    NotifierProvider<_AccessoProva, StatoAccesso>(_AccessoProva.new);
+final _accessoProva = NotifierProvider<_AccessoProva, StatoAccesso>(
+  _AccessoProva.new,
+);
 
 void main() {
   final elenco = ElencoComuni(comuniDiProva);
   Comune comune(String codice) => elenco.perCodice(codice)!;
 
   group('funzioni pure', () {
-    const casa = LuogoCasa(citta: 'Milano', quartiere: 'Brera', geohash5: 'u0nd9');
+    const casa = LuogoCasa(
+      citta: 'Milano',
+      quartiere: 'Brera',
+      geohash5: 'u0nd9',
+    );
 
     test('CR9: niente salvato -> casa; casa senza zona o codice sconosciuto -> null', () {
       expect(risolviLuogo(null, casa: casa, elenco: elenco), casa);
       expect(risolviLuogo(null, casa: null, elenco: elenco), isNull);
-      expect(risolviLuogo(const LuogoSalvato.casa(), casa: null, elenco: elenco),
-          isNull);
       expect(
-          risolviLuogo(const LuogoSalvato.comune('999999'),
-              casa: casa, elenco: elenco),
-          isNull);
-      final roma = risolviLuogo(const LuogoSalvato.comune('058091'),
-          casa: casa, elenco: elenco)! as LuogoComune;
+        risolviLuogo(const LuogoSalvato.casa(), casa: null, elenco: elenco),
+        isNull,
+      );
+      expect(
+        risolviLuogo(
+          const LuogoSalvato.comune('999999'),
+          casa: casa,
+          elenco: elenco,
+        ),
+        isNull,
+      );
+      final roma =
+          risolviLuogo(
+                const LuogoSalvato.comune('058091'),
+                casa: casa,
+                elenco: elenco,
+              )!
+              as LuogoComune;
       expect(roma.etichetta, 'Roma');
-      final calliano = risolviLuogo(const LuogoSalvato.comune('022035'),
-          casa: casa, elenco: elenco)! as LuogoComune;
+      final calliano =
+          risolviLuogo(
+                const LuogoSalvato.comune('022035'),
+                casa: casa,
+                elenco: elenco,
+              )!
+              as LuogoComune;
       expect(calliano.etichetta, 'Calliano (TN)');
     });
 
     test('CR9: testo salvato rotto -> null', () {
-      for (final t in ['', '{', '[]', '{"tipo":"comune","codice":"12"}',
-          '{"tipo":"posizione","codice":"015146","geohash5":"u0nd"}',
-          '{"tipo":"altro"}']) {
+      for (final t in [
+        '',
+        '{',
+        '[]',
+        '{"tipo":"comune","codice":"12"}',
+        '{"tipo":"posizione","codice":"015146","geohash5":"u0nd"}',
+        '{"tipo":"altro"}',
+      ]) {
         expect(LuogoSalvato.daJson(t), isNull, reason: t);
       }
       const p = LuogoSalvato.posizione(geohash5: 'u0nd9', codice: '015146');
@@ -79,17 +106,23 @@ void main() {
 
     test('CR11: il luogo salvato contiene solo tipo, codice e geohash 5', () {
       const p = LuogoSalvato.posizione(geohash5: 'u0nd9', codice: '015146');
-      expect(p.inJson(), '{"tipo":"posizione","codice":"015146","geohash5":"u0nd9"}');
+      expect(
+        p.inJson(),
+        '{"tipo":"posizione","codice":"015146","geohash5":"u0nd9"}',
+      );
     });
 
-    test('CR6: recenti al massimo 5, senza doppioni, il più recente in testa', () {
-      var r = <String>[];
-      for (final c in ['1', '2', '3', '4', '5', '6']) {
-        r = aggiungiRecente(r, c);
-      }
-      expect(r, ['6', '5', '4', '3', '2']);
-      expect(aggiungiRecente(r, '3'), ['3', '6', '5', '4', '2']);
-    });
+    test(
+      'CR6: recenti al massimo 5, senza doppioni, il più recente in testa',
+      () {
+        var r = <String>[];
+        for (final c in ['1', '2', '3', '4', '5', '6']) {
+          r = aggiungiRecente(r, c);
+        }
+        expect(r, ['6', '5', '4', '3', '2']);
+        expect(aggiungiRecente(r, '3'), ['3', '6', '5', '4', '2']);
+      },
+    );
 
     test('punto di partenza: centro della cella o del comune, mai altro', () {
       final c = centroGeohash('u0nd9');
@@ -104,46 +137,61 @@ void main() {
     late ServizioPosizioneBarra servizio;
     setUp(() {
       posizione = ServizioPosizioneFinto();
-      servizio = ServizioPosizioneBarra(posizione,
-          elenco: RepositoryComuniFinto().carica);
+      servizio = ServizioPosizioneBarra(
+        posizione,
+        elenco: RepositoryComuniFinto().carica,
+      );
     });
 
     Matcher errore(ErroreLuogo e) =>
         throwsA(isA<EccezioneLuogo>().having((x) => x.errore, 'errore', e));
 
-    test('CR10: posizione di riferimento -> u0nd9 e Milano, nessuna coordinata', () async {
-      final l = await servizio.luogoDallaPosizione();
-      expect(l.geohash5, 'u0nd9');
-      expect(l.comune.nome, 'Milano');
-      expect(l.salvato.inJson(), isNot(contains('45.')));
-      expect(l.toString(), isNot(contains('u0nd9')));
-    });
+    test(
+      'CR10: posizione di riferimento -> u0nd9 e Milano, nessuna coordinata',
+      () async {
+        final l = await servizio.luogoDallaPosizione();
+        expect(l.geohash5, 'u0nd9');
+        expect(l.comune.nome, 'Milano');
+        expect(l.salvato.inJson(), isNot(contains('45.')));
+        expect(l.toString(), isNot(contains('u0nd9')));
+      },
+    );
 
     test('CR12: negato, per sempre, servizi spenti, tempo scaduto', () async {
       posizione
         ..permesso = PermessoPosizione.daChiedere
         ..dopoRichiesta = PermessoPosizione.daChiedere;
-      await expectLater(servizio.luogoDallaPosizione(),
-          errore(ErroreLuogo.permessoNegato));
+      await expectLater(
+        servizio.luogoDallaPosizione(),
+        errore(ErroreLuogo.permessoNegato),
+      );
       posizione.permesso = PermessoPosizione.negatoPerSempre;
-      await expectLater(servizio.luogoDallaPosizione(),
-          errore(ErroreLuogo.permessoNegatoPerSempre));
+      await expectLater(
+        servizio.luogoDallaPosizione(),
+        errore(ErroreLuogo.permessoNegatoPerSempre),
+      );
       posizione
         ..permesso = PermessoPosizione.concesso
         ..attivi = false;
-      await expectLater(servizio.luogoDallaPosizione(),
-          errore(ErroreLuogo.localizzazioneSpenta));
+      await expectLater(
+        servizio.luogoDallaPosizione(),
+        errore(ErroreLuogo.localizzazioneSpenta),
+      );
       posizione
         ..attivi = true
         ..scadeIlTempo = true;
-      await expectLater(servizio.luogoDallaPosizione(),
-          errore(ErroreLuogo.posizioneNonTrovata));
+      await expectLater(
+        servizio.luogoDallaPosizione(),
+        errore(ErroreLuogo.posizioneNonTrovata),
+      );
     });
 
     test('CR13: a più di 30 km da ogni comune -> fuoriItalia', () async {
       posizione.punto = const Punto(48.8566, 2.3522); // Parigi
-      await expectLater(servizio.luogoDallaPosizione(),
-          errore(ErroreLuogo.fuoriItalia));
+      await expectLater(
+        servizio.luogoDallaPosizione(),
+        errore(ErroreLuogo.fuoriItalia),
+      );
     });
   });
 
@@ -159,21 +207,26 @@ void main() {
     late ProviderContainer c;
 
     ProviderContainer crea() {
-      final container = ProviderContainer.test(overrides: [
-        statoAccessoProvider.overrideWith((ref) => ref.watch(_accessoProva)),
-        repositoryProfiliProvider.overrideWithValue(profili),
-        documentoUtenteProvider.overrideWith((ref) => Stream.value(
-            DocumentoUtente.fromMap({
-              ...documentoCorrente().toMap(),
-              if (profili.cittaManuale[_io] != null)
-                'cittaManuale': profili.cittaManuale[_io],
-            }))),
-        servizioPosizioneProvider.overrideWithValue(posizione),
-        servizioGeocodificaProvider.overrideWithValue(geocodifica),
-        repositoryViciniProvider.overrideWithValue(vicini),
-        orologioProvider.overrideWithValue(() => adesso),
-        ...finti.override,
-      ]);
+      final container = ProviderContainer.test(
+        overrides: [
+          statoAccessoProvider.overrideWith((ref) => ref.watch(_accessoProva)),
+          repositoryProfiliProvider.overrideWithValue(profili),
+          documentoUtenteProvider.overrideWith(
+            (ref) => Stream.value(
+              DocumentoUtente.fromMap({
+                ...documentoCorrente().toMap(),
+                if (profili.cittaManuale[_io] != null)
+                  'cittaManuale': profili.cittaManuale[_io],
+              }),
+            ),
+          ),
+          servizioPosizioneProvider.overrideWithValue(posizione),
+          servizioGeocodificaProvider.overrideWithValue(geocodifica),
+          repositoryViciniProvider.overrideWithValue(vicini),
+          orologioProvider.overrideWithValue(() => adesso),
+          ...finti.override,
+        ],
+      );
       container.listen(luogoAttivoProvider, (_, _) {});
       return container;
     }
@@ -202,15 +255,18 @@ void main() {
 
     tearDown(() => c.dispose());
 
-    test('§3.3: con la zona di casa il primo luogo è casa; senza, nessun luogo', () async {
-      final s = await luogo();
-      expect(s.luogo, isA<LuogoCasa>());
-      expect(s.casa!.citta, 'Milano');
-      profili.imposta(_io, profiloCompleto(senzaZona: true));
-      c.dispose();
-      c = crea();
-      expect((await luogo()).senzaLuogo, isTrue);
-    });
+    test(
+      '§3.3: con la zona di casa il primo luogo è casa; senza, nessun luogo',
+      () async {
+        final s = await luogo();
+        expect(s.luogo, isA<LuogoCasa>());
+        expect(s.casa!.citta, 'Milano');
+        profili.imposta(_io, profiloCompleto(senzaZona: true));
+        c.dispose();
+        c = crea();
+        expect((await luogo()).senzaLuogo, isTrue);
+      },
+    );
 
     test('CR5, CR6, CR26: scegliere Roma salva solo sul telefono, recenti in testa', () async {
       await luogo();
@@ -221,10 +277,14 @@ void main() {
       final s = c.read(luogoAttivoProvider).value!;
       expect((s.luogo! as LuogoComune).comune.nome, 'Roma');
       expect([for (final r in s.recenti) r.nome], ['Roma', 'Milano']);
-      expect(preferenze.valori[CostantiCitta.chiaveLuogoAttivo(_io)],
-          '{"tipo":"comune","codice":"058091"}');
-      expect(preferenze.valori[CostantiCitta.chiaveComuniRecenti(_io)],
-          ['058091', '015146']);
+      expect(
+        preferenze.valori[CostantiCitta.chiaveLuogoAttivo(_io)],
+        '{"tipo":"comune","codice":"058091"}',
+      );
+      expect(preferenze.valori[CostantiCitta.chiaveComuniRecenti(_io)], [
+        '058091',
+        '015146',
+      ]);
       // CR26: nessuna scrittura su Firestore.
       expect(profili.chiamate, isEmpty);
       await n.togliRecente('015146');
@@ -255,13 +315,18 @@ void main() {
       expect(s.luogo, isNot(isA<LuogoComune>()));
     });
 
-    test('preferenze rotte: la barra funziona lo stesso (nessuna eccezione)', () async {
-      preferenze.rotte = true;
-      final s = await luogo();
-      expect(s.luogo, isA<LuogoCasa>());
-      await c.read(luogoAttivoProvider.notifier).scegliComune(comune('058091'));
-      expect(c.read(luogoAttivoProvider).value!.luogo, isA<LuogoComune>());
-    });
+    test(
+      'preferenze rotte: la barra funziona lo stesso (nessuna eccezione)',
+      () async {
+        preferenze.rotte = true;
+        final s = await luogo();
+        expect(s.luogo, isA<LuogoCasa>());
+        await c
+            .read(luogoAttivoProvider.notifier)
+            .scegliComune(comune('058091'));
+        expect(c.read(luogoAttivoProvider).value!.luogo, isA<LuogoComune>());
+      },
+    );
 
     test('CR10: "Usa la mia posizione" -> posizione Milano, non nei recenti, nessuna geocodifica', () async {
       await luogo();
@@ -272,8 +337,10 @@ void main() {
       expect((s.luogo! as LuogoPosizione).comune.nome, 'Milano');
       expect(s.recenti, isEmpty);
       expect(geocodifica.puntiRicevuti, isEmpty);
-      expect(preferenze.valori[CostantiCitta.chiaveLuogoAttivo(_io)],
-          '{"tipo":"posizione","codice":"015146","geohash5":"u0nd9"}');
+      expect(
+        preferenze.valori[CostantiCitta.chiaveLuogoAttivo(_io)],
+        '{"tipo":"posizione","codice":"015146","geohash5":"u0nd9"}',
+      );
     });
 
     test('CR13: fuori dall\'Italia il luogo attivo non cambia', () async {
@@ -297,16 +364,19 @@ void main() {
       expect(c.read(luogoAttivoProvider).value!.luogo, isA<LuogoComune>());
     });
 
-    test('ricercaComuniProvider: 2 caratteri, risultati e "nessun comune"', () async {
-      c.listen(ricercaComuniProvider, (_, _) {});
-      final n = c.read(ricercaComuniProvider.notifier);
-      await n.aggiornaTesto('r');
-      expect(c.read(ricercaComuniProvider).cercato, isFalse);
-      await n.aggiornaTesto('rom');
-      expect(c.read(ricercaComuniProvider).risultati.first.nome, 'Roma');
-      await n.aggiornaTesto('zzz');
-      expect(c.read(ricercaComuniProvider).nessunRisultato, isTrue);
-    });
+    test(
+      'ricercaComuniProvider: 2 caratteri, risultati e "nessun comune"',
+      () async {
+        c.listen(ricercaComuniProvider, (_, _) {});
+        final n = c.read(ricercaComuniProvider.notifier);
+        await n.aggiornaTesto('r');
+        expect(c.read(ricercaComuniProvider).cercato, isFalse);
+        await n.aggiornaTesto('rom');
+        expect(c.read(ricercaComuniProvider).risultati.first.nome, 'Roma');
+        await n.aggiornaTesto('zzz');
+        expect(c.read(ricercaComuniProvider).nessunRisultato, isTrue);
+      },
+    );
 
     test('CR5, CR24: con Roma l\'elenco interroga le celle attorno al centro di Roma', () async {
       vicini.profili['R1'] = profiloVicino(nome: 'Romano', geohash: 'sr2yk');
@@ -314,7 +384,11 @@ void main() {
       await luogo();
       await c.read(luogoAttivoProvider.notifier).scegliComune(comune('058091'));
       StatoElencoVicini s = c.read(elencoViciniProvider);
-      for (var i = 0; i < 100 && (s.caricamentoIniziale || s.caricandoAltri); i++) {
+      for (
+        var i = 0;
+        i < 100 && (s.caricamentoIniziale || s.caricandoAltri);
+        i++
+      ) {
         await Future<void>.delayed(Duration.zero);
         s = c.read(elencoViciniProvider);
       }
@@ -325,51 +399,77 @@ void main() {
       expect(s.papa.single.fascia, FasciaDistanza.entro5);
     });
 
-    test('§3.3: senza luogo l\'elenco non interroga e dice senzaLuogo', () async {
-      profili.imposta(_io, profiloCompleto(senzaZona: true));
-      c.dispose();
-      c = crea();
-      c.listen(elencoViciniProvider, (_, _) {});
-      await luogo();
-      await aspetta(() => c.read(elencoViciniProvider).senzaLuogo);
-      final s = c.read(elencoViciniProvider);
-      expect(s.senzaLuogo, isTrue);
-      expect(s.vuoto, isFalse);
-      expect(vicini.query, isEmpty);
-    });
+    test(
+      '§3.3: senza luogo l\'elenco non interroga e dice senzaLuogo',
+      () async {
+        profili.imposta(_io, profiloCompleto(senzaZona: true));
+        c.dispose();
+        c = crea();
+        c.listen(elencoViciniProvider, (_, _) {});
+        await luogo();
+        await aspetta(() => c.read(elencoViciniProvider).senzaLuogo);
+        final s = c.read(elencoViciniProvider);
+        expect(s.senzaLuogo, isTrue);
+        expect(s.vuoto, isFalse);
+        expect(vicini.query, isEmpty);
+      },
+    );
 
     group('zona di casa', () {
       const roma = Zona(
-          citta: 'Roma', paese: 'IT', geohash: 'sr2yk', origine: OrigineZona.manuale);
+        citta: 'Roma',
+        paese: 'IT',
+        geohash: 'sr2yk',
+        origine: OrigineZona.manuale,
+      );
 
-      test('CR18: imposta -> zonaCambiataIl ora del server, cittaManuale true', () async {
-        profili.imposta(_io, profiloCompleto(senzaZona: true,
-            adesso: DateTime.utc(2026, 11, 1)));
-        c.listen(zonaCasaProvider, (_, _) {});
-        await aspetta(() => c.read(zonaCasaProvider).caricato);
-        expect(c.read(zonaCasaProvider).attuale, isNull);
-        expect(await c.read(zonaCasaProvider.notifier).imposta(roma), isTrue);
-        expect(profili.ultimoAggiornamento!['zonaCambiataIl'], 'ORA');
-        expect(profili.ultimoAggiornamento!.containsKey('identitaCambiataIl'),
-            isFalse);
-        expect(profili.ultimaCittaManuale, isTrue);
-      });
+      test(
+        'CR18: imposta -> zonaCambiataIl ora del server, cittaManuale true',
+        () async {
+          profili.imposta(
+            _io,
+            profiloCompleto(senzaZona: true, adesso: DateTime.utc(2026, 11, 1)),
+          );
+          c.listen(zonaCasaProvider, (_, _) {});
+          await aspetta(() => c.read(zonaCasaProvider).caricato);
+          expect(c.read(zonaCasaProvider).attuale, isNull);
+          expect(await c.read(zonaCasaProvider.notifier).imposta(roma), isTrue);
+          expect(profili.ultimoAggiornamento!['zonaCambiataIl'], 'ORA');
+          expect(
+            profili.ultimoAggiornamento!.containsKey('identitaCambiataIl'),
+            isFalse,
+          );
+          expect(profili.ultimaCittaManuale, isTrue);
+        },
+      );
 
-      test('CR21: entro 24 ore impostare è bloccato con la data; togliere no', () async {
-        profili.imposta(_io, profiloCompleto(
-            adesso: DateTime.utc(2026, 11, 1),
-            zonaCambiataIl: adesso.subtract(const Duration(hours: 2))));
-        c.listen(zonaCasaProvider, (_, _) {});
-        await aspetta(() => c.read(zonaCasaProvider).caricato);
-        final s = c.read(zonaCasaProvider);
-        expect(s.bloccataFinoA, adesso.add(const Duration(hours: 22)));
-        expect(s.puoImpostare, isFalse);
-        expect(s.puoTogliere, isTrue);
-        expect(await c.read(zonaCasaProvider.notifier).imposta(roma), isFalse);
-        expect(c.read(zonaCasaProvider).operazione.errore,
-            ErroreProfilo.limiteCambioIdentita);
-        expect(profili.chiamate, isNot(contains('impostaZona')));
-      });
+      test(
+        'CR21: entro 24 ore impostare è bloccato con la data; togliere no',
+        () async {
+          profili.imposta(
+            _io,
+            profiloCompleto(
+              adesso: DateTime.utc(2026, 11, 1),
+              zonaCambiataIl: adesso.subtract(const Duration(hours: 2)),
+            ),
+          );
+          c.listen(zonaCasaProvider, (_, _) {});
+          await aspetta(() => c.read(zonaCasaProvider).caricato);
+          final s = c.read(zonaCasaProvider);
+          expect(s.bloccataFinoA, adesso.add(const Duration(hours: 22)));
+          expect(s.puoImpostare, isFalse);
+          expect(s.puoTogliere, isTrue);
+          expect(
+            await c.read(zonaCasaProvider.notifier).imposta(roma),
+            isFalse,
+          );
+          expect(
+            c.read(zonaCasaProvider).operazione.errore,
+            ErroreProfilo.limiteCambioIdentita,
+          );
+          expect(profili.chiamate, isNot(contains('impostaZona')));
+        },
+      );
 
       test('CR20 e §8: togli -> zona null, cittaManuale cancellato, luogo casa -> comune', () async {
         profili.cittaManuale[_io] = false;
@@ -377,7 +477,10 @@ void main() {
         c.listen(zonaCasaProvider, (_, _) {});
         await aspetta(() => c.read(zonaCasaProvider).caricato);
         expect(await c.read(zonaCasaProvider.notifier).togli(), isTrue);
-        expect(profili.ultimoAggiornamento!.containsKey('zonaCambiataIl'), isFalse);
+        expect(
+          profili.ultimoAggiornamento!.containsKey('zonaCambiataIl'),
+          isFalse,
+        );
         expect(profili.ultimoAggiornamento!['geohash'], isNull);
         expect(profili.cittaManuale.containsKey(_io), isFalse);
         await Future<void>.delayed(Duration.zero);

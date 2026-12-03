@@ -16,15 +16,20 @@ import 'package:popi/services/elenco_comuni.dart';
 import 'package:popi/services/preferenze_locali.dart';
 import 'package:popi/services/repository_comuni.dart';
 
-Comune _c(String codice, String nome, String p, double lat, double lng,
-        int ab) =>
-    Comune(
-      codice: codice,
-      nome: nome,
-      provincia: p,
-      punto: Punto(lat, lng),
-      abitanti: ab,
-    );
+Comune _c(
+  String codice,
+  String nome,
+  String p,
+  double lat,
+  double lng,
+  int ab,
+) => Comune(
+  codice: codice,
+  nome: nome,
+  provincia: p,
+  punto: Punto(lat, lng),
+  abitanti: ab,
+);
 
 /// Comuni di prova (centri e abitanti come nell'elenco vero, arrotondati).
 /// Contiene i comuni del prototipo, due omonimi "Calliano" e i casi della

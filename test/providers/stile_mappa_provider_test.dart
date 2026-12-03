@@ -5,20 +5,29 @@ import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 void main() {
   test('le costanti puntano a OpenFreeMap con attribuzione', () {
-    expect(CostantiMappa.urlStile,
-        'https://tiles.openfreemap.org/styles/liberty');
-    expect(CostantiMappa.attribuzione,
-        'OpenFreeMap © OpenMapTiles Dati © OpenStreetMap contributors');
+    expect(
+      CostantiMappa.urlStile,
+      'https://tiles.openfreemap.org/styles/liberty',
+    );
+    expect(
+      CostantiMappa.attribuzione,
+      'OpenFreeMap © OpenMapTiles Dati © OpenStreetMap contributors',
+    );
   });
 
-  test('un errore di rete diventa AsyncError (niente eccezioni silenziose)',
-      () async {
-    final c = ProviderContainer(overrides: [
-      caricatoreStileProvider
-          .overrideWithValue(() => Future<Style>.error(Exception('rete'))),
-    ]);
-    addTearDown(c.dispose);
-    await expectLater(c.read(stileMappaProvider.future), throwsException);
-    expect(c.read(stileMappaProvider).hasError, isTrue);
-  });
+  test(
+    'un errore di rete diventa AsyncError (niente eccezioni silenziose)',
+    () async {
+      final c = ProviderContainer(
+        overrides: [
+          caricatoreStileProvider.overrideWithValue(
+            () => Future<Style>.error(Exception('rete')),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      await expectLater(c.read(stileMappaProvider.future), throwsException);
+      expect(c.read(stileMappaProvider).hasError, isTrue);
+    },
+  );
 }

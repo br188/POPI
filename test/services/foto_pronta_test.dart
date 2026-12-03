@@ -29,18 +29,23 @@ void main() {
     expect(fotoPronta(png), isFalse);
     expect(fotoPronta(Uint8List(0)), isFalse);
     final buona = elaboraFoto(immagineConGps());
-    expect(fotoPronta(Uint8List.sublistView(buona, 0, buona.length - 10)),
-        isFalse);
+    expect(
+      fotoPronta(Uint8List.sublistView(buona, 0, buona.length - 10)),
+      isFalse,
+    );
   });
 
-  test('HTML con intestazione JPEG finta ma senza dati immagine: non pronto', () {
-    final finto = Uint8List.fromList([
-      0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, // APP0 vuoto
-      ...utf8.encode('<script>x</script>'),
-      0xFF, 0xD9,
-    ]);
-    expect(fotoPronta(finto), isFalse);
-  });
+  test(
+    'HTML con intestazione JPEG finta ma senza dati immagine: non pronto',
+    () {
+      final finto = Uint8List.fromList([
+        0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, // APP0 vuoto
+        ...utf8.encode('<script>x</script>'),
+        0xFF, 0xD9,
+      ]);
+      expect(fotoPronta(finto), isFalse);
+    },
+  );
 
   test('oltre il limite di 1 MB: non pronta', () {
     final grande = Uint8List(1024 * 1024)

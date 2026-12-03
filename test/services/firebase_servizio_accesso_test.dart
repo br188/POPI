@@ -109,9 +109,8 @@ class FirebaseAuthFinto extends Fake implements FirebaseAuth {
   }
 }
 
-Matcher fallisceCon(ErroreAccesso errore) => throwsA(
-      isA<EccezioneAccesso>().having((e) => e.errore, 'errore', errore),
-    );
+Matcher fallisceCon(ErroreAccesso errore) =>
+    throwsA(isA<EccezioneAccesso>().having((e) => e.errore, 'errore', errore));
 
 void main() {
   late FirebaseAuthFinto auth;
@@ -156,28 +155,34 @@ void main() {
 
   group('accedi', () {
     test('pulisce l\'email e restituisce l\'utente', () async {
-      final utente =
-          await servizio.accedi(email: ' A@B.IT', password: 'Password1');
+      final utente = await servizio.accedi(
+        email: ' A@B.IT',
+        password: 'Password1',
+      );
       expect(auth.ultimaEmail, 'a@b.it');
       expect(utente.uid, 'esistente');
     });
 
-    test('credenziali errate e utente inesistente danno lo stesso errore', () async {
-      auth.prossimoErrore = FirebaseAuthException(code: 'wrong-password');
-      await expectLater(
-        servizio.accedi(email: 'a@b.it', password: 'x'),
-        fallisceCon(ErroreAccesso.credenzialiErrate),
-      );
-      auth.prossimoErrore = FirebaseAuthException(code: 'user-not-found');
-      await expectLater(
-        servizio.accedi(email: 'a@b.it', password: 'x'),
-        fallisceCon(ErroreAccesso.credenzialiErrate),
-      );
-    });
+    test(
+      'credenziali errate e utente inesistente danno lo stesso errore',
+      () async {
+        auth.prossimoErrore = FirebaseAuthException(code: 'wrong-password');
+        await expectLater(
+          servizio.accedi(email: 'a@b.it', password: 'x'),
+          fallisceCon(ErroreAccesso.credenzialiErrate),
+        );
+        auth.prossimoErrore = FirebaseAuthException(code: 'user-not-found');
+        await expectLater(
+          servizio.accedi(email: 'a@b.it', password: 'x'),
+          fallisceCon(ErroreAccesso.credenzialiErrate),
+        );
+      },
+    );
 
     test('rete assente -> nessunaRete', () async {
-      auth.prossimoErrore =
-          FirebaseAuthException(code: 'network-request-failed');
+      auth.prossimoErrore = FirebaseAuthException(
+        code: 'network-request-failed',
+      );
       await expectLater(
         servizio.accedi(email: 'a@b.it', password: 'x'),
         fallisceCon(ErroreAccesso.nessunaRete),
@@ -251,23 +256,26 @@ void main() {
     });
   });
 
-  test('cambiamentiUtente converte User in UtenteAuth e non ripete duplicati', () async {
-    final emessi = <UtenteAuth?>[];
-    final ascolto = servizio.cambiamentiUtente().listen(emessi.add);
-    final utente = UserFinto(uid: 'u', email: 'a@b.it');
-    auth.cambi
-      ..add(null)
-      ..add(utente)
-      ..add(utente)
-      ..add(null);
-    await Future<void>.delayed(Duration.zero);
-    expect(emessi, [
-      null,
-      const UtenteAuth(uid: 'u', email: 'a@b.it', emailVerificata: false),
-      null,
-    ]);
-    await ascolto.cancel();
-  });
+  test(
+    'cambiamentiUtente converte User in UtenteAuth e non ripete duplicati',
+    () async {
+      final emessi = <UtenteAuth?>[];
+      final ascolto = servizio.cambiamentiUtente().listen(emessi.add);
+      final utente = UserFinto(uid: 'u', email: 'a@b.it');
+      auth.cambi
+        ..add(null)
+        ..add(utente)
+        ..add(utente)
+        ..add(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(emessi, [
+        null,
+        const UtenteAuth(uid: 'u', email: 'a@b.it', emailVerificata: false),
+        null,
+      ]);
+      await ascolto.cancel();
+    },
+  );
 
   test('esci chiama signOut', () async {
     await servizio.esci();

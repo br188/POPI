@@ -49,38 +49,48 @@ void main() {
 
   for (final e in temi.entries) {
     final t = e.value;
-    test('Contrasti AA tema ${e.key}: testi >= 4,5 e bordi >= 3 sullo sfondo',
-        () {
-      expect(contrasto(t.testo, t.sfondo), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.testo2, t.sfondo), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.suPrimario, t.primario), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.primario, t.sfondo), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.bordo, t.sfondo), greaterThanOrEqualTo(3.0));
-      expect(contrasto(t.errore, t.sfondo), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.successo, t.sfondo), greaterThanOrEqualTo(4.5));
-    });
+    test(
+      'Contrasti AA tema ${e.key}: testi >= 4,5 e bordi >= 3 sullo sfondo',
+      () {
+        expect(contrasto(t.testo, t.sfondo), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.testo2, t.sfondo), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.suPrimario, t.primario), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.primario, t.sfondo), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.bordo, t.sfondo), greaterThanOrEqualTo(3.0));
+        expect(contrasto(t.errore, t.sfondo), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.successo, t.sfondo), greaterThanOrEqualTo(4.5));
+      },
+    );
 
-    test('Contrasti tema ${e.key}: coincidono con la tabella del design system',
-        () {
-      final calc = [
-        contrasto(t.testo, t.sfondo),
-        contrasto(t.testo2, t.sfondo),
-        contrasto(t.suPrimario, t.primario),
-        contrasto(t.primario, t.sfondo),
-        contrasto(t.bordo, t.sfondo),
-        contrasto(t.errore, t.sfondo),
-      ];
-      for (var i = 0; i < calc.length; i++) {
-        expect(calc[i], closeTo(t.doc[i], 0.1), reason: 'colonna $i: ${calc[i]}');
-      }
-    });
+    test(
+      'Contrasti tema ${e.key}: coincidono con la tabella del design system',
+      () {
+        final calc = [
+          contrasto(t.testo, t.sfondo),
+          contrasto(t.testo2, t.sfondo),
+          contrasto(t.suPrimario, t.primario),
+          contrasto(t.primario, t.sfondo),
+          contrasto(t.bordo, t.sfondo),
+          contrasto(t.errore, t.sfondo),
+        ];
+        for (var i = 0; i < calc.length; i++) {
+          expect(
+            calc[i],
+            closeTo(t.doc[i], 0.1),
+            reason: 'colonna $i: ${calc[i]}',
+          );
+        }
+      },
+    );
 
-    test('Contrasti tema ${e.key}: testo e secondario leggibili su superficie',
-        () {
-      expect(contrasto(t.testo, t.superficie), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.testo2, t.superficie), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.errore, t.superficie), greaterThanOrEqualTo(4.5));
-      expect(contrasto(t.bordo, t.superficie), greaterThanOrEqualTo(3.0));
-    });
+    test(
+      'Contrasti tema ${e.key}: testo e secondario leggibili su superficie',
+      () {
+        expect(contrasto(t.testo, t.superficie), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.testo2, t.superficie), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.errore, t.superficie), greaterThanOrEqualTo(4.5));
+        expect(contrasto(t.bordo, t.superficie), greaterThanOrEqualTo(3.0));
+      },
+    );
   }
 }

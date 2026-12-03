@@ -101,7 +101,9 @@ class ServizioAccessoFinto implements ServizioAccesso {
     await _prima();
     final attuale = _utente;
     if (attuale == null) return null;
-    final aggiornato = attuale.copyWith(emailVerificata: emailVerificataSulServer);
+    final aggiornato = attuale.copyWith(
+      emailVerificata: emailVerificataSulServer,
+    );
     _imposta(aggiornato);
     return aggiornato;
   }
@@ -144,7 +146,8 @@ class ServizioAccessoFinto implements ServizioAccesso {
 /// Repository utenti finto, in memoria.
 class RepositoryUtentiFinto implements RepositoryUtenti {
   final Map<String, DocumentoUtente> documenti = {};
-  final StreamController<String> _modifiche = StreamController<String>.broadcast();
+  final StreamController<String> _modifiche =
+      StreamController<String>.broadcast();
 
   ErroreAccesso? prossimoErrore;
   int chiamateSalva = 0;
@@ -174,7 +177,10 @@ class RepositoryUtentiFinto implements RepositoryUtenti {
       throw EccezioneAccesso(errore);
     }
     final adesso = DateTime.now();
-    imposta(uid, documentoCorrente(adesso: adesso, creatoIl: documenti[uid]?.creatoIl));
+    imposta(
+      uid,
+      documentoCorrente(adesso: adesso, creatoIl: documenti[uid]?.creatoIl),
+    );
   }
 }
 

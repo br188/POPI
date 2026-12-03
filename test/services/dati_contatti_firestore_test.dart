@@ -30,17 +30,25 @@ void main() {
     expect(m['chiusaIl'], isNull);
   });
 
-  test('contatore: giorno, numero, ultimaRichiesta (BUG-008) e aggiornatoIl', () {
-    expect(
-      datiContatore(giorno: 'G', numero: 3, idRichiesta: 'a_b', oraServer: ora),
-      {
-        'richiesteGiorno': 'G',
-        'richiesteNelGiorno': 3,
-        'ultimaRichiesta': 'a_b',
-        'aggiornatoIl': ora,
-      },
-    );
-  });
+  test(
+    'contatore: giorno, numero, ultimaRichiesta (BUG-008) e aggiornatoIl',
+    () {
+      expect(
+        datiContatore(
+          giorno: 'G',
+          numero: 3,
+          idRichiesta: 'a_b',
+          oraServer: ora,
+        ),
+        {
+          'richiesteGiorno': 'G',
+          'richiesteNelGiorno': 3,
+          'ultimaRichiesta': 'a_b',
+          'aggiornatoIl': ora,
+        },
+      );
+    },
+  );
 
   test('T2 cambia solo stato e aggiornataIl', () {
     expect(datiAccettazione(ora), {'stato': 'accettata', 'aggiornataIl': ora});

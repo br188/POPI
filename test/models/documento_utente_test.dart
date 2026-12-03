@@ -9,17 +9,16 @@ void main() {
     bool maggiorenne = true,
     String informativa = VersioniConsensi.informativa,
     String termini = VersioniConsensi.termini,
-  }) =>
-      DocumentoUtente(
-        maggiorenne: maggiorenne,
-        maggiorenneDichiaratoIl: data,
-        informativaVersione: informativa,
-        informativaAccettataIl: data,
-        terminiVersione: termini,
-        terminiAccettatiIl: data,
-        creatoIl: data,
-        aggiornatoIl: data,
-      );
+  }) => DocumentoUtente(
+    maggiorenne: maggiorenne,
+    maggiorenneDichiaratoIl: data,
+    informativaVersione: informativa,
+    informativaAccettataIl: data,
+    terminiVersione: termini,
+    terminiAccettatiIl: data,
+    creatoIl: data,
+    aggiornatoIl: data,
+  );
 
   group('DocumentoUtente toMap/fromMap', () {
     test('andata e ritorno conserva tutti i valori', () {
