@@ -77,10 +77,10 @@ Creato una sola volta, a fine onboarding.
 Le query dei papà vicini devono includere i filtri `completo == true`, `visibile == true` e
 `sospeso == false` (altrimenti le regole le negano).
 
-Nota per `papa-vicini.md`: le query per vicinanza con `geoflutterfire_plus` di solito
-richiedono un campo `GeoPoint`. Se servisse, il punto salvato deve essere il **centro della
-cella geohash di 5 caratteri** (non la posizione letta), così non aggiunge precisione. Da
-decidere in M2. Con celle di ~5 km le distanze mostrate saranno per fasce larghe.
+Query per vicinanza (M2, deciso in [papa-vicini.md](papa-vicini.md) §4): uguaglianza
+`geohash in [≤ 30 celle]` più i tre filtri sopra, con `limit` ≤ 50 imposto dalle regole.
+**Nessun campo `GeoPoint`** e nessun `geoflutterfire_plus`: con un geohash di lunghezza fissa
+non servono. Le distanze si calcolano tra centri di cella e si mostrano in 3 fasce.
 
 ### 4.2 Campo privato aggiunto a `utenti/{uid}` in M1
 | Campo | Tipo | Note |
@@ -88,7 +88,12 @@ decidere in M2. Con celle di ~5 km le distanze mostrate saranno per fasce larghe
 | `cittaManuale` | bool | Facoltativo (assente nei documenti di M0); `true` se la zona è stata scelta a mano |
 
 Tolti rispetto alla bozza: `posizioneConsentita` (non serve salvarlo, lo sa il sistema
-operativo) e `raggioKm` (lo definisce `papa-vicini.md`).
+operativo).
+
+### 4.3 Campo privato aggiunto a `utenti/{uid}` in M2 ([papa-vicini.md](papa-vicini.md) §8.2)
+| Campo | Tipo | Note |
+|---|---|---|
+| `raggioKm` | int | Facoltativo (assente = 10); solo `5`, `10` o `25`. Sostituisce il divieto di RP23 per questo campo |
 
 ## 5. Abbozzi per M3–M6 (da confermare nelle specifiche)
 
