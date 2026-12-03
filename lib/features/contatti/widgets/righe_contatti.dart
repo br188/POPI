@@ -95,7 +95,7 @@ class RigaContatto extends ConsumerWidget {
         p?.nomeVisualizzato ??
         (nonDisponibile ? TestiContatti.profiloNonDisponibile : '');
     final nomeAzioni = nomeOSegnaposto(p?.nomeVisualizzato);
-    final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
+    final zona = p == null ? '' : TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     final chatId = ref.watch(chatDirettaConProvider(voce.uid));
     return Semantics(
       container: true,

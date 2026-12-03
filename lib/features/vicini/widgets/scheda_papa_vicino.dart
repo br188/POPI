@@ -38,7 +38,7 @@ class SchedaPapaVicino extends StatelessWidget {
     ];
     final visibili = ordinati.take(3).toList();
     final altri = ordinati.length - visibili.length;
-    final zona = TestiVicini.zona(p.citta, p.quartiere);
+    final zona = TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     final figli = p.figliFasce.isEmpty ? null : TestiVicini.figli(p.figliFasce);
     return Semantics(
       button: true,

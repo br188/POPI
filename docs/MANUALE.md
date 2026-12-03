@@ -1369,3 +1369,48 @@ ha zona di casa, o guarda un'altra città con la barra, non trovava nessuno. In 
 serve quindi un centro dichiarato. Il telefono scrive in `utenti/{me}.areaRicerca` la cella di 5
 caratteri del centro del luogo attivo prima di cercare; le regole ammettono solo celle entro 29 km
 da quel centro (25 km di raggio + mezza cella + tolleranza), a chi ha il profilo completo.
+
+## M5 — Eventi: le schermate (P5.4)
+
+Capitolo del designer. Presuppone i provider di P5.2: qui si vede come trasformarli in schermate.
+
+### 1. Dipendenze e mappa
+Aggiungi `flutter_map`, `latlong2` e `url_launcher` con `flutter pub add`. La mappa sta in un solo
+widget, `MappaEventi` (`features/eventi/widgets/mappa_eventi.dart`): tile di OpenStreetMap,
+attribuzione sempre visibile, segnaposto solo per i luoghi pubblici degli eventi (mai un papà), e
+"Mappa non disponibile" se le tile non si caricano. Il fornitore delle tile è un provider
+(`fornitoreTileEventiProvider`) così i test usano tile finte e non toccano la rete. Nota: i server
+pubblici di OpenStreetMap non sono pensati per un uso intenso in produzione; prima del rilascio
+serve un fornitore di tile adatto (decisione del project manager).
+
+### 2. La voce Eventi e il router
+`GuscioApp` ha ora quattro voci (Papà vicini, Eventi, Messaggi, Profilo). `/eventi` sta nello
+`ShellRoute`; `/eventi/nuovo`, `/evento/:id` e `/evento/:id/modifica` sono a tutto schermo sopra il
+guscio. In `reindirizzamento.dart` si ammettono questi percorsi solo con il profilo completo. La
+rotta `/chat/:chatId` sceglie la schermata dal prefisso `evento_`.
+
+### 3. Schermata Eventi
+Un unico `ListView` (titolo, `BarraCitta` riusata, schede Vicino/I miei, filtri, Elenco/Mappa e le
+card) con il pulsante esteso "Crea evento" come `floatingActionButton`: resta visibile scorrendo.
+Gli stati escono dai provider (`senzaLuogo`, scheletri, errore, vuoto, offline) in
+`contenuto_vicino.dart` e `contenuto_miei.dart`. I filtri sono `FilterChip` con etichetta "filtro
+attivo / non attivo" per il lettore di schermo.
+
+### 4. Crea evento in 5 passi
+`ModuloEventoScreen` legge `moduloEventoProvider(id)` e mostra un passo alla volta
+(`passo_cosa`, `passo_quando`, `passo_dove`, `passo_partecipanti`, `passo_riepilogo`). "Avanti" si
+attiva con `puoAvanzare`; la X chiede conferma se la bozza ha dati. I campi usano
+`CampoTestoEvento`, che tiene il controller allineato alla bozza (la ricerca del luogo può
+riempire nome e indirizzo). Nel passo Dove la mappa parte dal luogo attivo e non chiede mai il
+permesso di posizione; senza la spunta "è un luogo pubblico" e senza nome non si va avanti.
+
+### 5. Dettaglio, azioni, chat
+`DettaglioEventoScreen` mostra lo stato di `dettaglioEventoProvider`; l'azione in basso dipende da
+`AzioneEvento`. Partecipa, ritirati e annulla passano da fogli di conferma e mostrano il testo di
+§9 per ogni `ErroreEventi`. La chat dell'evento riusa `ElencoMessaggi` e `BarraScrittura`, con
+`nomiSopraLeBolle: true` per il nome dell'autore. In Messaggi le chat degli eventi si fondono con le
+conversazioni per data, con un pallino al posto del numero.
+
+### 6. Prova
+`test/schermate/eventi_test.dart` usa l'app intera con `FintiM3M4(eventi: ...)`: ricorda di dare al
+finto degli eventi lo stesso orologio dell'app, altrimenti Partecipa risponde "già iniziato".
