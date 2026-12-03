@@ -141,3 +141,12 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Atteso: il controllo "i widget della chat non importano da `contatti/`" è attivo. Ottenuto: il controllo è saltato; l'etichetta "BUG-008" è riusata e non si riferisce alla richiesta di contatto (BUG-008 di questo file). Gli import reali esistono in `lib/features/chat/screens/conversazione_screen.dart` e `lib/features/chat/widgets/riga_conversazione.dart`.
 - Area/agente: `lib/features/chat/` (importare il widget avatar da un'area condivisa), **designer**; poi riattivare il test (rimuovere lo skip) e rinumerare l'etichetta nel test, a cura del tester.
 - Stato: Aperto
+
+## BUG-014 — La regola SEC-001 `cellaVicinaAllaMia` blocca la ricerca per città (RR12, CR5) e gli utenti senza zona
+
+- Gravità: Alta (la funzionalità centrale di P5.0 non funziona; nessun dato esposto)
+- Passi (solo emulatori): `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`; togliere lo `skip` ai test `RR12` e `CR5` in `test/regole/regole_zona.dart`. Oppure: A senza zona (o con zona a Milano) esegue la query dei vicini (tre filtri + `geohash in` celle di Roma, `limit` 20).
+- Atteso (citta-ricerca RR12, CR5, CR24): consentita, con risultati dei papà romani. Ottenuto: 403 `Null value error` (senza zona) o negata per distanza (zona lontana) alla riga `allow list` di `profili` (`cellaVicinaAllaMia(resource.data.geohash)`).
+- Area/agente: `firestore.rules`, `allow list` su `profili` e funzione `cellaVicinaAllaMia` (SEC-001 già in `main`; la consegna P5.0a ne prevedeva la rimozione al merge), **sviluppatore**. Decisione sul rischio residuo di raccolta dati con Bruno (citta-ricerca §7).
+- Note: i test AT16 di `attacchi_s1.dart` sono stati adattati al limite 24 h su `zonaCambiataIl` (non più `identitaCambiataIl`).
+- Stato: Aperto
