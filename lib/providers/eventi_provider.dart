@@ -2,7 +2,7 @@
 //
 //   filtriEventiProvider ─┐
 //   luogoAttivoProvider ──┼─> elencoEventiProvider (scheda "Vicino" + mappa)
-//   uidEsclusiProvider ───┘
+//   uidBloccatiProvider ──┘ (blocchi, senza il mio uid)
 //   eventoProvider(id) (ascolto) + miaPartecipazioneProvider(id)
 //        └─> dettaglioEventoProvider(id) (stato e azione principale)
 //            partecipantiEventoProvider(id) (solo se partecipo)
@@ -194,7 +194,7 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
     final uid = ref.watch(statoAccessoProvider.select((s) => s.uid));
     final luogoAttivo = ref.watch(luogoAttivoProvider);
     ref.watch(filtriEventiProvider);
-    ref.listen(uidEsclusiProvider, (_, _) => _aggiornaVisibili());
+    ref.listen(uidBloccatiProvider, (_, _) => _aggiornaVisibili());
     _generazione++;
     _cursore = null;
     _ricevuti.clear();
@@ -224,7 +224,7 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
       voci: filtraEventiVicini(
         eventi: _ricevuti,
         partenza: partenza,
-        uidEsclusi: ref.read(uidEsclusiProvider),
+        uidEsclusi: ref.read(uidBloccatiProvider),
         adesso: ref.read(orologioProvider)(),
       ),
     );
@@ -260,7 +260,7 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
         voci: filtraEventiVicini(
           eventi: _ricevuti,
           partenza: partenza,
-          uidEsclusi: ref.read(uidEsclusiProvider),
+          uidEsclusi: ref.read(uidBloccatiProvider),
           adesso: adesso,
         ),
         caricamentoIniziale: false,
@@ -359,7 +359,8 @@ final partecipantiEventoProvider = Provider.autoDispose
       final partecipo = ref.watch(miaPartecipazioneProvider(id)).value;
       final evento = ref.watch(eventoProvider(id)).value;
       if (partecipo == null || evento == null) return const AsyncData([]);
-      final esclusi = ref.watch(uidEsclusiProvider);
+      final esclusi = ref.watch(uidBloccatiProvider);
+      final me = ref.watch(statoAccessoProvider.select((s) => s.uid));
       final elenco = ref.watch(_partecipantiProvider(id));
       return elenco.whenData((lista) {
         final voci = <VocePartecipante>[];
@@ -373,7 +374,7 @@ final partecipantiEventoProvider = Provider.autoDispose
           voci.add(
             VocePartecipante(
               uid: uid,
-              profilo: ref.watch(profiloPapaProvider(uid)),
+              profilo: _profiloDi(ref, uid, me),
               organizzatore: uid == evento.organizzatore,
             ),
           );
@@ -381,6 +382,12 @@ final partecipantiEventoProvider = Provider.autoDispose
         return voci;
       });
     });
+
+/// Profilo di [uid] per eventi e partecipanti: il MIO dal mio profilo
+/// ([profiloUtenteProvider]), perché `profiloPapaProvider` esclude me.
+AsyncValue<Profilo?> _profiloDi(Ref ref, String uid, String? me) => uid == me
+    ? ref.watch(profiloUtenteProvider)
+    : ref.watch(profiloPapaProvider(uid));
 
 final _partecipantiProvider = StreamProvider.autoDispose
     .family<List<Partecipazione>, String>(
@@ -516,7 +523,7 @@ final dettaglioEventoProvider = Provider.autoDispose
       }
       // Organizzatore escluso (blocco appena fatto): come non disponibile.
       if (ref.watch(
-        uidEsclusiProvider.select((e) => e.contains(evento.organizzatore)),
+        uidBloccatiProvider.select((e) => e.contains(evento.organizzatore)),
       )) {
         return const StatoDettaglioEvento(azione: AzioneEvento.nonDisponibile);
       }
@@ -530,7 +537,7 @@ final dettaglioEventoProvider = Provider.autoDispose
       final partecipazione = mia.value;
       final organizzo = evento.organizzatore == me;
       final partecipo = partecipazione != null || organizzo;
-      final profilo = ref.watch(profiloPapaProvider(evento.organizzatore));
+      final profilo = _profiloDi(ref, evento.organizzatore, me);
       final adesso = ref.watch(orologioProvider)();
       // Tolto con un blocco: ho ancora il riepilogo ma non la partecipazione.
       final riepiloghi = ref.watch(_mieiRiepiloghiProvider).value ?? const [];
@@ -652,10 +659,7 @@ class AzioniEventoNotifier extends Notifier<StatoAzioniEvento> {
     if (validaNotaSegnalazione(pulita, motivo) != null) {
       return Future.value(ErroreEventi.nonPermesso);
     }
-    return _esegui(
-      'segnala',
-      (r, me) => r.segnala(me, evento, motivo, pulita),
-    );
+    return _esegui('segnala', (r, me) => r.segnala(me, evento, motivo, pulita));
   }
 }
 
@@ -880,9 +884,7 @@ class ModuloEventoNotifier extends Notifier<StatoModuloEvento> {
       });
       return StatoModuloEvento(
         bozza: const BozzaEvento(),
-        profiloNonVisibile: nonVisibile(
-          ref.read(profiloUtenteProvider).value,
-        ),
+        profiloNonVisibile: nonVisibile(ref.read(profiloUtenteProvider).value),
       );
     }
     // Modifica: precompilato dall'evento (letto una volta, non in ascolto,
@@ -1121,7 +1123,7 @@ final chatEventiProvider = Provider<List<VoceChatEvento>>((ref) {
   if (me == null) return const [];
   final riepiloghi = ref.watch(_mieiRiepiloghiProvider).value ?? const [];
   final adesso = ref.watch(orologioProvider)();
-  final esclusi = ref.watch(uidEsclusiProvider);
+  final esclusi = ref.watch(uidBloccatiProvider);
   final candidati = <(RiepilogoChatEvento, Evento)>[];
   for (final r in riepiloghi) {
     final e = ref.watch(eventoUnaTantumProvider(r.eventoId)).value;

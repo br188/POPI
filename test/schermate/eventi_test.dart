@@ -405,11 +405,11 @@ void main() {
       await t.tap(chiave('modulo_pubblica'));
       await t.pumpAndSettle();
       expect(a.eventi.eventi.length, 1);
-      // Si passa al dettaglio. TODO (bug sviluppatore, vedi consegna P5.4):
-      // il dettaglio del proprio evento oggi dà "non disponibile"; quando
-      // sarà corretto qui vanno "Evento pubblicato." e "Apri la chat".
+      // Si passa al dettaglio del proprio evento.
       expect(chiave('modulo_pubblica'), findsNothing);
       expect(chiave('dettaglio_indietro'), findsOneWidget);
+      expect(find.textContaining('Evento pubblicato.'), findsOneWidget);
+      expect(chiave('dettaglio_apri_chat'), findsOneWidget);
     });
 
     testWidgets('limite di 3 eventi al giorno: messaggio e bozza mantenuta', (
@@ -579,33 +579,29 @@ void main() {
       expect(chiave('eventi_crea'), findsOneWidget);
     });
 
-    testWidgets(
-      'CE27: l\'organizzatore vede Modifica e Annulla, non Segnala',
-      (t) async {
-        final a = await apri(
-          t,
-          percorso: '/evento/mio',
-          prepara: (a) => a.eventi.aggiungi(_mio(a)),
-        );
-        expect(chiave('dettaglio_modifica'), findsOneWidget);
-        expect(chiave('dettaglio_annulla'), findsOneWidget);
-        expect(chiave('dettaglio_non_vengo'), findsNothing);
-        expect(chiave('dettaglio_menu'), findsNothing);
-        expect(chiave('dettaglio_apri_chat'), findsOneWidget);
-        // Annulla con un motivo.
-        await t.tap(chiave('dettaglio_annulla'));
-        await t.pumpAndSettle();
-        await t.enterText(chiave('annulla_motivo'), 'Maltempo');
-        await t.tap(chiave('annulla_conferma'));
-        await t.pumpAndSettle();
-        expect(a.eventi.eventi['mio']!.stato, StatoEvento.annullato);
-        expect(chiave('dettaglio_annullato_banner'), findsOneWidget);
-        expect(find.textContaining('Maltempo'), findsOneWidget);
-      },
-      // BUG sviluppatore: uidEsclusiProvider contiene anche "me" e il
-      // dettaglio del proprio evento risulta non disponibile (consegna P5.4).
-      skip: true,
-    );
+    testWidgets('CE27: l\'organizzatore vede Modifica e Annulla, non Segnala', (
+      t,
+    ) async {
+      final a = await apri(
+        t,
+        percorso: '/evento/mio',
+        prepara: (a) => a.eventi.aggiungi(_mio(a)),
+      );
+      expect(chiave('dettaglio_modifica'), findsOneWidget);
+      expect(chiave('dettaglio_annulla'), findsOneWidget);
+      expect(chiave('dettaglio_non_vengo'), findsNothing);
+      expect(chiave('dettaglio_menu'), findsNothing);
+      expect(chiave('dettaglio_apri_chat'), findsOneWidget);
+      // Annulla con un motivo.
+      await t.tap(chiave('dettaglio_annulla'));
+      await t.pumpAndSettle();
+      await t.enterText(chiave('annulla_motivo'), 'Maltempo');
+      await t.tap(chiave('annulla_conferma'));
+      await t.pumpAndSettle();
+      expect(a.eventi.eventi['mio']!.stato, StatoEvento.annullato);
+      expect(chiave('dettaglio_annullato_banner'), findsOneWidget);
+      expect(find.textContaining('Maltempo'), findsOneWidget);
+    });
 
     testWidgets('CE25: la modifica non scende sotto i partecipanti attuali', (
       t,

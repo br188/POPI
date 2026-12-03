@@ -273,7 +273,11 @@ class Evento {
     notaCosto: notaCosto,
   );
 
-  Evento copia({int? numeroPartecipanti, StatoEvento? stato}) => Evento(
+  Evento copia({
+    int? numeroPartecipanti,
+    StatoEvento? stato,
+    String? motivoAnnullamento,
+  }) => Evento(
     id: id,
     organizzatore: organizzatore,
     titolo: titolo,
@@ -292,7 +296,7 @@ class Evento {
     gratuito: gratuito,
     notaCosto: notaCosto,
     stato: stato ?? this.stato,
-    motivoAnnullamento: motivoAnnullamento,
+    motivoAnnullamento: motivoAnnullamento ?? this.motivoAnnullamento,
     annullatoIl: annullatoIl,
     cambioImportanteIl: cambioImportanteIl,
     creatoIl: creatoIl,

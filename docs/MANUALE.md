@@ -1414,3 +1414,35 @@ conversazioni per data, con un pallino al posto del numero.
 ### 6. Prova
 `test/schermate/eventi_test.dart` usa l'app intera con `FintiM3M4(eventi: ...)`: ricorda di dare al
 finto degli eventi lo stesso orologio dell'app, altrimenti Partecipa risponde "già iniziato".
+
+## P5.3-fix — Blocco, contatore e testi degli eventi (BUG-015, 016, 017)
+
+Quattro correzioni nelle regole (`firestore.rules`) e una nei provider, tutte provate
+sull'emulatore con `test/regole/regole_eventi.dart`.
+
+1. **Il blocco vale subito anche negli eventi (BUG-016).** Quando A blocca B, il telefono
+   toglie B dagli eventi di A a gruppi di 3 (T6): se l'app si chiude a metà, B restava in
+   alcuni eventi e poteva leggere e scrivere nella loro chat. Ora `puoLeggereEvento` (usata
+   anche da `puoScrivereEvento`, dalla lettura di `chat/evento_{id}` e dai messaggi) e la
+   lettura di `partecipanti` controllano `bloccoTra(me, organizzatore)`. La regola diventa
+   vera nell'istante in cui nasce `blocchi/{A}_{B}`: la pulizia dei partecipanti serve
+   solo a liberare il posto. Il limite di 3 eventi per batch resta: sull'emulatore 8 eventi
+   passano e 12 no, e sul progetto reale (20 letture) non è provato.
+2. **Il contatore non si abbassa a vuoto (BUG-015).** Le regole non possono "cercare" quale
+   partecipante è sparito. Trucco: l'organizzatore scrive nello stesso aggiornamento
+   `ultimoRimosso: uidTolto`. `postoTolto` controlla che quella partecipazione esistesse
+   prima (`exists`) e non dopo (`existsAfter`); la regola di cancellazione dei partecipanti
+   vuole lo stesso uid. Un documento ha un solo valore per campo, quindi un -1 = una
+   cancellazione. `ultimoRimosso` è facoltativo (`campiEventoFacoltativi`), vietato alla
+   creazione. Il massimo sotto il numero attuale era già negato da `eventoValido`.
+3. **Motivo dell'annullamento (BUG-017).** `annullamentoValido` aggiunge
+   `!contenutoVietato(d.motivoAnnullamento)`: niente email, link o numeri, anche camuffati.
+4. **Chat dell'evento senza email e telefoni.** Ci scrivono papà che non sono contatti:
+   la funzione `emailOTelefono` è la parte di `contenutoVietato` senza i link (che restano
+   ammessi come nella chat 1:1). Sul telefono c'è la stessa espressione,
+   `contieneEmailOTelefono` (`lib/core/validazione/testo_sicuro.dart`), esposta come
+   `testoVietatoNellaChatEvento`.
+5. **L'organizzatore vede il proprio evento.** `uidEsclusiProvider` contiene anche il mio
+   uid (negli elenchi dei papà non compaio): usato negli eventi rendeva "non disponibile"
+   il mio evento. Nuovo `uidBloccatiProvider` (solo i blocchi, senza me) per eventi,
+   partecipanti e chat degli eventi; il mio profilo arriva da `profiloUtenteProvider`.

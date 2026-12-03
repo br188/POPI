@@ -70,6 +70,18 @@ final uidEsclusiProvider = Provider<Set<String>>((ref) {
   );
 });
 
+/// Solo i papà in un blocco con me (in entrambe le direzioni), SENZA il
+/// mio uid: per eventi, partecipanti e chat dell'evento, dove io devo
+/// sempre vedere me stesso (il mio evento, la mia riga tra i partecipanti,
+/// il mio ultimo messaggio). [uidEsclusiProvider] contiene anche me perché
+/// negli elenchi dei papà (vicini, contatti) non devo comparire.
+/// Nei test: segue `uidEsclusiProvider` (basta sovrascrivere quello).
+final uidBloccatiProvider = Provider<Set<String>>((ref) {
+  final me = ref.watch(statoAccessoProvider.select((s) => s.uid));
+  final esclusi = ref.watch(uidEsclusiProvider);
+  return me == null ? esclusi : esclusi.difference({me});
+});
+
 /// `true` quando entrambi gli elenchi di blocchi sono arrivati (dal server
 /// o dalla cache) oppure sono falliti (in quel caso l'errore è nel log e si
 /// procede: le regole restano comunque l'autorità su profili e chat).

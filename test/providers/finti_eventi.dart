@@ -127,7 +127,9 @@ class RepositoryEventiFinto implements RepositoryEventi {
   /// Tre eventi a Milano dopo [adesso] (uno pieno, uno di solo papà a
   /// pagamento) e uno a Roma (fuori raggio).
   void aggiungiDatiDiProva(DateTime adesso) {
-    aggiungi(eventoDiProva(id: 'e1', inizio: adesso.add(const Duration(days: 1))));
+    aggiungi(
+      eventoDiProva(id: 'e1', inizio: adesso.add(const Duration(days: 1))),
+    );
     aggiungi(
       eventoDiProva(
         id: 'e2',
@@ -194,10 +196,7 @@ class RepositoryEventiFinto implements RepositoryEventi {
             return c != 0 ? c : x.id.compareTo(y.id);
           });
     final da0 = dopo is _CursoreFinto ? dopo.posizione : 0;
-    final pagina = tutti
-        .skip(da0)
-        .take(CostantiEventi.paginaEventi)
-        .toList();
+    final pagina = tutti.skip(da0).take(CostantiEventi.paginaEventi).toList();
     return PaginaEventi(
       eventi: pagina,
       cursore: pagina.isEmpty ? null : _CursoreFinto(da0 + pagina.length),
@@ -373,7 +372,10 @@ class RepositoryEventiFinto implements RepositoryEventi {
     if (e.organizzatore != me) _fallisci(ErroreEventi.nonPermesso);
     if (e.stato == StatoEvento.annullato) return;
     if (e.finito(_ora())) _fallisci(ErroreEventi.nonPiuPossibile);
-    eventi[id] = e.copia(stato: StatoEvento.annullato);
+    eventi[id] = e.copia(
+      stato: StatoEvento.annullato,
+      motivoAnnullamento: motivo,
+    );
     _notifica();
   }
 
