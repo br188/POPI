@@ -32,8 +32,11 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   url_launcher: ^6.3.3
-  vector_map_tiles: ^9.0.0-beta.13
-  vector_tile_renderer: ^6.1.0
+  # SEC-018: versioni ESATTE (senza ^). vector_map_tiles è in beta: ogni
+  # aggiornamento va rivisto a mano (changelog, host contattati, licenza)
+  # prima di cambiare il numero; passare alla 9.0.0 stabile appena esce.
+  vector_map_tiles: 9.0.0-beta.13
+  vector_tile_renderer: 6.1.0
 
 dev_dependencies:
   flutter_test:
