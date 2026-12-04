@@ -23,6 +23,7 @@ import '../core/geo/celle_eventi.dart';
 import '../core/geo/geohash.dart';
 import '../core/geo/vicinanza.dart' show distanzaHaversineKm;
 import '../core/validazione/validatori_profilo.dart' show pulisciPresentazione;
+import '../models/area_ricerca.dart';
 import '../models/bozza_evento.dart';
 import '../models/chat.dart';
 import '../models/costanti_eventi.dart';
@@ -35,6 +36,7 @@ import '../models/riepilogo_conversazione.dart' show UltimoMessaggio;
 import '../models/segnalazione.dart';
 import '../services/repository_eventi.dart';
 import '../services/servizio_luogo.dart';
+import 'area_ricerca_provider.dart';
 import 'citta_provider.dart';
 import 'contatti_provider.dart' show profiloPapaProvider;
 import 'profilo_provider.dart';
@@ -97,7 +99,14 @@ class StatoElencoEventi {
     this.finito = false,
     this.daCache = false,
     this.errore,
+    this.limiteAreaRicerca = false,
   });
+
+  /// SEC-015: oggi l'area di ricerca è già cambiata 10 volte e questa zona
+  /// non si può cercare fino a domani (`EccezioneLimiteAreaRicerca`).
+  /// Nessuna query è stata fatta; [errore] vale `sconosciuto` come ripiego,
+  /// ma va mostrato un messaggio dedicato (vedi `StatoElencoVicini`).
+  final bool limiteAreaRicerca;
 
   /// Eventi in ordine di inizio, già filtrati (25 km, blocchi, iniziati).
   final List<VoceEvento> voci;
@@ -139,6 +148,7 @@ class StatoElencoEventi {
     bool? daCache,
     ErroreEventi? errore,
     bool togliErrore = false,
+    bool? limiteAreaRicerca,
   }) => StatoElencoEventi(
     voci: voci ?? this.voci,
     luogo: luogo,
@@ -148,6 +158,7 @@ class StatoElencoEventi {
     finito: finito ?? this.finito,
     daCache: daCache ?? this.daCache,
     errore: togliErrore ? null : (errore ?? this.errore),
+    limiteAreaRicerca: limiteAreaRicerca ?? this.limiteAreaRicerca,
   );
 
   @override
@@ -188,6 +199,7 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
   bool _occupato = false;
   Punto? _partenza;
   List<String> _celle = const [];
+  String? _uid;
 
   @override
   StatoElencoEventi build() {
@@ -210,6 +222,7 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
         finito: true,
       );
     }
+    _uid = uid;
     _partenza = luogo.puntoDiPartenza;
     _celle = celleEventiEntroRaggio(_partenza!, CostantiEventi.raggioKm);
     final generazione = _generazione;
@@ -243,6 +256,11 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
     final adesso = ref.read(orologioProvider)();
     final intervallo = intervalloEventi(filtri.periodo, adesso);
     try {
+      // SEC-014: le regole ammettono la query solo con celle vicine a
+      // `utenti/{me}.areaRicerca`: prima si dichiara l'area (la stessa
+      // cella di 5 caratteri dei papà vicini, scritta una volta sola).
+      await _dichiaraArea(partenza);
+      if (generazione != _generazione || !ref.mounted) return;
       final pagina = await ref
           .read(repositoryEventiProvider)
           .cerca(
@@ -268,6 +286,16 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
         finito: !pagina.piena,
         daCache: pagina.daCache,
       );
+    } on EccezioneLimiteAreaRicerca catch (e) {
+      _registra('cercaEventi', e);
+      if (generazione != _generazione || !ref.mounted) return;
+      state = state.copia(
+        caricamentoIniziale: false,
+        caricandoAltri: false,
+        finito: true,
+        errore: ErroreEventi.sconosciuto,
+        limiteAreaRicerca: true,
+      );
     } catch (e) {
       _registra('cercaEventi', e);
       if (generazione != _generazione || !ref.mounted) return;
@@ -280,6 +308,26 @@ class ElencoEventiNotifier extends Notifier<StatoElencoEventi> {
       );
     } finally {
       if (generazione == _generazione) _occupato = false;
+    }
+  }
+
+  /// Dichiara l'area di ricerca. Un errore diverso dal limite (es. offline)
+  /// si registra e la query si prova comunque: offline risponde la cache,
+  /// online un rifiuto finisce nell'errore con "Riprova".
+  Future<void> _dichiaraArea(Punto partenza) async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await ref
+          .read(dichiaratoreAreaRicercaProvider)
+          .dichiara(
+            uid,
+            codificaGeohash(partenza, CostantiAreaRicerca.precisioneArea),
+          );
+    } on EccezioneLimiteAreaRicerca {
+      rethrow;
+    } catch (e) {
+      _registra('impostaAreaRicerca', e);
     }
   }
 

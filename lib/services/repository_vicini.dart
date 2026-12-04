@@ -59,7 +59,11 @@ abstract interface class RepositoryVicini {
   /// BUG-014: dichiara in `utenti/{uid}.areaRicerca` la cella di 5
   /// caratteri del centro della ricerca (il punto di partenza del luogo
   /// attivo, mai una posizione GPS). Le regole ammettono la query dei
-  /// vicini solo con celle entro 29 km da questa cella. Solo online, con
-  /// attesa massima; lancia `EccezioneProfilo` come le altre operazioni.
+  /// vicini solo con celle entro 29 km da questa cella (e quella degli
+  /// eventi entro 33 km, SEC-014). Solo online, con attesa massima; lancia
+  /// `EccezioneProfilo` come le altre operazioni.
+  /// SEC-015: se la cella è già quella salvata non scrive nulla; se oggi
+  /// l'area è già cambiata 10 volte lancia `EccezioneLimiteAreaRicerca`
+  /// (lib/models/area_ricerca.dart) e l'area resta quella di prima.
   Future<void> impostaAreaRicerca(String uid, String cella);
 }
