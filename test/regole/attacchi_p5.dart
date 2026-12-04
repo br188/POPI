@@ -1755,10 +1755,6 @@ void definisciAttacchiP5() {
             .readAsStringSync();
         expect(sorgente.contains('fileCacheTtl'), isTrue);
       },
-      skip:
-          'SEC-017 aperta (Bassa, designer): la cache delle tessere usa il '
-          'predefinito di 30 giorni. Prova con proxy e cartella temporanea '
-          'dell\'app: non eseguibile qui (nessun telefono).',
     );
   });
 }
