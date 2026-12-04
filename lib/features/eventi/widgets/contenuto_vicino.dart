@@ -85,6 +85,15 @@ List<Widget> righeVicino(
       ),
     ];
   }
+  if (stato.limiteAreaRicerca && stato.voci.isEmpty) {
+    return [
+      const StatoMessaggio(
+        key: Key('eventi_limite_area'),
+        icona: Icons.schedule,
+        titolo: TestiCitta.limiteAreaRicerca,
+      ),
+    ];
+  }
   if (stato.errore != null && stato.voci.isEmpty) {
     return [
       StatoMessaggio(

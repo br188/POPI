@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/area_ricerca.dart';
 import '../models/costanti_vicini.dart';
 import '../models/documento_utente.dart';
 import '../models/profilo.dart';
@@ -15,10 +16,15 @@ class FirestoreRepositoryVicini implements RepositoryVicini {
   FirestoreRepositoryVicini(
     this._db, {
     this._timeout = CostantiVicini.attesaMassima,
-  });
+    DateTime Function()? orologio,
+  }) : _orologio = orologio ?? DateTime.now;
 
   final FirebaseFirestore _db;
   final Duration _timeout;
+
+  /// Ora del telefono, per il giorno del contatore dei cambi di area
+  /// (sostituibile nei test).
+  final DateTime Function() _orologio;
 
   @override
   Future<PaginaVicini> cercaPagina({
@@ -80,16 +86,45 @@ class FirestoreRepositoryVicini implements RepositoryVicini {
   }
 
   @override
-  Future<void> impostaAreaRicerca(String uid, String cella) {
+  Future<void> impostaAreaRicerca(String uid, String cella) async {
     if (!RegExp(r'^[0-9b-hjkmnp-z]{5}$').hasMatch(cella)) {
       throw ArgumentError.value(cella, 'cella', 'geohash di 5 caratteri');
     }
-    return eseguiProtettoProfilo('impostaAreaRicerca', () async {
-      await _db.collection(collezioneUtenti).doc(uid).update({
-        campoAreaRicerca: cella,
-        DocumentoUtente.campoAggiornatoIl: FieldValue.serverTimestamp(),
+    // SEC-015: transazione che legge l'area attuale e il contatore dei
+    // cambi di oggi. Se l'area è già questa non si scrive nulla; se oggi i
+    // cambi sono già 10 si lancia EccezioneLimiteAreaRicerca (fuori da
+    // eseguiProtettoProfilo, che altrimenti la tradurrebbe in "sconosciuto").
+    var limiteRaggiunto = false;
+    await eseguiProtettoProfilo('impostaAreaRicerca', () async {
+      final riferimento = _db.collection(collezioneUtenti).doc(uid);
+      await _db.runTransaction((tx) async {
+        final dati = convertiDateDaFirestore(
+          (await tx.get(riferimento)).data() ?? {},
+        );
+        if (dati[CampiAreaRicerca.campoAreaRicerca] == cella) return;
+        final giorno = dati[CampiAreaRicerca.campoAreaGiorno];
+        final nel = dati[CampiAreaRicerca.campoAreeNelGiorno];
+        final prossimo = contatoreDopoCambioArea(
+          giorno: giorno is DateTime ? giorno : null,
+          nelGiorno: nel is int ? nel : null,
+          ora: _orologio(),
+        );
+        if (prossimo == null) {
+          limiteRaggiunto = true;
+          return;
+        }
+        tx.update(
+          riferimento,
+          datiAreaRicerca(
+            cella: cella,
+            giorno: Timestamp.fromDate(prossimo.giorno),
+            numero: prossimo.numero,
+            oraServer: FieldValue.serverTimestamp(),
+          ),
+        );
       });
     }, timeout: _timeout);
+    if (limiteRaggiunto) throw const EccezioneLimiteAreaRicerca();
   }
 
   @override
@@ -112,7 +147,7 @@ class FirestoreRepositoryVicini implements RepositoryVicini {
 /// BUG-014: campo privato di `utenti/{uid}` con il centro dell'area di
 /// ricerca dei vicini (cella di 5 caratteri). Si sovrascrive a ogni cambio:
 /// resta solo l'ultima area.
-const String campoAreaRicerca = 'areaRicerca';
+const String campoAreaRicerca = CampiAreaRicerca.campoAreaRicerca;
 
 void controllaRichiestaPagina({
   required List<String> celle,
@@ -125,6 +160,21 @@ void controllaRichiestaPagina({
     throw ArgumentError.value(limite, 'limite', 'deve essere 1–50');
   }
 }
+
+/// SEC-015: aggiornamento di `utenti/{uid}` per un cambio di area di
+/// ricerca: la cella, il contatore dei cambi di oggi ([giorno] = mezzanotte
+/// UTC, [numero] = cambi di oggi compreso questo) e `aggiornatoIl`.
+Map<String, Object> datiAreaRicerca({
+  required String cella,
+  required Object giorno,
+  required int numero,
+  required Object oraServer,
+}) => {
+  CampiAreaRicerca.campoAreaRicerca: cella,
+  CampiAreaRicerca.campoAreaGiorno: giorno,
+  CampiAreaRicerca.campoAreeNelGiorno: numero,
+  DocumentoUtente.campoAggiornatoIl: oraServer,
+};
 
 /// Aggiornamento di `utenti/{uid}` per il raggio: il solo campo `raggioKm`
 /// più `aggiornatoIl` = ora del server (le regole lo richiedono, RV11).

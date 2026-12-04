@@ -125,13 +125,26 @@ Map<String, dynamic> _scrittura(
   };
 }
 
+/// Mezzanotte UTC di oggi (giorno del contatore SEC-015).
+DateTime _oggiUtc() {
+  final n = DateTime.now().toUtc();
+  return DateTime.utc(n.year, n.month, n.day);
+}
+
 /// BUG-014: A dichiara il centro dell'area di ricerca nel proprio
 /// documento privato utenti/A (come fa il telefono prima di cercare).
 Future<void> _areaRicerca(String cella) async {
   await _utenteAdmin(_a);
   final s = await _scrivi(
     'utenti/$_a',
-    {'areaRicerca': cella, 'aggiornatoIl': _server},
+    {
+      'areaRicerca': cella,
+      // SEC-015: ogni cambio di area conta nel contatore giornaliero
+      // (documento appena scritto: è il primo cambio di oggi).
+      'areaGiorno': _oggiUtc(),
+      'areeNelGiorno': 1,
+      'aggiornatoIl': _server,
+    },
     _tA,
     aggiornamento: true,
   );

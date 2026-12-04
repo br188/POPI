@@ -314,7 +314,20 @@ class TestiEventi {
 
   // Passo 3
   static const String avvisoLuogoPubblico =
-      'Per la sicurezza di tutti, gli eventi si fanno solo in luoghi pubblici.';
+      'Indica un luogo pubblico: parco, campo, locale. Non la tua casa né '
+      'quella di altri.';
+  // SEC-016: conferma in più se il geocoder dà un civico senza nome di luogo.
+  static const String civicoTitolo = 'Questo è un indirizzo, non un luogo?';
+  static const String civicoTesto =
+      'Il risultato è un numero civico senza il nome di un luogo. Usalo solo '
+      "se è un posto pubblico: l'indirizzo sarà visibile ai papà della zona. "
+      'Non indicare la tua casa né quella di altri.';
+  static const String civicoConferma = 'È un luogo pubblico';
+  static const String civicoAnnulla = 'Scelgo un altro luogo';
+  // SEC-013: nell'ultimo passo di Crea evento.
+  static const String avvisoVisibilitaEvento =
+      "L'evento è visibile ai papà della zona, anche a chi hai bloccato se "
+      'conosce la zona. Non indicare luoghi privati.';
   static const String cercaLuogo = 'Cerca un indirizzo o un luogo';
   static const String cerca = 'Cerca';
   static const String nessunLuogo =

@@ -239,11 +239,18 @@ List<Scr> _invio(
     }),
 ];
 
+// SEC-014 (fix/P5-sicurezza): la query dell'app filtra anche le celle
+// dell'area (`geohash4 in [...]`) e `inizio >=` adesso; senza questi filtri
+// le regole la negano (vedi regole_sicurezza_p5.dart).
 Future<int> _query(String tok, {int? limit, bool filtraStato = true}) =>
     interrogaColl(
       'eventi',
       tok,
-      filtri: [if (filtraStato) ('stato', 'EQUAL', 'attivo')],
+      filtri: [
+        ('geohash4', 'IN', ['u0nd']),
+        if (filtraStato) ('stato', 'EQUAL', 'attivo'),
+        ('inizio', 'GREATER_THAN_OR_EQUAL', ora()),
+      ],
       limit: limit,
     );
 
@@ -876,7 +883,11 @@ void definisciRegoleEventi() {
         return interrogaColl(
           'eventi',
           tB,
-          filtri: [('stato', 'EQUAL', 'rimosso')],
+          filtri: [
+            ('geohash4', 'IN', ['u0nd']),
+            ('stato', 'EQUAL', 'rimosso'),
+            ('inizio', 'GREATER_THAN_OR_EQUAL', ora()),
+          ],
           limit: 20,
         );
       },

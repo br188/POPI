@@ -102,7 +102,8 @@ service cloud.firestore {
       // richieste, con l'id dell'ultimo evento contato).
       return campiUtente().concat(['cittaManuale', 'raggioKm',
         'richiesteGiorno', 'richiesteNelGiorno', 'ultimaRichiesta',
-        'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento', 'areaRicerca']);
+        'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento', 'areaRicerca',
+        'areaGiorno', 'areeNelGiorno']);
     }
 
     // Massimo di nuove richieste di contatto al giorno UTC
@@ -161,6 +162,39 @@ service cloud.firestore {
           && d.eventiNelGiorno == eventiFattiOggi(p) + 1
           && d.eventiNelGiorno <= eventiMassimiAlGiorno()
           && d.get('ultimoEvento', null) is string);
+    }
+
+    // ---------- Contatore dei cambi di area di ricerca (SEC-015) ----------
+
+    // Massimo di cambi di `areaRicerca` al giorno UTC
+    // (CostantiVicini.cambiAreaMassimiAlGiorno). Decisione presa in vece di
+    // Bruno (docs/DECISIONI.md): basta per spostarsi tra qualche città al
+    // giorno, ma non per coprire l'Italia (servono 100–150 aree).
+    function cambiAreaMassimiAlGiorno() {
+      return 10;
+    }
+
+    // Cambi di area già fatti OGGI secondo il documento [dati].
+    function cambiAreaFattiOggi(dati) {
+      return ('areaGiorno' in dati && dati.areaGiorno == request.time.date())
+        ? dati.areeNelGiorno
+        : 0;
+    }
+
+    // Se `areaRicerca` cambia (anche se si toglie), il contatore deve
+    // diventare "oggi" con il numero aumentato esattamente di 1, mai oltre
+    // 10. Se l'area non cambia, il contatore resta com'è (niente salti
+    // indietro né azzeramenti).
+    function contatoreAreaValido() {
+      let d = request.resource.data;
+      let p = resource.data;
+      return d.get('areaRicerca', null) == p.get('areaRicerca', null)
+        ? (d.get('areaGiorno', null) == p.get('areaGiorno', null)
+          && d.get('areeNelGiorno', null) == p.get('areeNelGiorno', null))
+        : (d.get('areaGiorno', null) == request.time.date()
+          && d.get('areeNelGiorno', null) is int
+          && d.areeNelGiorno == cambiAreaFattiOggi(p) + 1
+          && d.areeNelGiorno <= cambiAreaMassimiAlGiorno());
     }
 
     // Raggi di ricerca ammessi (CostantiVicini.raggiAmmessiKm). `is int`
@@ -236,7 +270,8 @@ service cloud.firestore {
         && request.resource.data.creatoIl == request.time
         && request.resource.data.aggiornatoIl == request.time
         && !request.resource.data.keys().hasAny(['richiesteGiorno', 'richiesteNelGiorno',
-          'ultimaRichiesta', 'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento']);
+          'ultimaRichiesta', 'eventiGiorno', 'eventiNelGiorno', 'ultimoEvento',
+          'areaRicerca', 'areaGiorno', 'areeNelGiorno']);
 
       // R11, RP22, RV11, RC16 (contatore) consentiti; RC17 negati; R2, R12, R13, RP23, RV12–RV14 negati.
       allow update: if proprietario(uid)
@@ -247,7 +282,8 @@ service cloud.firestore {
         && consensoAggiornatoCorrettamente('informativaVersione', 'informativaAccettataIl')
         && consensoAggiornatoCorrettamente('terminiVersione', 'terminiAccettatiIl')
         && contatoreRichiesteValido()
-        && contatoreEventiValido();
+        && contatoreEventiValido()
+        && contatoreAreaValido();
 
       // R14: nessuno cancella il proprio documento dal client
       // (lo farà la Cloud Function di eliminazione account in M6).
@@ -515,6 +551,32 @@ service cloud.firestore {
       return exists(mio)
         && get(mio).data.completo == true
         && distanzaQuadra(indiciCella(g), indiciCella(centroRicerca())) <= 29 * 29;
+    }
+
+    // SEC-014: una cella di 4 caratteri di un evento (circa 20 × 28 km)
+    // è nell'area di ricerca se la cella di 5 caratteri più vicina al
+    // centro dell'area, DENTRO quella cella grande, ha il centro entro
+    // 33 km dal centro dell'area. 33 = 25 km di raggio degli eventi
+    // (CostantiEventi.raggioKm) + 3,5 km (il punto di partenza sta nella
+    // cella del centro) + 3,5 km (mezza diagonale della cella di 5 caratteri
+    // scelta) + tolleranza. Le celle di 4 caratteri sono 8 colonne × 4 righe
+    // di celle di 5 caratteri. Non gestisce l'antimeridiano (l'app è per
+    // l'Italia: una query vicino a 180° di longitudine viene negata).
+    function cellaEventoNellAreaDiRicerca(g4) {
+      let mio = /databases/$(database)/documents/profili/$(request.auth.uid);
+      let t = bitGeohash();
+      let a = t[g4[0:1]];
+      let b = t[g4[1:2]];
+      let c = t[g4[2:3]];
+      let d = t[g4[3:4]];
+      let col0 = a[0] * 1024 + b[1] * 256 + c[0] * 32 + d[1] * 8;
+      let riga0 = a[1] * 1024 + b[0] * 128 + c[1] * 32 + d[0] * 4;
+      let centro = indiciCella(centroRicerca());
+      let col = centro[0] < col0 ? col0 : (centro[0] > col0 + 7 ? col0 + 7 : centro[0]);
+      let riga = centro[1] < riga0 ? riga0 : (centro[1] > riga0 + 3 ? riga0 + 3 : centro[1]);
+      return exists(mio)
+        && get(mio).data.completo == true
+        && distanzaQuadra([col, riga], centro) <= 33 * 33;
     }
 
     // Il cambio della zona usa zonaRispettata; qui si limita solo il nome.
@@ -1375,12 +1437,29 @@ service cloud.firestore {
             && !bloccoTra(request.auth.uid, resource.data.organizzatore)));
 
       // RE8: solo query sugli eventi attivi con `limit` al massimo 50
-      // (CostantiEventi.limiteQueryRegole). I blocchi si filtrano sul
-      // telefono (le regole di una query non possono leggere altri documenti
-      // per ogni risultato).
+      // (CostantiEventi.limiteQueryRegole).
+      // SEC-014: la query deve anche filtrare `geohash4 in [...]` con celle
+      // vicine all'area di ricerca dichiarata (cellaEventoNellAreaDiRicerca)
+      // e `inizio >=` un istante non più vecchio di 12 ore (durata massima
+      // di un evento): niente elenco degli eventi d'Italia né dello storico.
+      // SEC-013: una query filtrata per `organizzatore` è ammessa solo sui
+      // propri eventi. Nelle query di una lista `resource.data` contiene
+      // solo i campi vincolati dalla query: se `organizzatore` non è nei
+      // filtri (la query per area dell'app) `get` restituisce il valore
+      // predefinito (il mio uid) e la condizione è vera; se c'è, deve essere
+      // il mio uid. Così "tutti gli eventi di B" non si chiede più, nemmeno
+      // senza blocco. Non si possono invece leggere i blocchi per ogni
+      // evento di una query per area (verificato sull'emulatore: la regola
+      // non conosce l'organizzatore): RISCHIO RESIDUO, chi è bloccato e
+      // conosce la zona di B trova i suoi eventi nella ricerca per area e li
+      // filtra da sé. Il telefono li nasconde (uidBloccatiProvider); il
+      // `get` del singolo evento resta negato (RE7). Vedi docs/SICUREZZA.md.
       allow list: if verificato()
         && request.query.limit <= 50
-        && resource.data.stato == 'attivo';
+        && resource.data.stato == 'attivo'
+        && resource.data.inizio >= request.time - duration.value(12, 'h')
+        && resource.data.get('organizzatore', request.auth.uid) == request.auth.uid
+        && cellaEventoNellAreaDiRicerca(resource.data.geohash4);
 
       // T1 (RE1); RE2–RE6 negati.
       allow create: if verificato()

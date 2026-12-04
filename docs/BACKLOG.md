@@ -138,6 +138,13 @@ passi, branch, modelli, prompt e modifiche al prototipo in
 | P5-R6 | Revisione legale delle informative `2026-12-chat-provvisoria` e `2027-02-eventi-mappe-provvisoria` prima del lancio pubblico | Bruno (con consulente legale) | Alta | Da fare | P5-R4 |
 | P5-R7 | Prova su dispositivo con rete delle mappe vere (OpenFreeMap) a 360 dp e con lettore di schermo: Eventi, Crea evento, dettaglio, chat dell'evento, attribuzione | tester (+ Bruno per il dispositivo) | Alta | Da fare | P5-R3 |
 | P5-R8 | Controllo di sicurezza delle funzioni di P5 (barra della città, zona di casa, eventi, chat dell'evento, mappe, regole RR/RE, Storage) | sicurezza | Alta | Da fare | P5.6 |
+| P5-S1 | SEC-020: informativa `2027-02-eventi-mappe-provvisoria-2` (testi 3.5 e 3.5 bis di `informativa-P5.md`; `VersioniConsensi` e test che citano la stringa precedente) | designer (testi) + sviluppatore (costante) | Alta | Da fare | informativa-P5.md |
+| P5-S2 | SEC-017: `fileCacheTtl` di 7 giorni (e dimensione massima) in `mappa_eventi.dart`, coerente con l'informativa | designer | Media | Da fare | P5-S1 |
+| P5-S3 | SEC-013/016: avvisi in Crea evento (frase della decisione SEC-013 nell'ultimo passo; frase fissa e conferma "civico senza nome di luogo" nel passo "Dove") | designer | Alta | Da fare | DECISIONI 2026-12-04 |
+| P5-S4 | SEC-013/019: frase nella spiegazione del blocco ("anche a chi hai bloccato se conosce la zona", "se partecipate allo stesso evento potreste vedervi") | designer | Media | Da fare | DECISIONI 2026-12-04 |
+| P5-S5 | SEC-018 seconda parte: stile `liberty` negli asset con URL fissati a `tiles.openfreemap.org` (o controllo degli host) | sviluppatore (+ designer per il provider se serve) | Bassa | Da fare | — |
+| P5-S6 | Test: AT18/AT28 documentano il rischio residuo accettato (non devono fallire); test dei testi nuovi (avvisi, informativa 3.5 bis) | tester | Media | Da fare | P5-S1, P5-S3, P5-S4 |
+| P5-S7 | Decidere il piano Blaze e, se sì, Cloud Function di ricerca eventi che esclude i bloccati e chiude la `list` degli eventi (SEC-013, SEC-019); **condizione per la beta pubblica / M7** | Bruno (poi sviluppatore) | Alta | Da fare | Blaze |
 
 ### Affidabilità (trasversale)
 

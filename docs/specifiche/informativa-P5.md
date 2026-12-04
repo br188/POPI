@@ -8,7 +8,9 @@ Autore: project-manager, in vece di Bruno. Destinatario: designer, che copia i t
 ## 1. Versione da usare
 
 `VersioniConsensi.informativa` passa da `2027-01-eventi-provvisoria` a
-**`2027-02-eventi-mappe-provvisoria`**.
+**`2027-02-eventi-mappe-provvisoria-2`** (aggiornata il 2026-12-04 per SEC-020: nuovi paragrafi
+3.5 su "Apri in Mappe" e durata della cache; la versione precedente della bozza era
+`2027-02-eventi-mappe-provvisoria`, già in `testi_legali.dart` e in `VersioniConsensi`).
 
 Motivo: rispetto alla versione precedente (alzata dallo sviluppatore in P5.0a) cambiano due cose
 dichiarate: l'area di ricerca salvata sul server (BUG-014) e le mappe fornite da un servizio
@@ -23,7 +25,8 @@ d'uso restano `2026-12-provvisori`.
 | Zona di casa | Obbligatoria nell'onboarding | Facoltativa e rimovibile |
 | Eventi | Non esistevano | Luogo pubblico, partecipazioni, chat, segnalazioni |
 | Ricerca del luogo di un evento | Non esisteva | Servizio di localizzazione del telefono |
-| Mappe | Nessuna | Mappa degli eventi da un fornitore esterno (OpenFreeMap) |
+| Mappe | Nessuna | Mappa degli eventi da un fornitore esterno (OpenFreeMap), con tessere tenute sul telefono fino a 7 giorni |
+| "Apri in Mappe" | Non esisteva | Il luogo dell'evento si può aprire nell'app di mappe del telefono (dati al suo fornitore) |
 | Elenco dei comuni | Non dichiarato | Dati ISTAT e GeoNames, con attribuzione |
 
 ## 3. Testo dei nuovi paragrafi (da copiare)
@@ -118,7 +121,30 @@ account e non usa cookie di tracciamento.
 nulla.
 
 **Per quanto tempo.** La conservazione dei dati tecnici dipende dal fornitore e dalle sue regole
-([openfreemap.org](https://openfreemap.org)). POPI non salva le tessere in modo permanente.
+([openfreemap.org](https://openfreemap.org)).
+
+**Sul tuo telefono.** Le parti di mappa già viste sono tenute in una memoria temporanea
+dell'app per **al massimo 7 giorni**, per non scaricarle di nuovo, e poi cancellate. Chi ha il
+tuo telefono sbloccato, o una copia dei suoi dati, potrebbe quindi ricostruire quali zone hai
+guardato in quel periodo. Cancellando i dati dell'app (o disinstallandola) la memoria si svuota
+subito. Il testo dice "al massimo 7 giorni": il valore deve coincidere con `fileCacheTtl`
+(SEC-017).
+
+### 3.5 bis. "Apri in Mappe" (app di mappe esterna)
+
+**Cosa.** Nel dettaglio di un evento il pulsante "Apri in Mappe" apre l'app di mappe del tuo
+telefono (per esempio Google Maps o Apple Mappe) con le coordinate del luogo dell'evento. Lo fai
+solo tu, toccando il pulsante: POPI non lo apre mai da sola.
+
+**Perché.** Per aiutarti a raggiungere il luogo dell'evento (art. 6.1.b).
+
+**Chi lo vede.** Da quel momento i dati sono trattati dal fornitore dell'app di mappe che hai
+scelto, secondo le sue regole e non le nostre: può ricevere le coordinate del luogo (che è
+pubblico, vedi 3.3) e, se lo permetti nella sua app, la tua posizione per il percorso. POPI non
+riceve nulla di ritorno e non sa se hai toccato il pulsante.
+
+**Per quanto tempo.** POPI non conserva nulla. La conservazione presso il fornitore dipende
+dalle sue regole.
 
 ### 3.6 Fonti dei dati geografici
 
@@ -134,22 +160,26 @@ delle licenze ISTAT e GeoNames è da verificare a mano (assets/comuni/FONTE.md).
 ## 4. Aggiornamenti alle voci esistenti
 
 - **Dove sono i tuoi dati / Chi li tratta:** aggiungere OpenFreeMap come destinatario esterno
-  (solo IP e area visibile della mappa).
+  (solo IP e area visibile della mappa) e, solo se tocchi "Apri in Mappe", il fornitore
+  dell'app di mappe scelta (coordinate del luogo pubblico dell'evento).
 - **I tuoi diritti:** invariati; aggiungere che togliere la zona di casa ritira il consenso.
 - **Posizione:** ribadire che la posizione esatta non è mai mostrata né salvata; "Usa la mia
   posizione" calcola il comune sul telefono e salva solo la cella approssimata di 3.1.
 
 ## 5. Attività per chi implementa
 
-- **Designer:** copiare i testi in `lib/core/testi/testi_legali.dart`; aggiungere l'attribuzione
-  alla mappa degli eventi e alla pagina Licenze.
-- **Sviluppatore:** aggiornare la costante in `lib/models/versioni_consensi.dart`.
+- **Designer:** copiare i testi in `lib/core/testi/testi_legali.dart`, compresi 3.5 (cache fino
+  a 7 giorni) e 3.5 bis; aggiungere l'attribuzione alla mappa degli eventi e alla pagina
+  Licenze; impostare `fileCacheTtl` a 7 giorni in `mappa_eventi.dart` (SEC-017).
+- **Sviluppatore:** aggiornare la costante in `lib/models/versioni_consensi.dart` a
+  `2027-02-eventi-mappe-provvisoria-2` (**cambia la versione: va applicata**, vedi BACKLOG
+  P5-S1) e i test che citano la stringa precedente.
 - **Tester:** verificare che chi ha accettato `2027-01-eventi-provvisoria` torni alla schermata
   Consensi (stato S3) e che l'attribuzione sia visibile sulla mappa.
 
 ## 6. Criteri di accettazione
 
-1. `VersioniConsensi.informativa` vale `2027-02-eventi-mappe-provvisoria` e un utente con la
+1. `VersioniConsensi.informativa` vale `2027-02-eventi-mappe-provvisoria-2` e un utente con la
    versione precedente è riportato alla schermata Consensi.
 2. L'informativa contiene i paragrafi 3.1 e 3.5 e nomina la cella di circa 5 km e OpenFreeMap.
 3. Nessun testo dell'app dice più che la città che guardi "resta solo sul telefono" senza la
@@ -157,3 +187,5 @@ delle licenze ISTAT e GeoNames è da verificare a mano (assets/comuni/FONTE.md).
 4. La mappa mostra sempre l'attribuzione di 3.6; la pagina Licenze cita OpenStreetMap, ISTAT e
    GeoNames.
 5. L'informativa dice che il luogo di un evento è pubblico e invita a non indicare casa propria.
+6. L'informativa contiene 3.5 bis ("Apri in Mappe") e dice che le tessere restano sul telefono al
+   massimo 7 giorni; `fileCacheTtl` della mappa vale 7 giorni (SEC-017, SEC-020).

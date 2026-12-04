@@ -39,6 +39,26 @@ class _PassoDoveState extends ConsumerState<PassoDove> {
     super.dispose();
   }
 
+  Future<bool?> _confermaCivico() => showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      key: const Key('conferma_civico'),
+      title: const Text(TestiEventi.civicoTitolo),
+      content: const Text(TestiEventi.civicoTesto),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text(TestiEventi.civicoAnnulla),
+        ),
+        FilledButton(
+          key: const Key('conferma_civico_si'),
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text(TestiEventi.civicoConferma),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _sposta(Punto punto, {String nome = ''}) async {
     final errore = await ref
         .read(ricercaLuogoProvider.notifier)
@@ -147,6 +167,10 @@ class _PassoDoveState extends ConsumerState<PassoDove> {
               ].join(' · '),
             ),
             onTap: () async {
+              if (r.nome.isEmpty && r.indirizzo.isNotEmpty) {
+                final ok = await _confermaCivico();
+                if (ok != true || !mounted) return;
+              }
               ref.read(ricercaLuogoProvider.notifier).svuota();
               await _sposta(r.punto, nome: r.nome);
             },

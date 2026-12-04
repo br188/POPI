@@ -1468,3 +1468,71 @@ Capitolo breve su tre ritocchi di P5.
 1. **Informativa.** I paragrafi di `docs/specifiche/informativa-P5.md` (città che guardi con cella di 5 km, zona di casa, eventi, ricerca del luogo, mappe, fonti) sono copiati in `lib/core/testi/testi_legali.dart`. La versione `2027-02-eventi-mappe-provvisoria` vive in `VersioniConsensi`: chi ha la versione precedente torna ai Consensi.
 2. **Mappa.** `MappaEventi` non usa più le immagini di OpenStreetMap. Legge lo stile con `ref.watch(stileMappaProvider)` e disegna `VectorTileLayer` (pacchetto `vector_map_tiles`) dentro la `FlutterMap`. Tre stati: caricamento (indicatore), dati (mappa), errore (riquadro "Mappa non disponibile", indirizzo testuale e "Riprova" che fa `ref.invalidate(stileMappaProvider)`). L'attribuzione `CostantiMappa.attribuzione` è un riquadro in basso a destra, sempre visibile, anche in caricamento e in errore. Nei test si sostituiscono `caricatoreStileProvider` (stile finto) e `costruttoreTessereProvider` (livello vuoto, perché il disegno vettoriale lascia timer attivi).
 3. **Chat dell'evento.** `BarraScrittura` accetta `avviso` (riga fissa "Non condividere telefono o indirizzo.") e `testoVietato` (qui `testoVietatoNellaChatEvento`): se il testo contiene telefono o email il messaggio non parte e compare l'errore in rosso, che sparisce appena si modifica il testo.
+
+## Sicurezza P5 — Perché un filtro sul telefono non è una protezione (controllo P5-R8)
+
+Il controllo di sicurezza degli eventi (registro in `docs/SICUREZZA.md` §8) insegna una regola
+che vale per tutta l'app: **ciò che il telefono nasconde, un client modificato lo vede comunque**.
+
+1. **Il `get` e la `list` sono due porte diverse.** In `firestore.rules` la lettura di un
+   evento singolo (`allow get`) controlla il blocco con l'organizzatore; la query (`allow list`)
+   no, perché le regole di una query non possono leggere un altro documento per ogni risultato.
+   Chi è bloccato non apre l'evento per id, ma lo trova con una query
+   `organizzatore == <uid>`: verificato sull'emulatore (SEC-013).
+2. **Ogni `list` deve restringere il perimetro.** Come per i profili (`cellaNellAreaDiRicerca`),
+   una query sugli eventi dovrebbe essere ammessa solo su celle vicine all'area di ricerca e solo
+   su eventi non ancora passati (SEC-014). Senza, con `startAfter` si scarica tutta la collezione.
+3. **Un limite che si aggira cambiando un campo non è un limite.** Se il centro della ricerca
+   (`areaRicerca`) si riscrive senza freni, il limite di area si aggira area per area: serve un
+   contatore nelle regole, come quello degli eventi creati (SEC-015).
+4. **Le dipendenze parlano con l'esterno.** Una mappa vettoriale scarica stile, tessere e font
+   da host decisi dallo stile stesso e li tiene in cache: ogni host va dichiarato
+   nell'informativa, la versione beta va fissata esatta (SEC-017, SEC-018, SEC-020).
+
+Come provarlo da soli: con gli emulatori accesi (`firebase emulators:exec --project demo-popi
+--only auth,firestore "..."`) si creano due utenti con l'API REST dell'emulatore di Auth, si
+semina un evento e un blocco con il token speciale `owner` (che salta le regole: solo
+sull'emulatore) e si confronta l'esito di `GET eventi/{id}` con quello di `:runQuery`.
+
+## Sicurezza P5 — Le correzioni: eventi nell'area, limite all'area di ricerca (SEC-013…018)
+
+Seguito del capitolo precedente: come si chiudono, senza Cloud Functions, le porte trovate nel
+controllo P5-R8. Branch `fix/P5-sicurezza`.
+
+1. **La query degli eventi resta nella propria zona (SEC-014).** In `firestore.rules`,
+   `allow list` di `eventi/{id}` chiede ora anche:
+   - `cellaEventoNellAreaDiRicerca(resource.data.geohash4)`: una cella di 4 caratteri (circa
+     20 × 28 km) è ammessa se la cella di 5 caratteri più vicina al centro dell'area, dentro
+     di lei, ha il centro entro 33 km da `utenti/{me}.areaRicerca` (25 km di raggio + due mezze
+     diagonali di cella + tolleranza). Il trucco: una cella di 4 caratteri è un blocco di 8 × 4
+     celle di 5, quindi basta "schiacciare" gli indici del centro dentro quel blocco e riusare
+     `distanzaQuadra` dei profili. `test/services/regole_celle_eventi_test.dart` riscrive la
+     formula in Dart e controlla, su 2000 punti di partenza in Italia, che ogni cella chiesta dal
+     telefono (`celleEventiEntroRaggio`) sia ammessa;
+   - `resource.data.inizio >= request.time - 12 h`: la query deve avere un `inizio >=` recente
+     (12 ore = durata massima di un evento), quindi lo storico non si scarica più.
+   Nel telefono `elencoEventiProvider` dichiara l'area prima della query, con lo stesso
+   `dichiaratoreAreaRicercaProvider` dei papà vicini (stessa cella: una sola scrittura).
+2. **Quello che le regole di una query vedono (SEC-013).** In una `list`, `resource.data`
+   contiene solo i campi vincolati dalla query. Se la regola usa `resource.data.organizzatore`
+   e la query non filtra quel campo, l'emulatore risponde "Property organizzatore is undefined":
+   per questo non si possono leggere i blocchi per ogni evento di una ricerca per area. Si usa
+   allora `resource.data.get('organizzatore', request.auth.uid) == request.auth.uid`: senza
+   filtro vale il predefinito (vero), con il filtro deve essere il mio uid. "Tutti gli eventi
+   di B" non si può più chiedere. Rischio residuo (in `docs/DECISIONI.md`): chi è bloccato e
+   conosce la zona di B vede gli eventi futuri di B nella ricerca per area.
+3. **Un contatore per l'area di ricerca (SEC-015).** Stesso schema del contatore delle
+   richieste: `contatoreAreaValido()` vuole che, se `areaRicerca` cambia, `areaGiorno` sia
+   `request.time.date()` e `areeNelGiorno` aumenti esattamente di 1, al massimo 10; se l'area
+   non cambia il contatore resta com'è. Sul telefono `impostaAreaRicerca` legge documento e
+   contatore in una transazione, calcola il prossimo valore con `contatoreDopoCambioArea`
+   (`lib/models/area_ricerca.dart`) e, oltre il limite, lancia `EccezioneLimiteAreaRicerca`.
+   Attenzione a un dettaglio: l'eccezione si lancia *fuori* da `eseguiProtettoProfilo`, che
+   altrimenti la trasformerebbe in un generico "sconosciuto". Gli elenchi la mostrano con il
+   campo `limiteAreaRicerca` dello stato (nessuna query fatta).
+4. **Versioni esatte (SEC-018).** In `pubspec.yaml` `vector_map_tiles: 9.0.0-beta.13` e
+   `vector_tile_renderer: 6.1.0`, senza `^`: un aggiornamento si fa solo a mano, dopo averlo letto.
+5. **Prove.** Casi nuovi in `test/regole/regole_sicurezza_p5.dart` (celle lontane, celle sparse,
+   senza data, data vecchia, query per organizzatore, undicesimo cambio di area, contatore
+   azzerato...) ed esecuzione completa:
+   `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole --concurrency=1"`.
