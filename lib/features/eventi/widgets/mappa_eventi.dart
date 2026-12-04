@@ -18,6 +18,8 @@ final costruttoreTessereProvider = Provider<Widget Function(Style stile)>(
         tileProviders: stile.providers,
         theme: stile.theme,
         sprites: stile.sprites,
+        // SEC-017: tessere in cache al massimo 7 giorni (predefinito: 30).
+        fileCacheTtl: const Duration(days: 7),
       ),
 );
 

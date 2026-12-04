@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_vicini.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../models/errore_profilo.dart';
@@ -92,6 +93,15 @@ class ElencoVicini extends ConsumerWidget {
         for (var i = 0; i < 4; i++) const ScheletroScheda(),
       ];
     }
+    if (stato.erroreSchermoIntero && stato.limiteAreaRicerca) {
+      return [
+        const StatoMessaggio(
+          key: Key('vicini_limite_area'),
+          icona: Icons.schedule,
+          titolo: TestiCitta.limiteAreaRicerca,
+        ),
+      ];
+    }
     if (stato.erroreSchermoIntero) {
       final rete = stato.errore == ErroreProfilo.nessunaRete;
       return [
@@ -121,9 +131,8 @@ class ElencoVicini extends ConsumerWidget {
             header: true,
             child: Text(
               TestiVicini.sezione(voce.key),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.secondary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.secondary),
             ),
           ),
         ),

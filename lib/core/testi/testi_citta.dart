@@ -26,7 +26,8 @@ class TestiCitta {
   static const String doveCerchi = 'Dove cerchi?';
   static const String cercaComune = 'Cerca un comune';
   static const String soloItalia = 'Per ora puoi cercare solo comuni italiani.';
-  static const String nessunComune = 'Nessun comune trovato. Controlla il nome.';
+  static const String nessunComune =
+      'Nessun comune trovato. Controlla il nome.';
   static const String usaPosizione = 'Usa la mia posizione';
   static const String leggoPosizione = 'Sto cercando dove sei…';
   static const String spiegazionePosizione =
@@ -37,14 +38,17 @@ class TestiCitta {
   static String togliRecente(String nome) => 'Togli $nome dai recenti';
   static const String cancellaRecenti = 'Cancella recenti';
   static const String chiudi = 'Chiudi';
+
+  /// SEC-015: troppi cambi di zona in un giorno (nessun "Riprova").
+  static const String limiteAreaRicerca =
+      'Hai cambiato zona molte volte oggi. Potrai cambiarla di nuovo domani.';
   static const String erroreGenerico = 'Qualcosa è andato storto. Riprova.';
   static const String riprova = 'Riprova';
   static const String apriImpostazioni = 'Apri impostazioni';
 
   static String perErrore(ErroreLuogo e) => switch (e) {
     ErroreLuogo.permessoNegato => 'Va bene, cerca il comune per nome.',
-    ErroreLuogo.permessoNegatoPerSempre ||
-    ErroreLuogo.localizzazioneSpenta =>
+    ErroreLuogo.permessoNegatoPerSempre || ErroreLuogo.localizzazioneSpenta =>
       'La posizione è disattivata per POPI. Puoi attivarla nelle '
           'impostazioni o cercare il comune per nome.',
     ErroreLuogo.posizioneNonTrovata =>
