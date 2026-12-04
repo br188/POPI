@@ -6,6 +6,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'attacchi_p5.dart';
 import 'attacchi_s1.dart';
 import 'auth_emulatore.dart';
 import 'emulatore.dart';
@@ -30,5 +31,6 @@ void main() {
   group('Regole eventi RE1-RE26', definisciRegoleEventi);
   group('Sicurezza P5 SEC-013/014/015', definisciRegoleSicurezzaP5);
   group('Attacchi simulati S1 AT1-AT17', definisciAttacchiS1);
+  group('Attacchi simulati P5 AT1 e AT18-AT29', definisciAttacchiP5);
   group('Auth sull\'emulatore', definisciProveAuth);
 }
