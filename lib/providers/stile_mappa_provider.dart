@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 
+import '../services/stile_mappa_asset.dart';
+
 /// Costanti della mappa: fornitore OpenFreeMap (DECISIONI 2026-12-03).
 /// Nessuna chiave API, nessun account.
 abstract final class CostantiMappa {
@@ -18,10 +20,17 @@ abstract final class CostantiMappa {
 /// Funzione che scarica lo stile; sostituibile nei test.
 typedef CaricatoreStile = Future<Style> Function();
 
-/// Come si scarica lo stile in produzione (con StyleReader).
+/// Come si carica lo stile in produzione: prima dall'asset
+/// `assets/mappe/stile_liberty.json` (SEC-018), con ripiego sulla rete
+/// (StyleReader) se l'asset manca o e' vuoto.
 final caricatoreStileProvider = Provider<CaricatoreStile>(
-  (ref) =>
-      () => StyleReader(uri: CostantiMappa.urlStile).read(),
+  (ref) => () async {
+    final testo = await leggiTestoAsset(percorsoStileAsset);
+    if (testo == null) {
+      return StyleReader(uri: CostantiMappa.urlStile).read();
+    }
+    return costruisciStileDaJson(testo);
+  },
 );
 
 /// Stile della mappa, caricato una sola volta e tenuto in memoria.

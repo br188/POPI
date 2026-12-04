@@ -16,7 +16,7 @@ abstract final class VersioniConsensi {
   /// facoltativa e rimovibile, attribuzione ISTAT e GeoNames.
   /// P5 (informativa-P5.md): area di ricerca sul server, eventi, mappe
   /// OpenFreeMap.
-  static const String informativa = '2027-02-eventi-mappe-provvisoria';
+  static const String informativa = '2027-02-eventi-mappe-provvisoria-2';
 
   /// Versione corrente dei termini d'uso (testo provvisorio).
   static const String termini = '2026-12-provvisori';
