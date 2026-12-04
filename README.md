@@ -33,19 +33,18 @@ Dettagli nel [manuale](docs/MANUALE.md) (capitoli P0.5, P0.7, P0.11).
 
 | Agente | Ruolo |
 |---|---|
-| `@project-manager` | Specifiche, criteri di accettazione, roadmap, decisioni per Bruno |
-| `@front-end` | Stile grafico, schermate, componenti, accessibilità |
-| `@back-end` | Firestore, autenticazione, repository, geohash, regole, Cloud Functions |
-| `@tester` | Test e verdetto accettabile / non accettabile |
-| `@security` | Revisione sicurezza e GDPR, verdetto sicura / da correggere |
+| `@project-manager` | Progettazione, specifiche, roadmap, coordinamento |
+| `@designer` | Front end: design system, schermate, widget |
+| `@sviluppatore` | Backend Flutter + Firebase, logica, sicurezza |
+| `@tester` | Verifica funzionalità, test, segnalazione bug |
 
 ### Come partire
 
 Apri una sessione Claude Code (web o locale) su questo repository e scrivi, ad esempio:
 
 1. `@project-manager definisci roadmap e MVP partendo da docs/VISIONE.md e scrivi la specifica della registrazione`
-2. `@back-end prepara modello dati, regole e repository della specifica`
-3. `@front-end realizza le schermate della specifica`
-4. `@tester verifica la funzionalità` e `@security rivedi la modifica`
+2. `@designer proponi le direzioni visive`
+3. `@sviluppatore crea il progetto Flutter e configura Firebase seguendo CLAUDE.md`
+4. `@tester verifica la funzionalità di registrazione`
 
 Gli agenti lavorano su branch e aprono pull request: il merge su `main` lo approvi tu.
