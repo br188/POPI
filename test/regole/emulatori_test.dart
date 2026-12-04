@@ -15,6 +15,7 @@ import 'regole_eventi.dart';
 import 'regole_firestore.dart';
 import 'regole_profilo.dart';
 import 'regole_sicurezza.dart';
+import 'regole_sicurezza_p5.dart';
 import 'regole_zona.dart';
 
 void main() {
@@ -27,6 +28,7 @@ void main() {
   group('Regole blocchi e segnalazioni RB/RG', definisciRegoleSicurezza);
   group('Regole chat RM1-RM17', definisciRegoleChat);
   group('Regole eventi RE1-RE26', definisciRegoleEventi);
+  group('Sicurezza P5 SEC-013/014/015', definisciRegoleSicurezzaP5);
   group('Attacchi simulati S1 AT1-AT17', definisciAttacchiS1);
   group('Auth sull\'emulatore', definisciProveAuth);
 }

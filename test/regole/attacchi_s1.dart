@@ -428,6 +428,9 @@ void definisciAttacchiS1() {
         await commit([
           Scr.aggiorna('utenti/$uidA', {
             'areaRicerca': cella,
+            // SEC-015: primo cambio di area di oggi.
+            'areaGiorno': oggiUtc(),
+            'areeNelGiorno': 1,
             'aggiornatoIl': server,
           }),
         ], tA),
