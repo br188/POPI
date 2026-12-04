@@ -136,7 +136,7 @@ class ModificaProfiloNotifier extends Notifier<StatoModificaProfilo>
     return StatoModificaProfilo(
       originale: profilo,
       cittaManualeOriginale: cittaManuale,
-      bozza: BozzaProfilo.daProfilo(profilo, cittaManuale: cittaManuale),
+      bozza: BozzaProfilo.daProfilo(profilo),
       identitaBloccataFinoA:
           profilo.identitaBloccataFinoA(ref.read(orologioProvider)()),
     );

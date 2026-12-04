@@ -9,17 +9,16 @@ void main() {
     bool maggiorenne = true,
     String informativa = VersioniConsensi.informativa,
     String termini = VersioniConsensi.termini,
-  }) =>
-      DocumentoUtente(
-        maggiorenne: maggiorenne,
-        maggiorenneDichiaratoIl: data,
-        informativaVersione: informativa,
-        informativaAccettataIl: data,
-        terminiVersione: termini,
-        terminiAccettatiIl: data,
-        creatoIl: data,
-        aggiornatoIl: data,
-      );
+  }) => DocumentoUtente(
+    maggiorenne: maggiorenne,
+    maggiorenneDichiaratoIl: data,
+    informativaVersione: informativa,
+    informativaAccettataIl: data,
+    terminiVersione: termini,
+    terminiAccettatiIl: data,
+    creatoIl: data,
+    aggiornatoIl: data,
+  );
 
   group('DocumentoUtente toMap/fromMap', () {
     test('andata e ritorno conserva tutti i valori', () {
@@ -73,7 +72,7 @@ void main() {
 
   test('versioni correnti come da specifica', () {
     // M3-M4 (sicurezza.md §8.3): nuova versione dell'informativa.
-    expect(VersioniConsensi.informativa, '2027-01-citta-provvisoria');
+    expect(VersioniConsensi.informativa, '2027-02-eventi-mappe-provvisoria-2');
     expect(VersioniConsensi.termini, '2026-12-provvisori');
   });
 }

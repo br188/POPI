@@ -9,7 +9,7 @@ import '../../../core/theme/spaziature_app.dart';
 import '../../../providers/chat_provider.dart';
 import '../../../providers/contatti_provider.dart';
 import '../../sicurezza/widgets/dialoghi_sicurezza.dart';
-import 'avatar_altro.dart';
+import '../../profilo/widgets/avatar_altro.dart';
 import 'azioni_contatti.dart';
 
 /// Riga di una richiesta inviata (contatti.md §3.4): foto, nome,
@@ -95,7 +95,9 @@ class RigaContatto extends ConsumerWidget {
         p?.nomeVisualizzato ??
         (nonDisponibile ? TestiContatti.profiloNonDisponibile : '');
     final nomeAzioni = nomeOSegnaposto(p?.nomeVisualizzato);
-    final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
+    final zona = p == null
+        ? ''
+        : TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     final chatId = ref.watch(chatDirettaConProvider(voce.uid));
     return Semantics(
       container: true,

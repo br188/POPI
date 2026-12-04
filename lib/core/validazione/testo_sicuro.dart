@@ -76,16 +76,25 @@ final RegExp _contenutoVietato = RegExp(
   unicode: true,
 );
 
+/// Solo email e numeri di telefono (anche camuffati), senza i link: per la
+/// chat dell'evento (decisione P5.3). Stessa espressione di `emailOTelefono`
+/// in firestore.rules.
+final RegExp _emailOTelefono = RegExp(
+  '[@\\uFF20\\uFE6B]'
+  '|\\bchiocciola\\b'
+  '|[(\\[][\\s\\p{Z}]*at[\\s\\p{Z}]*[)\\]]'
+  '|$_cifra(?:$_sep$_cifra){5}',
+  caseSensitive: false,
+  unicode: true,
+);
+
 /// Un tag HTML: `<` seguito da una lettera, `/`, `!` o `?` (es. `<script>`,
 /// `</b>`, `<!--`). "<3" (il cuore) e "a < b" restano ammessi.
 final RegExp _tagHtml = RegExp(r'<[a-zA-Z/!?]');
 
 /// Un carattere che si vede: non uno spazio (di nessun tipo), non ZWJ/ZWNJ,
 /// non un selettore di variante (U+FE0E, U+FE0F).
-final RegExp _visibile = RegExp(
-  r'[^\s\p{Z}\u200C\u200D︎️]',
-  unicode: true,
-);
+final RegExp _visibile = RegExp(r'[^\s\p{Z}\u200C\u200D︎️]', unicode: true);
 
 /// `true` se [testo] contiene almeno un carattere vietato (controllo, bidi,
 /// invisibile). L'a capo non conta.
@@ -102,6 +111,11 @@ String togliCaratteriVietati(String testo) =>
 /// dove i link sono ammessi).
 bool contieneContattoOCamuffato(String testo) =>
     _contenutoVietato.hasMatch(testo);
+
+/// `true` se [testo] contiene un'email o un numero di telefono, anche
+/// camuffati, ma NON per i link. Usato nella chat dell'evento, dove
+/// scrivono papà che non sono contatti tra loro (decisione P5.3).
+bool contieneEmailOTelefono(String testo) => _emailOTelefono.hasMatch(testo);
 
 /// `true` se [testo] contiene un tag HTML (vedi [_tagHtml]).
 bool contieneTagHtml(String testo) => _tagHtml.hasMatch(testo);

@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_profilo.dart';
 import '../../../core/testi/testi_vicini.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../models/papa_vicino.dart';
+import '../../../providers/citta_provider.dart';
 import '../../../providers/profilo_provider.dart';
 import '../../../providers/servizi_provider.dart';
 import '../../../providers/vicini_provider.dart';
@@ -151,6 +153,7 @@ class _Corpo extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final luogo = ref.watch(luogoAttivoProvider.select((a) => a.value?.luogo));
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
     final p = papa.profilo;
@@ -190,7 +193,7 @@ class _Corpo extends ConsumerWidget {
                 ),
               ),
               Text(
-                TestiVicini.zona(p.citta, p.quartiere),
+                TestiVicini.zona(p.cittaCasa ?? '', p.quartiere),
                 textAlign: TextAlign.center,
                 style: tema.textTheme.bodyLarge?.copyWith(
                   color: colori.onSurfaceVariant,
@@ -205,7 +208,7 @@ class _Corpo extends ConsumerWidget {
                     const SizedBox(width: SpaziatureApp.xs),
                     Flexible(
                       child: Text(
-                        TestiVicini.distanzaScheda(papa.fascia!),
+                        TestiCitta.distanzaScheda(papa.fascia!, luogo),
                         textAlign: TextAlign.center,
                         style: tema.textTheme.bodyLarge?.copyWith(
                           color: colori.primary,

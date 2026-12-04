@@ -10,17 +10,23 @@ import '../../features/auth/screens/recupero_password_screen.dart';
 import '../../features/auth/screens/registrati_screen.dart';
 import '../../features/auth/screens/testo_legale_screen.dart';
 import '../../features/auth/screens/verifica_email_screen.dart';
+import '../../features/chat/screens/conversazione_evento_screen.dart';
 import '../../features/chat/screens/conversazione_screen.dart';
 import '../../features/chat/screens/messaggi_screen.dart';
 import '../../features/contatti/screens/contatti_screen.dart';
+import '../../features/eventi/screens/dettaglio_evento_screen.dart';
+import '../../features/eventi/screens/eventi_screen.dart';
+import '../../features/eventi/screens/modulo_evento_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/widgets/guscio_app.dart';
 import '../../features/sicurezza/screens/bloccati_screen.dart';
 import '../../features/vicini/screens/affidabilita_screen.dart';
+import '../../features/profilo/screens/zona_casa_screen.dart';
 import '../../features/vicini/screens/scheda_papa_screen.dart';
 import '../../features/profilo/screens/modifica_profilo_screen.dart';
 import '../../features/profilo/screens/onboarding_screen.dart';
 import '../../features/profilo/screens/profilo_screen.dart';
+import '../../models/evento.dart' show prefissoChatEvento;
 import '../../models/stato_accesso.dart';
 import '../../models/tipo_testo_legale.dart';
 import '../../providers/stato_accesso_provider.dart';
@@ -86,6 +92,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const HomeScreen(),
           ),
           GoRoute(
+            path: Percorsi.eventi,
+            builder: (context, state) => const EventiScreen(),
+          ),
+          GoRoute(
             path: Percorsi.messaggi,
             builder: (context, state) => const MessaggiScreen(),
           ),
@@ -106,6 +116,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ModificaProfiloScreen(),
       ),
       GoRoute(
+        path: Percorsi.zonaCasa,
+        builder: (context, state) => const ZonaCasaScreen(),
+      ),
+      GoRoute(
         path: Percorsi.contatti,
         builder: (context, state) => const ContattiScreen(),
       ),
@@ -113,10 +127,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Percorsi.bloccati,
         builder: (context, state) => const BloccatiScreen(),
       ),
+      // Creazione dell'evento (M5): a tutto schermo, sopra il guscio.
+      GoRoute(
+        path: Percorsi.eventoNuovo,
+        builder: (context, state) => const ModuloEventoScreen(),
+      ),
+      GoRoute(
+        path: Percorsi.evento,
+        builder: (context, state) => DettaglioEventoScreen(
+          id: state.pathParameters['id']!,
+          messaggioIniziale: state.extra is String
+              ? state.extra! as String
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: Percorsi.eventoModifica,
+        builder: (context, state) =>
+            ModuloEventoScreen(id: state.pathParameters['id']),
+      ),
       GoRoute(
         path: Percorsi.chat,
-        builder: (context, state) =>
-            ConversazioneScreen(chatId: state.pathParameters['chatId']!),
+        builder: (context, state) {
+          final id = state.pathParameters['chatId']!;
+          // La chat di un evento (`evento_{id}`) usa la stessa struttura di
+          // quella 1:1, con i nomi degli autori sopra le bolle.
+          return id.startsWith(prefissoChatEvento)
+              ? ConversazioneEventoScreen(chatId: id)
+              : ConversazioneScreen(chatId: id);
+        },
       ),
       GoRoute(
         path: Percorsi.papa,

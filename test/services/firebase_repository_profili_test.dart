@@ -22,44 +22,54 @@ DatiProfilo dati({
   String presentazione = '',
   bool visibile = true,
   List<String> interessi = const ['calcio', 'bici'],
-}) =>
-    DatiProfilo(
-      nomeVisualizzato: nome,
-      presentazione: presentazione,
-      interessi: interessi,
-      figliNumero: 2,
-      figliFasce: const ['3-5', '6-10'],
-      visibile: visibile,
-    );
+}) => DatiProfilo(
+  nomeVisualizzato: nome,
+  presentazione: presentazione,
+  interessi: interessi,
+  figliNumero: 2,
+  figliFasce: const ['3-5', '6-10'],
+  visibile: visibile,
+);
 
 void main() {
   group('datiCreazioneProfilo (§3.6, §5.5)', () {
-    test('tutti e soli i 17 campi, completo, non sospeso, date = ora server', () {
-      final m = datiCreazioneProfilo(dati(), 'ORA', conFoto: false);
-      expect(m.keys.toSet(), Profilo.campi.toSet());
-      // P5.0 (RR1, CR15): il profilo nasce senza zona di casa.
-      for (final campo in ['citta', 'paese', 'geohash', 'quartiere',
-          'zonaCambiataIl']) {
-        expect(m[campo], isNull, reason: campo);
-      }
-      expect(m['completo'], isTrue);
-      expect(m['sospeso'], isFalse);
-      expect(m['visibile'], isTrue);
-      expect(m['fotoAggiornataIl'], isNull);
-      expect(m['creatoIl'], 'ORA');
-      expect(m['aggiornatoIl'], 'ORA');
-      expect(m['identitaCambiataIl'], 'ORA');
-    });
+    test(
+      'tutti e soli i 17 campi, completo, non sospeso, date = ora server',
+      () {
+        final m = datiCreazioneProfilo(dati(), 'ORA', conFoto: false);
+        expect(m.keys.toSet(), Profilo.campi.toSet());
+        // P5.0 (RR1, CR15): il profilo nasce senza zona di casa.
+        for (final campo in [
+          'citta',
+          'paese',
+          'geohash',
+          'quartiere',
+          'zonaCambiataIl',
+        ]) {
+          expect(m[campo], isNull, reason: campo);
+        }
+        expect(m['completo'], isTrue);
+        expect(m['sospeso'], isFalse);
+        expect(m['visibile'], isTrue);
+        expect(m['fotoAggiornataIl'], isNull);
+        expect(m['creatoIl'], 'ORA');
+        expect(m['aggiornatoIl'], 'ORA');
+        expect(m['identitaCambiataIl'], 'ORA');
+      },
+    );
 
     test('con foto: fotoAggiornataIl = ora server', () {
-      expect(datiCreazioneProfilo(dati(), 'ORA', conFoto: true)['fotoAggiornataIl'],
-          'ORA');
+      expect(
+        datiCreazioneProfilo(dati(), 'ORA', conFoto: true)['fotoAggiornataIl'],
+        'ORA',
+      );
     });
 
     test('CP25: figli non detti -> figliNumero null e figliFasce []', () {
-      final d = const BozzaProfilo(nome: 'Luca', interessi: ['bici'])
-          .copia(zona: null)
-          .saltaFigli();
+      final d = const BozzaProfilo(
+        nome: 'Luca',
+        interessi: ['bici'],
+      ).saltaFigli();
       expect(d.figliNumero, isNull);
       expect(d.figliFasce, isEmpty);
     });
@@ -68,11 +78,17 @@ void main() {
   group('datiAggiornamentoProfilo (§3.8, §7.8)', () {
     final originale = profiloCompleto();
 
-    test('solo la presentazione: campo cambiato + aggiornatoIl, niente identità', () {
-      final m = datiAggiornamentoProfilo(
-          originale, dati(presentazione: 'Ciao'), 'ORA');
-      expect(m, {'presentazione': 'Ciao', 'aggiornatoIl': 'ORA'});
-    });
+    test(
+      'solo la presentazione: campo cambiato + aggiornatoIl, niente identità',
+      () {
+        final m = datiAggiornamentoProfilo(
+          originale,
+          dati(presentazione: 'Ciao'),
+          'ORA',
+        );
+        expect(m, {'presentazione': 'Ciao', 'aggiornatoIl': 'ORA'});
+      },
+    );
 
     test('nome cambiato: anche identitaCambiataIl', () {
       final m = datiAggiornamentoProfilo(originale, dati(nome: 'Marco'), 'ORA');
@@ -82,25 +98,46 @@ void main() {
 
     test('P5.0: la zona non passa dall\'aggiornamento del profilo', () {
       final m = datiAggiornamentoProfilo(originale, dati(nome: 'Marco'), 'ORA');
-      for (final campo in ['citta', 'paese', 'geohash', 'quartiere',
-          'zonaCambiataIl']) {
+      for (final campo in [
+        'citta',
+        'paese',
+        'geohash',
+        'quartiere',
+        'zonaCambiataIl',
+      ]) {
         expect(m.containsKey(campo), isFalse, reason: campo);
       }
-      final v = datiAggiornamentoProfilo(originale, dati(visibile: false), 'ORA');
+      final v = datiAggiornamentoProfilo(
+        originale,
+        dati(visibile: false),
+        'ORA',
+      );
       expect(v, {'visibile': false, 'aggiornatoIl': 'ORA'});
     });
 
     test('foto nuova -> ora server; rimossa -> null solo se c\'era', () {
       expect(
-          datiAggiornamentoProfilo(originale, dati(), 'ORA',
-              foto: CambioFoto.nuova)['fotoAggiornataIl'],
-          'ORA');
+        datiAggiornamentoProfilo(
+          originale,
+          dati(),
+          'ORA',
+          foto: CambioFoto.nuova,
+        )['fotoAggiornataIl'],
+        'ORA',
+      );
       expect(
-          modificheProfilo(originale, dati(), foto: CambioFoto.rimossa), isEmpty);
-      final conFoto =
-          profiloCompleto(fotoAggiornataIl: DateTime.utc(2026, 12, 1));
-      final m = datiAggiornamentoProfilo(conFoto, dati(), 'ORA',
-          foto: CambioFoto.rimossa);
+        modificheProfilo(originale, dati(), foto: CambioFoto.rimossa),
+        isEmpty,
+      );
+      final conFoto = profiloCompleto(
+        fotoAggiornataIl: DateTime.utc(2026, 12, 1),
+      );
+      final m = datiAggiornamentoProfilo(
+        conFoto,
+        dati(),
+        'ORA',
+        foto: CambioFoto.rimossa,
+      );
       expect(m.containsKey('fotoAggiornataIl'), isTrue);
       expect(m['fotoAggiornataIl'], isNull);
     });
@@ -145,10 +182,13 @@ void main() {
 
     test('quartiere solo dalla posizione e con l\'interruttore acceso', () {
       expect(
-          datiImpostaZona(posizione, 'ORA', mostraQuartiere: false)['quartiere'],
-          isNull);
-      expect(datiImpostaZona(manuale, 'ORA', mostraQuartiere: true)['quartiere'],
-          isNull);
+        datiImpostaZona(posizione, 'ORA', mostraQuartiere: false)['quartiere'],
+        isNull,
+      );
+      expect(
+        datiImpostaZona(manuale, 'ORA', mostraQuartiere: true)['quartiere'],
+        isNull,
+      );
     });
 
     test('datiTogliZona: tutto a null, zonaCambiataIl invariato (RR6)', () {
@@ -163,37 +203,70 @@ void main() {
   });
 
   test('datiCittaManuale: solo cittaManuale e aggiornatoIl', () {
-    expect(datiCittaManuale(true, 'ORA'),
-        {'cittaManuale': true, 'aggiornatoIl': 'ORA'});
+    expect(datiCittaManuale(true, 'ORA'), {
+      'cittaManuale': true,
+      'aggiornatoIl': 'ORA',
+    });
   });
 
   group('traduciErroreProfilo', () {
     test('rete e timeout -> nessunaRete; permission-denied -> sconosciuto', () {
       expect(
-          traduciErroreProfilo(
-              'x', FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')),
-          ErroreProfilo.nessunaRete);
+        traduciErroreProfilo(
+          'x',
+          FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+        ),
+        ErroreProfilo.nessunaRete,
+      );
       expect(
-          traduciErroreProfilo('x',
-              FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded')),
-          ErroreProfilo.nessunaRete);
-      expect(traduciErroreProfilo('x', TimeoutException('t')),
-          ErroreProfilo.nessunaRete);
+        traduciErroreProfilo(
+          'x',
+          FirebaseException(
+            plugin: 'firebase_storage',
+            code: 'retry-limit-exceeded',
+          ),
+        ),
+        ErroreProfilo.nessunaRete,
+      );
       expect(
-          traduciErroreProfilo('x',
-              FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
-          ErroreProfilo.sconosciuto);
-      expect(traduciErroreProfilo('x', StateError('?')), ErroreProfilo.sconosciuto);
-    });
-
-    test('eseguiProtettoProfilo: timeout -> EccezioneProfilo(nessunaRete)', () async {
-      await expectLater(
-        eseguiProtettoProfilo('lenta', () => Completer<void>().future,
-            timeout: const Duration(milliseconds: 10)),
-        throwsA(isA<EccezioneProfilo>()
-            .having((e) => e.errore, 'e', ErroreProfilo.nessunaRete)),
+        traduciErroreProfilo('x', TimeoutException('t')),
+        ErroreProfilo.nessunaRete,
+      );
+      expect(
+        traduciErroreProfilo(
+          'x',
+          FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'permission-denied',
+          ),
+        ),
+        ErroreProfilo.sconosciuto,
+      );
+      expect(
+        traduciErroreProfilo('x', StateError('?')),
+        ErroreProfilo.sconosciuto,
       );
     });
+
+    test(
+      'eseguiProtettoProfilo: timeout -> EccezioneProfilo(nessunaRete)',
+      () async {
+        await expectLater(
+          eseguiProtettoProfilo(
+            'lenta',
+            () => Completer<void>().future,
+            timeout: const Duration(milliseconds: 10),
+          ),
+          throwsA(
+            isA<EccezioneProfilo>().having(
+              (e) => e.errore,
+              'e',
+              ErroreProfilo.nessunaRete,
+            ),
+          ),
+        );
+      },
+    );
   });
 
   test('percorso della foto fisso', () {
@@ -202,16 +275,24 @@ void main() {
 
   group('luogoDaPlacemark (§4.3)', () {
     test('locality, in mancanza subAdministrativeArea; paese maiuscolo; vuoti -> null', () {
-      final a = luogoDaPlacemark(geo.Placemark(
+      final a = luogoDaPlacemark(
+        geo.Placemark(
           locality: 'Milano',
           subLocality: 'Brera',
           subAdministrativeArea: 'Città Metropolitana di Milano',
-          isoCountryCode: 'it'));
+          isoCountryCode: 'it',
+        ),
+      );
       expect(a.citta, 'Milano');
       expect(a.quartiere, 'Brera');
       expect(a.paese, 'IT');
-      final b = luogoDaPlacemark(geo.Placemark(
-          locality: ' ', subLocality: '', subAdministrativeArea: 'Sondrio'));
+      final b = luogoDaPlacemark(
+        geo.Placemark(
+          locality: ' ',
+          subLocality: '',
+          subAdministrativeArea: 'Sondrio',
+        ),
+      );
       expect(b.citta, 'Sondrio');
       expect(b.quartiere, isNull);
       expect(b.paese, isNull);

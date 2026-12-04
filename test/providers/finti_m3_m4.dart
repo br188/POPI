@@ -13,6 +13,7 @@ import 'package:popi/providers/servizi_provider.dart';
 import 'finti_chat.dart';
 import 'finti_citta.dart';
 import 'finti_contatti.dart';
+import 'finti_eventi.dart';
 
 export 'finti_chat.dart';
 export 'finti_citta.dart';
@@ -24,7 +25,9 @@ class FintiM3M4 {
     RepositoryContattiFinto? contatti,
     RepositorySicurezzaFinto? sicurezza,
     RepositoryChatFinto? chat,
-  }) : contatti = contatti ?? RepositoryContattiFinto() {
+    RepositoryEventiFinto? eventi,
+  }) : contatti = contatti ?? RepositoryContattiFinto(),
+       eventi = eventi ?? RepositoryEventiFinto() {
     this.sicurezza =
         sicurezza ?? RepositorySicurezzaFinto(contatti: this.contatti);
     this.chat = chat ?? RepositoryChatFinto(contatti: this.contatti);
@@ -40,12 +43,18 @@ class FintiM3M4 {
   final RepositoryComuniFinto comuni = RepositoryComuniFinto();
   final PreferenzeLocaliFinte preferenze = PreferenzeLocaliFinte();
 
+  /// P5.2 (adattamento dello sviluppatore): eventi in memoria, vuoti. Il
+  /// numero della barra (`totaleDaLeggereProvider`) ora conta anche le chat
+  /// degli eventi con il pallino.
+  final RepositoryEventiFinto eventi;
+
   List<Override> get override => [
     repositoryContattiProvider.overrideWithValue(contatti),
     repositorySicurezzaProvider.overrideWithValue(sicurezza),
     repositoryChatProvider.overrideWithValue(chat),
     repositoryComuniProvider.overrideWithValue(comuni),
     preferenzeLocaliProvider.overrideWithValue(preferenze),
+    repositoryEventiProvider.overrideWithValue(eventi),
   ];
 }
 

@@ -8,7 +8,7 @@ import '../../../core/testi/testi_vicini.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../providers/contatti_provider.dart';
 import '../../sicurezza/widgets/dialoghi_sicurezza.dart';
-import 'avatar_altro.dart';
+import '../../profilo/widgets/avatar_altro.dart';
 import 'azioni_contatti.dart';
 
 /// Scheda di una richiesta ricevuta (contatti.md §3.3): foto, nome, zona,
@@ -27,7 +27,9 @@ class SchedaRichiesta extends ConsumerWidget {
         ? (voce.profilo.isLoading ? '' : TestiContatti.profiloNonDisponibile)
         : p.nomeVisualizzato;
     final nomeAzioni = nomeOSegnaposto(p?.nomeVisualizzato);
-    final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
+    final zona = p == null
+        ? ''
+        : TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     final saluto = voce.documento.saluto.trim();
     final inCorso = ref.watch(
       azioneContattoProvider(voce.uid).select((s) => s.inCorso != null),

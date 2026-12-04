@@ -70,7 +70,8 @@ void main() {
       attesi.forEach((fase, casa) {
         for (final p in _tuttiIPercorsi) {
           final esito = reindirizzamento(_stato(fase), p);
-          final consentito = p == casa ||
+          final consentito =
+              p == casa ||
               (fase != FaseAccesso.caricamento &&
                   (p == Percorsi.informativa || p == Percorsi.termini));
           expect(esito, consentito ? isNull : casa, reason: '${fase.name} $p');
@@ -115,7 +116,9 @@ void main() {
       expect(find.byType(BenvenutoScreen), findsOneWidget);
     });
 
-    testWidgets('S2 mostra Verifica email anche chiedendo /home', (tester) async {
+    testWidgets('S2 mostra Verifica email anche chiedendo /home', (
+      tester,
+    ) async {
       final (router, _) = await avvia(tester, _stato(FaseAccesso.daVerificare));
       router.go(Percorsi.home);
       await tester.pumpAndSettle();
@@ -123,12 +126,16 @@ void main() {
     });
 
     testWidgets('S3 mostra Consensi e consente l\'informativa', (tester) async {
-      final (router, _) = await avvia(tester, _stato(FaseAccesso.senzaConsensi));
+      final (router, _) = await avvia(
+        tester,
+        _stato(FaseAccesso.senzaConsensi),
+      );
       expect(find.byType(ConsensiScreen), findsOneWidget);
       router.push(Percorsi.informativa);
       await tester.pumpAndSettle();
-      final schermata =
-          tester.widget<TestoLegaleScreen>(find.byType(TestoLegaleScreen));
+      final schermata = tester.widget<TestoLegaleScreen>(
+        find.byType(TestoLegaleScreen),
+      );
       expect(schermata.tipo, TipoTestoLegale.informativa);
     });
 
@@ -141,13 +148,16 @@ void main() {
       final (router, _) = await avvia(tester, const StatoAccesso.ospite());
       router.push(Percorsi.recuperoPassword, extra: 'papa@esempio.it');
       await tester.pumpAndSettle();
-      final schermata = tester
-          .widget<RecuperoPasswordScreen>(find.byType(RecuperoPasswordScreen));
+      final schermata = tester.widget<RecuperoPasswordScreen>(
+        find.byType(RecuperoPasswordScreen),
+      );
       expect(schermata.emailIniziale, 'papa@esempio.it');
     });
   });
 
-  testWidgets('cambio di stato: da S4 a S1 porta a Benvenuto (uscita)', (tester) async {
+  testWidgets('cambio di stato: da S4 a S1 porta a Benvenuto (uscita)', (
+    tester,
+  ) async {
     // Il flusso degli stati è sostituito da uno StreamController controllato dal test.
     final flusso = StreamController<StatoAccesso>();
     addTearDown(flusso.close);

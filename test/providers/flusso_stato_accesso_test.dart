@@ -14,10 +14,16 @@ import 'finti_accesso.dart';
 import 'finti_profilo.dart';
 
 void main() {
-  const daVerificare =
-      UtenteAuth(uid: 'u', email: 'a@b.it', emailVerificata: false);
-  const verificato =
-      UtenteAuth(uid: 'u', email: 'a@b.it', emailVerificata: true);
+  const daVerificare = UtenteAuth(
+    uid: 'u',
+    email: 'a@b.it',
+    emailVerificata: false,
+  );
+  const verificato = UtenteAuth(
+    uid: 'u',
+    email: 'a@b.it',
+    emailVerificata: true,
+  );
 
   late StreamController<UtenteAuth?> utenti;
   late StreamController<DocumentoUtente?> documento;
@@ -116,9 +122,10 @@ void main() {
       tempo.elapse(const Duration(seconds: 9));
       expect(emessi.last.errore, isNull);
       tempo.elapse(const Duration(seconds: 2));
-      expect(emessi.last, const StatoAccesso.caricamento(
-        errore: ErroreAccesso.nessunaRete,
-      ));
+      expect(
+        emessi.last,
+        const StatoAccesso.caricamento(errore: ErroreAccesso.nessunaRete),
+      );
       utenti.add(null);
       tempo.flushMicrotasks();
       expect(fasi().last, FaseAccesso.ospite);
@@ -158,19 +165,24 @@ void main() {
       });
     });
 
-    test('CP8: profilo che non arriva entro 10 s -> S0 con nessunaRete, mai S4', () {
-      fakeAsync((tempo) {
-        finoAiConsensi(tempo);
-        tempo.elapse(const Duration(seconds: 11));
-        expect(fasi(), isNot(contains(FaseAccesso.profiloDaCompletare)));
-        expect(emessi.last,
-            const StatoAccesso.caricamento(errore: ErroreAccesso.nessunaRete));
-        profilo.add(profiloCompleto());
-        tempo.flushMicrotasks();
-        expect(fasi().last, FaseAccesso.attivo);
-        ascolto.cancel();
-      });
-    });
+    test(
+      'CP8: profilo che non arriva entro 10 s -> S0 con nessunaRete, mai S4',
+      () {
+        fakeAsync((tempo) {
+          finoAiConsensi(tempo);
+          tempo.elapse(const Duration(seconds: 11));
+          expect(fasi(), isNot(contains(FaseAccesso.profiloDaCompletare)));
+          expect(
+            emessi.last,
+            const StatoAccesso.caricamento(errore: ErroreAccesso.nessunaRete),
+          );
+          profilo.add(profiloCompleto());
+          tempo.flushMicrotasks();
+          expect(fasi().last, FaseAccesso.attivo);
+          ascolto.cancel();
+        });
+      },
+    );
 
     test('errore nella lettura del profilo -> S0 con errore, mai S4', () {
       fakeAsync((tempo) {

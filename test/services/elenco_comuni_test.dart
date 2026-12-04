@@ -23,8 +23,9 @@ void main() {
   group('ricerca sull\'elenco di prova', () {
     final elenco = ElencoComuni(comuniDiProva);
 
-    List<String> nomi(String testo) =>
-        [for (final c in elenco.cerca(testo)) c.nomeConProvincia];
+    List<String> nomi(String testo) => [
+      for (final c in elenco.cerca(testo)) c.nomeConProvincia,
+    ];
 
     test('CR3: "rom" -> Roma (RM) per primo, poi gli altri', () {
       expect(nomi('rom').first, 'Roma (RM)');
@@ -76,11 +77,14 @@ void main() {
     test('perCodice e perNome (anche una forma del bilingue)', () {
       expect(elenco.perCodice('015146')!.nome, 'Milano');
       expect(elenco.perCodice('999999'), isNull);
-      expect(elenco.perNome('Bolzano', vicinoA: const Punto(46.5, 11.3))!.codice,
-          '021008');
       expect(
-          elenco.perNome('Calliano', vicinoA: const Punto(45.9, 11.1))!.provincia,
-          'TN');
+        elenco.perNome('Bolzano', vicinoA: const Punto(46.5, 11.3))!.codice,
+        '021008',
+      );
+      expect(
+        elenco.perNome('Calliano', vicinoA: const Punto(45.9, 11.1))!.provincia,
+        'TN',
+      );
     });
 
     test('piuVicino: dal centro della cella u0nd9 è Milano', () {
@@ -94,7 +98,8 @@ void main() {
     late ElencoComuni elenco;
     setUpAll(() {
       elenco = ElencoComuni.daJson(
-          File('assets/comuni/comuni_it.json').readAsStringSync());
+        File('assets/comuni/comuni_it.json').readAsStringSync(),
+      );
     });
 
     test('circa 7900 comuni, codici unici di 6 cifre, tutti in Italia', () {
@@ -103,13 +108,20 @@ void main() {
       expect(elenco.perCodice('058091')!.provincia, 'RM');
     });
 
-    test('CR3 sull\'elenco vero: "rom" -> Roma (RM) primo; "forli" -> Forlì', () {
-      expect(elenco.cerca('rom').first.nomeConProvincia, 'Roma (RM)');
-      expect(elenco.cerca('forli').first.nome, 'Forlì');
-      expect(elenco.cerca('sant agata'), isNotEmpty);
-      expect(elenco.cerca('sant agata').every((c) => c.nome.startsWith("Sant'Agata")),
-          isTrue);
-    });
+    test(
+      'CR3 sull\'elenco vero: "rom" -> Roma (RM) primo; "forli" -> Forlì',
+      () {
+        expect(elenco.cerca('rom').first.nomeConProvincia, 'Roma (RM)');
+        expect(elenco.cerca('forli').first.nome, 'Forlì');
+        expect(elenco.cerca('sant agata'), isNotEmpty);
+        expect(
+          elenco
+              .cerca('sant agata')
+              .every((c) => c.nome.startsWith("Sant'Agata")),
+          isTrue,
+        );
+      },
+    );
 
     test('CR10: la posizione di riferimento cade nella cella u0nd9 e il comune è Milano', () {
       expect(codificaGeohash(const Punto(45.4642035, 9.189982), 5), 'u0nd9');

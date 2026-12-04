@@ -4,16 +4,19 @@ import '../services/firebase_repository_profili.dart';
 import '../services/firebase_servizio_accesso.dart';
 import '../services/firestore_repository_chat.dart';
 import '../services/firestore_repository_contatti.dart';
+import '../services/firestore_repository_eventi.dart';
 import '../services/firestore_repository_sicurezza.dart';
 import '../services/firestore_repository_utenti.dart';
 import '../services/firestore_repository_vicini.dart';
 import '../services/geolocator_servizio_posizione.dart';
 import '../services/elenco_comuni.dart';
 import '../services/piattaforma_servizio_geocodifica.dart';
+import '../services/piattaforma_servizio_luogo.dart';
 import '../services/preferenze_locali.dart';
 import '../services/repository_comuni.dart';
 import '../services/repository_chat.dart';
 import '../services/repository_contatti.dart';
+import '../services/repository_eventi.dart';
 import '../services/repository_profili.dart';
 import '../services/repository_sicurezza.dart';
 import '../services/repository_utenti.dart';
@@ -21,6 +24,7 @@ import '../services/repository_vicini.dart';
 import '../services/servizio_accesso.dart';
 import '../services/servizio_foto.dart';
 import '../services/servizio_geocodifica.dart';
+import '../services/servizio_luogo.dart';
 import '../services/servizio_posizione.dart';
 import '../services/servizio_posizione_barra.dart';
 import '../services/servizio_zona.dart';
@@ -140,4 +144,18 @@ final servizioPosizioneBarraProvider = Provider<ServizioPosizioneBarra>(
     ref.watch(servizioPosizioneProvider),
     elenco: () => ref.read(elencoComuniProvider.future),
   ),
+);
+
+// ---------- P5.2: eventi ----------
+
+/// Eventi (elenco, dettaglio, T1–T5, T8, segnalazione). Nei test:
+/// `repositoryEventiProvider.overrideWithValue(RepositoryEventiFinto())`.
+final repositoryEventiProvider = Provider<RepositoryEventi>(
+  (ref) => creaRepositoryEventiFirestore(),
+);
+
+/// Ricerca del luogo pubblico nella creazione. Nei test:
+/// `servizioLuogoProvider.overrideWithValue(ServizioLuogoFinto())`.
+final servizioLuogoProvider = Provider<ServizioLuogo>(
+  (ref) => PiattaformaServizioLuogo(),
 );

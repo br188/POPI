@@ -14,12 +14,15 @@ import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/geo/geohash.dart';
 import '../core/geo/vicinanza.dart';
+import '../models/area_ricerca.dart';
 import '../models/costanti_vicini.dart';
 import '../models/errore_profilo.dart';
 import '../models/filtri_vicini.dart';
 import '../models/papa_vicino.dart';
 import '../models/relazione_contatto.dart';
+import 'area_ricerca_provider.dart';
 import 'citta_provider.dart';
 import 'contatti_provider.dart' show documentoContattoProvider;
 import 'profilo_provider.dart';
@@ -167,7 +170,17 @@ class StatoElencoVicini {
     this.profiloNascosto = false,
     this.luogo,
     this.senzaLuogo = false,
+    this.limiteAreaRicerca = false,
   });
+
+  /// SEC-015: oggi l'area di ricerca è già cambiata 10 volte e questa zona
+  /// non si può cercare fino a domani (`EccezioneLimiteAreaRicerca` del
+  /// repository). Nessuna query è stata fatta; [errore] vale `sconosciuto`
+  /// come ripiego, ma al posto del testo generico va mostrato un messaggio
+  /// dedicato, es. "Hai cambiato zona di ricerca troppe volte oggi
+  /// (massimo 10). Riprova domani o torna alla zona di prima." ("Riprova"
+  /// non serve: fallirebbe di nuovo fino a mezzanotte UTC).
+  final bool limiteAreaRicerca;
 
   /// Raggio della ricerca in corso (5, 10, 25).
   final int raggioKm;
@@ -269,6 +282,7 @@ class StatoElencoVicini {
     ErroreProfilo? errore,
     bool togliErrore = false,
     bool? profiloNascosto,
+    bool? limiteAreaRicerca,
   }) => StatoElencoVicini(
     raggioKm: raggioKm,
     filtri: filtri ?? this.filtri,
@@ -283,6 +297,7 @@ class StatoElencoVicini {
     profiloNascosto: profiloNascosto ?? this.profiloNascosto,
     luogo: luogo,
     senzaLuogo: senzaLuogo,
+    limiteAreaRicerca: limiteAreaRicerca ?? this.limiteAreaRicerca,
   );
 
   @override
@@ -311,6 +326,13 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
   /// Gruppi di celle da interrogare, in ordine di fascia.
   List<GruppoCelle> _piano = const [];
 
+  /// BUG-014: centro dell'area di ricerca (cella di 5 caratteri del punto
+  /// di partenza) da dichiarare in `utenti/{me}.areaRicerca` prima della
+  /// prima query (con `dichiaratoreAreaRicercaProvider`, che ricorda
+  /// l'ultima area scritta).
+  String? _areaDaDichiarare;
+  String? _uidArea;
+
   /// Gruppo in corso e cursore (`startAfter`) dentro il gruppo.
   int _gruppo = 0;
   String? _cursore;
@@ -338,9 +360,7 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
     final luogoPronto = ref.watch(
       luogoAttivoProvider.select((a) => a.hasValue || a.hasError),
     );
-    final luogo = ref.watch(
-      luogoAttivoProvider.select((a) => a.value?.luogo),
-    );
+    final luogo = ref.watch(luogoAttivoProvider.select((a) => a.value?.luogo));
     // Aspettiamo il documento privato (raggio salvato) per non fare una
     // prima ricerca a 10 km subito superata da quella al raggio salvato.
     final documentoPronto = ref.watch(
@@ -391,6 +411,11 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
     }
     try {
       _piano = pianoQueryDa(luogo.puntoDiPartenza, raggio);
+      _areaDaDichiarare = codificaGeohash(
+        luogo.puntoDiPartenza,
+        CostantiVicini.precisioneCelle,
+      );
+      _uidArea = uid;
     } on FormatException catch (e) {
       _registra('pianoQuery', e);
       return iniziale.copia(
@@ -403,6 +428,26 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
     // Si parte dopo `build` (non si può cambiare lo stato durante build).
     Future.microtask(() => _carica(generazione));
     return iniziale;
+  }
+
+  /// BUG-014: le regole ammettono la query solo con celle entro l'area
+  /// dichiarata in `utenti/{me}.areaRicerca`. Si scrive solo quando cambia.
+  /// Se la scrittura fallisce (es. offline) si prova comunque la query:
+  /// offline risponde la cache; online, se il server la nega, l'elenco
+  /// mostra l'errore con "Riprova", che ritenta anche la dichiarazione.
+  /// SEC-015: `EccezioneLimiteAreaRicerca` (10 cambi oggi) invece NON si
+  /// assorbe: la query verrebbe negata, quindi si ferma il caricamento.
+  Future<void> _dichiaraArea() async {
+    final area = _areaDaDichiarare;
+    final uid = _uidArea;
+    if (area == null || uid == null) return;
+    try {
+      await ref.read(dichiaratoreAreaRicercaProvider).dichiara(uid, area);
+    } on EccezioneLimiteAreaRicerca {
+      rethrow;
+    } catch (e) {
+      _registra('impostaAreaRicerca', e);
+    }
   }
 
   /// Carica altre pagine (scorrimento o "Carica altri").
@@ -474,6 +519,8 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
         togliErrore: true,
       );
       final repository = ref.read(repositoryViciniProvider);
+      await _dichiaraArea();
+      if (generazione != _generazione) return;
       while (_gruppo < _piano.length &&
           state.papa.length - primeVisibili <
               CostantiVicini.schedeMinimePerCaricamento &&
@@ -524,6 +571,16 @@ class ElencoViciniNotifier extends Notifier<StatoElencoVicini> {
                 CostantiVicini.schedeMinimePerCaricamento,
         errore: offlineSenzaDati ? ErroreProfilo.nessunaRete : null,
         daCache: offlineSenzaDati ? false : null,
+      );
+    } on EccezioneLimiteAreaRicerca catch (e) {
+      if (generazione != _generazione) return;
+      _registra('cercaVicini', e);
+      state = state.copia(
+        caricamentoIniziale: false,
+        caricandoAltri: false,
+        finito: true,
+        errore: ErroreProfilo.sconosciuto,
+        limiteAreaRicerca: true,
       );
     } on EccezioneProfilo catch (e) {
       if (generazione != _generazione) return;
@@ -576,9 +633,9 @@ final schedaPapaProvider = FutureProvider.autoDispose
       // così non si consumano letture in silenzio.
       retry: (_, _) => null,
       (ref, uid) async {
-        final origine = ref.watch(
-          luogoAttivoProvider.select((a) => a.value?.luogo),
-        )?.puntoDiPartenza;
+        final origine = ref
+            .watch(luogoAttivoProvider.select((a) => a.value?.luogo))
+            ?.puntoDiPartenza;
         // M3: si aspetta di conoscere i blocchi; un papà escluso (bloccato
         // in una delle due direzioni) è "non disponibile" senza leggere nulla.
         if (!ref.watch(esclusioniPronteProvider)) {

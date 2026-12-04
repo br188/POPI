@@ -140,4 +140,61 @@ Le osservazioni di usabilità non bloccanti sono nella sezione "Consegna — tes
 - Passi: `flutter test test/flussi/controlli_codice_verifica_contatti_chat_test.dart`; il caso con `skip: 'BUG-008: importa avatar_altro.dart da features/contatti'` è saltato.
 - Atteso: il controllo "i widget della chat non importano da `contatti/`" è attivo. Ottenuto: il controllo è saltato; l'etichetta "BUG-008" è riusata e non si riferisce alla richiesta di contatto (BUG-008 di questo file). Gli import reali esistono in `lib/features/chat/screens/conversazione_screen.dart` e `lib/features/chat/widgets/riga_conversazione.dart`.
 - Area/agente: `lib/features/chat/` (importare il widget avatar da un'area condivisa), **designer**; poi riattivare il test (rimuovere lo skip) e rinumerare l'etichetta nel test, a cura del tester.
+- Verifica (2026-12-03, branch test/P5-chiusura): riga_conversazione non importa più da `contatti/`; test riattivato senza skip e verde.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
+
+## BUG-014 — La regola SEC-001 `cellaVicinaAllaMia` blocca la ricerca per città (RR12, CR5) e gli utenti senza zona
+
+- Gravità: Alta (la funzionalità centrale di P5.0 non funziona; nessun dato esposto)
+- Passi (solo emulatori): `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole"`; togliere lo `skip` ai test `RR12` e `CR5` in `test/regole/regole_zona.dart`. Oppure: A senza zona (o con zona a Milano) esegue la query dei vicini (tre filtri + `geohash in` celle di Roma, `limit` 20).
+- Atteso (citta-ricerca RR12, CR5, CR24): consentita, con risultati dei papà romani. Ottenuto: 403 `Null value error` (senza zona) o negata per distanza (zona lontana) alla riga `allow list` di `profili` (`cellaVicinaAllaMia(resource.data.geohash)`).
+- Area/agente: `firestore.rules`, `allow list` su `profili` e funzione `cellaVicinaAllaMia` (SEC-001 già in `main`; la consegna P5.0a ne prevedeva la rimozione al merge), **sviluppatore**. Decisione sul rischio residuo di raccolta dati con Bruno (citta-ricerca §7).
+- Note: i test AT16 di `attacchi_s1.dart` sono stati adattati al limite 24 h su `zonaCambiataIl` (non più `identitaCambiataIl`).
+- Verifica (2026-12-03, P5.5): RR12 e CR5 attivi e verdi sull'emulatore; BUG-014 aggiunge 4 test (area di ricerca su Milano non interroga Roma, celle sparse, senza area, geohash da 7 caratteri negati). Nella prova sull'app reale B cerca "Milano" con la barra e vede gli eventi.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
+
+## BUG-015 — L'organizzatore può abbassare `numeroPartecipanti` e far entrare più papà del massimo
+
+- Gravità: Media (rischio residuo dichiarato in P5.2; riguarda solo l'evento dell'organizzatore, nessun dato altrui)
+- Passi (emulatori, `test/regole/regole_eventi.dart`, gruppo "Rischi residui P5.2"): evento con A, B, C e `maxPartecipanti` 3; A aggiorna solo `numeroPartecipanti: 2` (nessuna cancellazione); poi D esegue T2 (+1, `partecipanti/D`).
+- Atteso: l'aggiornamento di A è negato (il -1 richiede la cancellazione di un `partecipanti/{uid}`) e i partecipanti non superano mai il massimo. Ottenuto: 200 per A e 200 per D; i documenti `partecipanti` sono 4 su un massimo di 3 (RE10 e RE11 si basano su un contatore falsificabile).
+- Area/agente: `firestore.rules`, funzione `postoTolto` (ramo `p.organizzatore == me`), **sviluppatore**.
+- Verifica (2026-12-03, P5.5): RE24 "blocco e cancellazione senza ultimoRimosso (BUG-015)" e "ultimoRimosso = C ma cancella B" negati; il caso del bug (solo -1 senza cancellazione) è negato nel gruppo "Rischi residui P5.2 (corretti)".
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
+
+## BUG-016 — Blocco di un papà: negli eventi non sistemati resta e può ancora leggere e scrivere nella chat dell'organizzatore
+
+- Gravità: Alta (il blocco è una funzione di sicurezza obbligatoria; rischio residuo T6 dichiarato in P5.2)
+- Passi (emulatori, gruppo "Rischi residui P5.2"): A organizza 5 eventi con B partecipante. A blocca B e toglie B da 3 eventi (come T6, 3 per transazione). Poi B legge `chat/evento_e4` (200) e vi scrive un messaggio (200), pur non potendo più leggere `eventi/e4` (403, `bloccoTra`).
+- Atteso: dal blocco in poi B non vede né scrive nulla dell'organizzatore. Ottenuto: finché una transazione successiva (non atomica col blocco; se l'app si chiude o va offline resta così) non lo toglie, B legge e scrive nella chat degli eventi rimanenti. `puoLeggereEvento` e `puoScrivereEvento` non controllano `bloccoTra`.
+- Nota sul limite: lo sviluppatore indica 3 eventi per batch per le 20 letture delle regole. Sull'emulatore il batch di blocco con 5, 8 e 12 eventi è accettato (200), con 20 e 30 è negato (403): il limite reale è tra 12 e 20 (non verificato sul progetto reale).
+- Area/agente: `firestore.rules` (`puoLeggereEvento`/`puoScrivereEvento`: negare con `bloccoTra(me, organizzatore)`) e `lib/services/blocco_eventi_firestore.dart` (più eventi per batch, ripresa dei rimanenti all'avvio), **sviluppatore**.
+- Verifica (2026-12-03, P5.5): gruppo "BUG-016 blocco con l'organizzatore nella chat dell'evento" verde: A blocca B e B non legge né scrive la chat, non elenca messaggi e partecipanti; C non bloccato scrive ancora. Resta il limite del batch (3 eventi per T6; il valore reale sul progetto Firebase non è provato), non più sfruttabile per leggere o scrivere.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
+
+## BUG-017 — Il motivo dell'annullamento accetta link, email e numeri (CE4)
+
+- Gravità: Media (aggira il filtro dei contatti; il testo è visibile a chi legge l'evento)
+- Passi (emulatori): A annulla il proprio evento con `motivoAnnullamento: 'Info su www.sito.it'`. Il caso è in `regole_eventi.dart` con `skip` e il numero del bug: da riattivare alla correzione.
+- Atteso (eventi.md CE4: contenuto vietato rifiutato anche per il motivo): 403. Ottenuto: 200. `annullamentoValido` usa solo `testoPulito` e `tagHtml`.
+- Area/agente: `firestore.rules`, funzione `annullamentoValido` (aggiungere `!contenutoVietato(d.motivoAnnullamento)`), **sviluppatore**. Nota (Bassa, decisione del project-manager): la chat dell'evento, tra sconosciuti, non filtra email e numeri; chat.md lo esclude solo tra contatti.
+- Verifica (2026-12-03, P5.5): RE17 con link, email, "chiocciola/punto" e numeri nel motivo negati; "Pioggia, rinviamo" consentito.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
+
+## BUG-018 — Nella chat il separatore del giorno ("Oggi") e il nome dell'autore compaiono sotto il messaggio invece che sopra
+
+- Gravità: Media (difetto visivo ben visibile in ogni chat, 1:1 e di evento; nessun dato esposto)
+- Passi (prova sull'app reale con gli emulatori, build web profile): A crea un evento, B partecipa e scrive "Io porto il pallone!" nella chat dell'evento; aprire la chat come A. Screenshot: `docs/design/p55-chat-evento.png`.
+- Atteso: ordine dall'alto in basso "Oggi", nome dell'autore ("Luca"), bolla con l'ora. Ottenuto: bolla e ora, poi "Luca" sotto la bolla, poi la pillola "Oggi" ancora più sotto, sopra il campo di scrittura.
+- Causa probabile: `_righe()` aggiunge per ogni messaggio bolla, nome, separatore e poi inverte l'intera lista per il `ListView` con `reverse: true`: l'ordine tra bolla, nome e separatore dello stesso messaggio risulta capovolto (per un elenco rovesciato, per ogni messaggio vanno aggiunti prima la bolla, poi il nome, poi il separatore, scorrendo i messaggi dal più recente).
+- Area/agente: `lib/features/chat/widgets/elenco_messaggi.dart` (`_righe`), **designer**. I widget test esistenti (CE21) controllano solo la presenza del nome, non la posizione: dopo la correzione aggiungere un test sulle coordinate verticali (`getTopLeft` del separatore < nome < bolla).
+- Verifica (2026-12-03, branch test/P5-chiusura): `test/schermate/ordine_chat_test.dart` controlla le coordinate verticali (pillola < nome < bolla); con il vecchio `_righe()` (lista invertita per intero) la pillola finirebbe sotto la bolla e il test fallirebbe. Passa.
+- Stato: Verificato (2026-12-03, branch integrazione/P5)
+
+## BUG-019 — Dati dei comuni: licenze ISTAT/GeoNames non verificate alla fonte e attribuzione solo nell'informativa (CR28)
+
+- Gravità: Bassa (nessun impatto su utenti o dati; rischio legale prima della pubblicazione sugli store)
+- Passi: leggere `assets/comuni/FONTE.md` e la consegna P5.0a (Scostamenti): i siti ufficiali non erano raggiungibili, i dati vengono da copie in pacchetti npm/PyPI con licenza "dichiarata, non verificata". L'app non ha una pagina delle licenze: l'attribuzione ISTAT/GeoNames è in `lib/core/testi/testi_legali.dart` (informativa).
+- Atteso (citta-ricerca.md CR28): licenza verificata e attribuzione nella pagina delle licenze. Ottenuto: fonte e script documentati, ma licenza non verificata e nessuna pagina licenze.
+- Area/agente: `assets/comuni/FONTE.md` e rigenerazione con `tool/genera_comuni.py` dalle fonti ufficiali, **project-manager** (decisione) e **sviluppatore**; la pagina licenze (se voluta) è del **designer**.
 - Stato: Aperto

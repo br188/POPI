@@ -14,7 +14,7 @@ import '../../../models/validatori_contatti_chat.dart';
 import '../../../providers/chat_provider.dart';
 import '../../../providers/servizi_provider.dart';
 import '../../../providers/stato_accesso_provider.dart';
-import '../../contatti/widgets/avatar_altro.dart';
+import '../../profilo/widgets/avatar_altro.dart';
 import '../../contatti/widgets/azioni_contatti.dart';
 import '../../sicurezza/widgets/banner_sospeso.dart';
 import '../../sicurezza/widgets/dialoghi_sicurezza.dart';
@@ -295,7 +295,9 @@ class _Intestazione extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final p = profilo.value;
-    final zona = p == null ? '' : TestiVicini.zona(p.citta, p.quartiere);
+    final zona = p == null
+        ? ''
+        : TestiVicini.zona(p.cittaCasa ?? '', p.quartiere);
     return Semantics(
       button: true,
       label: TestiChat.intestazioneApri(nome),

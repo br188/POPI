@@ -35,12 +35,14 @@ String chatCon(AmbienteMessaggi a, String altro) => idCoppia(a.io, altro);
 
 void main() {
   group('Barra di navigazione', () {
-    testWidgets('tre voci, nessuna "Eventi", e si passa a Messaggi', (t) async {
+    testWidgets('quattro voci (con "Eventi" dal M5) e si passa a Messaggi', (
+      t,
+    ) async {
       await apri(t);
       expect(chiave('barra_vicini'), findsOneWidget);
       expect(chiave('barra_messaggi'), findsOneWidget);
       expect(chiave('barra_profilo'), findsOneWidget);
-      expect(testo('Eventi'), findsNothing);
+      expect(chiave('barra_eventi'), findsOneWidget);
       await t.tap(chiave('barra_messaggi'));
       await t.pumpAndSettle();
       expect(chiave('messaggi_lista'), findsOneWidget);

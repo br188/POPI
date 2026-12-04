@@ -21,6 +21,9 @@ const Map<FaseAccesso, Set<String>> percorsiConsentiti = {
     Percorsi.home,
     Percorsi.profilo,
     Percorsi.profiloModifica,
+    Percorsi.zonaCasa,
+    Percorsi.eventi,
+    Percorsi.eventoNuovo,
     Percorsi.messaggi,
     Percorsi.contatti,
     Percorsi.bloccati,
@@ -54,7 +57,20 @@ String? reindirizzamento(StatoAccesso stato, String percorso) {
   if (stato.fase == FaseAccesso.attivo && _eConversazione(percorso)) {
     return null;
   }
+  // Evento (`/evento/<id>` e `/evento/<id>/modifica`, M5): profilo completo.
+  if (stato.fase == FaseAccesso.attivo && _eEvento(percorso)) return null;
   return destinazione[stato.fase]!;
+}
+
+/// `true` per `/evento/<id>` e `/evento/<id>/modifica`.
+bool _eEvento(String percorso) {
+  const prefisso = '/evento/';
+  if (!percorso.startsWith(prefisso) || percorso.length == prefisso.length) {
+    return false;
+  }
+  final resto = percorso.substring(prefisso.length).split('/');
+  return resto.first.isNotEmpty &&
+      (resto.length == 1 || (resto.length == 2 && resto[1] == 'modifica'));
 }
 
 /// `true` per `/papa/<uid>` (un solo segmento dopo `/papa/`).

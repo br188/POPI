@@ -870,6 +870,71 @@ dart run tool/dati_prova_vicini.dart --senza-zona
 Nei test i finti `RepositoryComuniFinto` (15 comuni) e `PreferenzeLocaliFinte` (in memoria)
 sono già inclusi in `FintiM3M4().override`: nessun test legge l'asset vero tramite plugin.
 
+## P5.0c — Barra della città, zona di casa e onboarding a 4 passi: le schermate
+
+Obiettivo: dare un volto ai provider di P5.0a (`luogoAttivoProvider`, `ricercaComuniProvider`,
+`posizioneBarraProvider`, `zonaCasaProvider`). Le schermate non toccano mai Firebase né le
+coordinate: leggono solo gli stati dei provider.
+
+### 1. I testi
+`lib/core/testi/testi_citta.dart` raccoglie i testi della barra, del foglio, degli errori di
+posizione (`TestiCitta.perErrore`), dell'invito, della zona di casa e le frasi della distanza
+("Distanze approssimate dal centro di Roma", "a meno di 5 km da te"). Le frasi di citta-ricerca.md §8
+sono vincolanti nel contenuto.
+
+### 2. La barra della città (`barra_citta.dart`)
+Una riga toccabile alta almeno 56 dp: icona del segnaposto, nome del luogo in grassetto e freccia.
+`ref.watch(luogoAttivoProvider)` dà `luogo` (`LuogoCasa`, `LuogoPosizione`, `LuogoComune`, `null`):
+`TestiCitta.nomeLuogo` produce "Milano · Brera" (con "La tua zona" sotto), "Vicino a te · Milano",
+"Roma" o "Calliano (TN)". Con `AsyncLoading` mostra una barra di avanzamento. L'etichetta per il
+lettore di schermo è "Città: Roma. Tocca per cambiare." Il widget non sa nulla di Papà vicini:
+per Eventi (P5.4) basta metterlo in cima alla schermata.
+
+### 3. Il foglio "Dove cerchi?" (`foglio_dove_cerchi.dart`)
+`mostraFoglioDoveCerchi(context)` apre un foglio al 92% dell'altezza. Il contenuto
+(`ContenutoDoveCerchi`) è un widget a parte, così la stessa grafica serve anche in linea:
+1. campo "Cerca un comune" collegato a `ricercaComuniProvider.aggiornaTesto` (nessuna attesa, la
+   ricerca è sul telefono); sotto, "Per ora puoi cercare solo comuni italiani.";
+2. con due o più caratteri: fino a 8 suggerimenti "Nome (Sigla)", oppure "Nessun comune trovato.
+   Controlla il nome.", oppure l'errore con "Riprova" (`ref.invalidate(elencoComuniProvider)`);
+3. con il campo vuoto: "Usa la mia posizione" (con la frase "Usiamo la posizione solo adesso..."
+   sempre visibile e nessun permesso chiesto prima del tocco), "La mia zona di casa · ..." se c'è,
+   "Recenti" con la "x" (o tocco lungo) e "Cancella recenti";
+4. gli errori di posizione compaiono sotto la voce; con permesso negato per sempre o localizzazione
+   spenta c'è "Apri impostazioni" e il campo di ricerca resta usabile (nessun vicolo cieco).
+
+### 4. Papà vicini
+- `IntestazioneVicini` mette la barra al posto di "Da Milano · Brera"; la riga di privacy
+  (`RigaPrivacyDistanze(luogo:)`) dice da dove sono calcolate le distanze.
+- `InvitoZonaCasa` (in `inviti_citta.dart`) compare sotto la barra se `profilo.haZona == false`.
+- Con `StatoElencoVicini.senzaLuogo` l'elenco lascia posto a `SchedaDoveVuoiCercare`: lo stesso
+  `ContenutoDoveCerchi`, in linea; raggio e filtri si nascondono.
+- La scheda di un papà legge il luogo attivo per dire "dal centro di Roma" o "da te".
+
+### 5. Zona di casa (`/zona-casa`)
+`ZonaCasaScreen` ha quattro fasi (inizio, lettura, conferma, cerca) e legge `zonaCasaProvider`:
+stato attuale ("Milano · Brera, dalla posizione" / "Milano, scelta da te" / "Non indicata"),
+"Usa la mia posizione" (con `letturaZonaProvider`, poi `ConfermaZona` con l'interruttore del
+quartiere), "Cerca il tuo comune" (`RicercaCitta`, che ora cerca nell'elenco) e "Togli la zona di
+casa" con dialogo di conferma. Se `bloccataFinoA` non è `null` i due pulsanti sono disattivati e un
+riquadro dice "Potrai cambiare la zona dopo il ...": togliere resta sempre possibile. Dopo il
+salvataggio, snackbar "Zona di casa aggiornata." e ritorno. Il percorso è in `router_app.dart` e
+fra quelli consentiti in `reindirizzamento.dart`.
+
+### 6. Onboarding, Profilo e Modifica profilo
+- L'onboarding passa a 4 passi (nome e foto, interessi, figli, presentazione): `_passi = 4`,
+  `TestiProfilo.passoDi` dice "di 4", l'anteprima non mostra la città (`SchedaProfilo.citta` è
+  nullable e la riga sparisce se manca).
+- Il Profilo ha la riga "Zona di casa" (valore o "Non indicata"); Modifica profilo perde la sezione
+  "La tua zona" e ha la stessa riga; il limite di 24 ore di Modifica profilo riguarda solo il nome.
+
+### 7. Test
+`test/schermate/barra_citta_test.dart` usa `FintiM3M4` (elenco di 15 comuni, preferenze in
+memoria), `ServizioPosizioneFinto` e `RepositoryProfiliFinto`: barra nei tre stati, ricerca, recenti,
+posizione e suoi errori, stato senza luogo, invito, zona di casa (imposta da posizione e da
+comune, togli, blocco di 24 ore), onboarding a 4 passi e controllo di overflow a 360 dp con testo
+al 100% e 200%, chiaro e scuro.
+
 ## S1 — Primo controllo di sicurezza: segreti, configurazioni e regole
 
 Questo capitolo spiega come si fa da zero un controllo di sicurezza di un'app Flutter +
@@ -1213,3 +1278,261 @@ flutter analyze
 env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
   firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test"
 ```
+
+## M5 — Eventi con transazioni e chat di gruppo senza Cloud Functions (P5.2)
+
+Obiettivo: un papà con il profilo visibile crea un evento in un luogo pubblico, gli altri lo
+trovano entro 25 km dalla città scelta, partecipano fino al numero massimo e chattano tra
+partecipanti. Tutto con il piano gratuito (Spark): nessuna Cloud Function, quindi la coerenza dei
+dati la garantiscono **batch, transazioni e regole Firestore**.
+
+### Passo 1 — I dati (eventi.md §5)
+- `eventi/{id}`: 23 campi esatti (`Evento.campi` in `lib/models/evento.dart`). Il luogo è un
+  `GeoPoint` del luogo PUBBLICO, arrotondato a 5 decimali; `geohash4` è la sua cella di 4
+  caratteri (circa 20 × 28 km). Nessuna foto (privacy dei bambini).
+- `eventi/{id}/partecipanti/{uid}`: solo `uid` e `iscrittoIl`. L'organizzatore c'è sempre.
+- `chat/evento_{id}`: `tipo: 'evento'`, `evento`, `ultimoMessaggio`, `creataIl`.
+- `utenti/{uid}/conversazioni/evento_{id}`: il MIO riepilogo con `lettoFinoA`. È l'indice di
+  "I miei" e serve al pallino "nuovi messaggi".
+- `utenti/{uid}`: contatore `eventiGiorno`, `eventiNelGiorno`, `ultimoEvento` (3 al giorno).
+
+### Passo 2 — Modelli e validatori (funzioni pure, si provano senza Firebase)
+`BozzaEvento` tiene il modulo in 5 passi; `errori(passo, adesso)` restituisce gli errori in
+linea, `dati(adesso)` i dati ripuliti (testi con `pulisciNome`/`pulisciPresentazione`, che
+tolgono i caratteri invisibili di BUG-010). I testi rifiutano email, link, 6 cifre e HTML con le
+stesse funzioni del profilo (`testo_sicuro.dart`). `intervalloEventi` calcola le date dei filtri
+"Questa settimana" e "Weekend" nel fuso del telefono.
+
+### Passo 3 — Ricerca per vicinanza con una sola query
+`celleEventiEntroRaggio(centro, 25)` (in `lib/core/geo/celle_eventi.dart`) prende le celle di 4
+caratteri il cui RETTANGOLO dista al più 25 km dal centro del luogo attivo: per Milano sono 8.
+Poi una query: `geohash4 in [celle]`, `stato == 'attivo'`, `inizio` nell'intervallo, `orderBy
+inizio, __name__`, `limit 20`. Il telefono scarta gli eventi oltre 25 km (haversine), quelli di
+papà bloccati e quelli già iniziati. Servono 4 indici composti (`firestore.indexes.json`).
+
+### Passo 4 — Creare un evento (T1) con un'unica scrittura atomica
+`FirestoreRepositoryEventi.crea` apre una transazione: legge il mio profilo (deve essere
+visibile) e il contatore, poi scrive INSIEME evento, mia partecipazione, chat, mio riepilogo e
+contatore. Le regole controllano il tutto con `existsAfter`/`getAfter`: un evento senza
+partecipazione o senza chat è rifiutato, e il contatore deve contare proprio questo evento
+(`ultimoEvento == id`, la stessa idea della correzione BUG-008).
+
+### Passo 5 — Partecipare senza superare il massimo (T2, T3)
+La transazione legge l'evento, controlla stato, orario e posti, poi scrive la mia
+partecipazione, `numeroPartecipanti + 1` (valore esplicito, non `increment`) e il mio riepilogo.
+Se due papà prendono l'ultimo posto insieme, Firestore ripete la transazione del secondo, che ora
+vede l'evento pieno: "l'ultimo posto è appena stato preso". Anche le regole lo impediscono: il +1
+deve essere esatto e non superare il massimo, e la partecipazione deve nascere nella stessa
+scrittura. Il ritiro (T3) fa il contrario; l'organizzatore non può ritirarsi, solo annullare.
+
+### Passo 6 — Modifica e annullamento (T4, T5)
+Solo l'organizzatore, prima dell'inizio (modifica) o della fine (annullamento). Se cambiano data,
+ora, durata o luogo, `cambioImportanteIl` diventa l'ora del server: chi era già iscritto vede
+"Cambiato". Un evento annullato non torna attivo; `rimosso` si scrive solo da console.
+
+### Passo 7 — La chat dell'evento riusa il motore di M4
+Il motore (`RepositoryChat`) è generico su `chatId`; cambia solo la **strategia di riepilogo**:
+`RiepilogoEvento` aggiorna nello stesso batch del messaggio `ultimoMessaggio` della chat (primi
+100 caratteri). Ognuno ha solo il proprio `lettoFinoA`: il pallino è "ultimo messaggio di un
+altro più recente di quando ho letto". Così un messaggio costa 2 scritture invece di N+1 e
+nessuno scrive nei documenti degli altri. Le regole: legge chi partecipa, scrive chi partecipa
+finché l'evento è attivo e finito da meno di 7 giorni.
+
+### Passo 8 — Blocchi (T6)
+Bloccando un papà, nella stessa transazione del blocco mi ritiro dai suoi eventi futuri e lo tolgo
+dai miei. Le regole permettono all'organizzatore di togliere un altro partecipante solo se nella
+stessa scrittura esiste il blocco. Un batch ha al massimo 20 letture nelle regole: per questo si
+sistemano 3 eventi per volta.
+
+### Passo 9 — Il limite di 1000 espressioni delle regole
+Le regole del profilo controllano i testi con espressioni regolari lunghe. Controllando cinque
+testi dell'evento uno per uno si superava il limite di 1000 espressioni per richiesta (errore
+"maximum of 1000 expressions"). Soluzione: un solo controllo sui testi uniti da `|` (un carattere
+che non è un separatore dei contatti camuffati).
+
+### Passo 10 — Provare
+```
+export PATH=/opt/flutter/bin:$PATH
+flutter analyze
+flutter test test/models/eventi_modelli_test.dart test/providers/eventi_provider_test.dart
+env -u HTTPS_PROXY -u https_proxy -u GLOBAL_AGENT_HTTPS_PROXY \
+  firebase emulators:exec --project demo-popi --only auth,firestore,storage \
+  "flutter test --concurrency=1 test/regole/emulatori_test.dart"
+# dati di prova (emulatori accesi): 4 eventi a Milano e 1 a Roma
+dart run tool/dati_prova_eventi.dart
+```
+
+### Correzione BUG-014 — cercare i vicini in un'altra città
+La regola SEC-001 ammetteva la ricerca dei vicini solo intorno alla cella del MIO profilo: chi non
+ha zona di casa, o guarda un'altra città con la barra, non trovava nessuno. In una query
+`geohash in [...]` le regole controllano ogni cella da sola e non possono confrontarle tra loro;
+serve quindi un centro dichiarato. Il telefono scrive in `utenti/{me}.areaRicerca` la cella di 5
+caratteri del centro del luogo attivo prima di cercare; le regole ammettono solo celle entro 29 km
+da quel centro (25 km di raggio + mezza cella + tolleranza), a chi ha il profilo completo.
+
+## M5 — Eventi: le schermate (P5.4)
+
+Capitolo del designer. Presuppone i provider di P5.2: qui si vede come trasformarli in schermate.
+
+### 1. Dipendenze e mappa
+Aggiungi `flutter_map`, `latlong2` e `url_launcher` con `flutter pub add`. La mappa sta in un solo
+widget, `MappaEventi` (`features/eventi/widgets/mappa_eventi.dart`): tile di OpenStreetMap,
+attribuzione sempre visibile, segnaposto solo per i luoghi pubblici degli eventi (mai un papà), e
+"Mappa non disponibile" se le tile non si caricano. Il fornitore delle tile è un provider
+(`fornitoreTileEventiProvider`) così i test usano tile finte e non toccano la rete. Nota: i server
+pubblici di OpenStreetMap non sono pensati per un uso intenso in produzione; prima del rilascio
+serve un fornitore di tile adatto (decisione del project manager).
+
+### 2. La voce Eventi e il router
+`GuscioApp` ha ora quattro voci (Papà vicini, Eventi, Messaggi, Profilo). `/eventi` sta nello
+`ShellRoute`; `/eventi/nuovo`, `/evento/:id` e `/evento/:id/modifica` sono a tutto schermo sopra il
+guscio. In `reindirizzamento.dart` si ammettono questi percorsi solo con il profilo completo. La
+rotta `/chat/:chatId` sceglie la schermata dal prefisso `evento_`.
+
+### 3. Schermata Eventi
+Un unico `ListView` (titolo, `BarraCitta` riusata, schede Vicino/I miei, filtri, Elenco/Mappa e le
+card) con il pulsante esteso "Crea evento" come `floatingActionButton`: resta visibile scorrendo.
+Gli stati escono dai provider (`senzaLuogo`, scheletri, errore, vuoto, offline) in
+`contenuto_vicino.dart` e `contenuto_miei.dart`. I filtri sono `FilterChip` con etichetta "filtro
+attivo / non attivo" per il lettore di schermo.
+
+### 4. Crea evento in 5 passi
+`ModuloEventoScreen` legge `moduloEventoProvider(id)` e mostra un passo alla volta
+(`passo_cosa`, `passo_quando`, `passo_dove`, `passo_partecipanti`, `passo_riepilogo`). "Avanti" si
+attiva con `puoAvanzare`; la X chiede conferma se la bozza ha dati. I campi usano
+`CampoTestoEvento`, che tiene il controller allineato alla bozza (la ricerca del luogo può
+riempire nome e indirizzo). Nel passo Dove la mappa parte dal luogo attivo e non chiede mai il
+permesso di posizione; senza la spunta "è un luogo pubblico" e senza nome non si va avanti.
+
+### 5. Dettaglio, azioni, chat
+`DettaglioEventoScreen` mostra lo stato di `dettaglioEventoProvider`; l'azione in basso dipende da
+`AzioneEvento`. Partecipa, ritirati e annulla passano da fogli di conferma e mostrano il testo di
+§9 per ogni `ErroreEventi`. La chat dell'evento riusa `ElencoMessaggi` e `BarraScrittura`, con
+`nomiSopraLeBolle: true` per il nome dell'autore. In Messaggi le chat degli eventi si fondono con le
+conversazioni per data, con un pallino al posto del numero.
+
+### 6. Prova
+`test/schermate/eventi_test.dart` usa l'app intera con `FintiM3M4(eventi: ...)`: ricorda di dare al
+finto degli eventi lo stesso orologio dell'app, altrimenti Partecipa risponde "già iniziato".
+
+## P5.3-fix — Blocco, contatore e testi degli eventi (BUG-015, 016, 017)
+
+Quattro correzioni nelle regole (`firestore.rules`) e una nei provider, tutte provate
+sull'emulatore con `test/regole/regole_eventi.dart`.
+
+1. **Il blocco vale subito anche negli eventi (BUG-016).** Quando A blocca B, il telefono
+   toglie B dagli eventi di A a gruppi di 3 (T6): se l'app si chiude a metà, B restava in
+   alcuni eventi e poteva leggere e scrivere nella loro chat. Ora `puoLeggereEvento` (usata
+   anche da `puoScrivereEvento`, dalla lettura di `chat/evento_{id}` e dai messaggi) e la
+   lettura di `partecipanti` controllano `bloccoTra(me, organizzatore)`. La regola diventa
+   vera nell'istante in cui nasce `blocchi/{A}_{B}`: la pulizia dei partecipanti serve
+   solo a liberare il posto. Il limite di 3 eventi per batch resta: sull'emulatore 8 eventi
+   passano e 12 no, e sul progetto reale (20 letture) non è provato.
+2. **Il contatore non si abbassa a vuoto (BUG-015).** Le regole non possono "cercare" quale
+   partecipante è sparito. Trucco: l'organizzatore scrive nello stesso aggiornamento
+   `ultimoRimosso: uidTolto`. `postoTolto` controlla che quella partecipazione esistesse
+   prima (`exists`) e non dopo (`existsAfter`); la regola di cancellazione dei partecipanti
+   vuole lo stesso uid. Un documento ha un solo valore per campo, quindi un -1 = una
+   cancellazione. `ultimoRimosso` è facoltativo (`campiEventoFacoltativi`), vietato alla
+   creazione. Il massimo sotto il numero attuale era già negato da `eventoValido`.
+3. **Motivo dell'annullamento (BUG-017).** `annullamentoValido` aggiunge
+   `!contenutoVietato(d.motivoAnnullamento)`: niente email, link o numeri, anche camuffati.
+4. **Chat dell'evento senza email e telefoni.** Ci scrivono papà che non sono contatti:
+   la funzione `emailOTelefono` è la parte di `contenutoVietato` senza i link (che restano
+   ammessi come nella chat 1:1). Sul telefono c'è la stessa espressione,
+   `contieneEmailOTelefono` (`lib/core/validazione/testo_sicuro.dart`), esposta come
+   `testoVietatoNellaChatEvento`.
+5. **L'organizzatore vede il proprio evento.** `uidEsclusiProvider` contiene anche il mio
+   uid (negli elenchi dei papà non compaio): usato negli eventi rendeva "non disponibile"
+   il mio evento. Nuovo `uidBloccatiProvider` (solo i blocchi, senza me) per eventi,
+   partecipanti e chat degli eventi; il mio profilo arriva da `profiloUtenteProvider`.
+
+## Mappe vettoriali con OpenFreeMap (P5)
+
+1. **Dipendenze.** `flutter pub add vector_map_tiles vector_tile_renderer`: sono il plugin
+   di `flutter_map` che disegna le tile vettoriali. Nessuna chiave API né account.
+2. **Provider.** `lib/providers/stile_mappa_provider.dart` contiene `CostantiMappa`
+   (indirizzo dello stile `liberty`, testo di attribuzione obbligatoria) e
+   `stileMappaProvider`, un `FutureProvider<Style>` che scarica lo stile con `StyleReader`,
+   con timeout di 15 secondi. Se la rete manca l'`AsyncValue` va in errore e la schermata
+   mostra un ripiego; `ref.invalidate(stileMappaProvider)` riprova.
+3. **Test.** Il caricamento passa da `caricatoreStileProvider`, che nei test si sostituisce
+   con una funzione finta (nessuna rete).
+4. **Consensi.** `VersioniConsensi.informativa` diventa `2027-02-eventi-mappe-provvisoria`:
+   chi aveva accettato la precedente deve riaccettare.
+
+## Mappe vettoriali, informativa P5 e avviso nella chat dell'evento
+
+Capitolo breve su tre ritocchi di P5.
+
+1. **Informativa.** I paragrafi di `docs/specifiche/informativa-P5.md` (città che guardi con cella di 5 km, zona di casa, eventi, ricerca del luogo, mappe, fonti) sono copiati in `lib/core/testi/testi_legali.dart`. La versione `2027-02-eventi-mappe-provvisoria` vive in `VersioniConsensi`: chi ha la versione precedente torna ai Consensi.
+2. **Mappa.** `MappaEventi` non usa più le immagini di OpenStreetMap. Legge lo stile con `ref.watch(stileMappaProvider)` e disegna `VectorTileLayer` (pacchetto `vector_map_tiles`) dentro la `FlutterMap`. Tre stati: caricamento (indicatore), dati (mappa), errore (riquadro "Mappa non disponibile", indirizzo testuale e "Riprova" che fa `ref.invalidate(stileMappaProvider)`). L'attribuzione `CostantiMappa.attribuzione` è un riquadro in basso a destra, sempre visibile, anche in caricamento e in errore. Nei test si sostituiscono `caricatoreStileProvider` (stile finto) e `costruttoreTessereProvider` (livello vuoto, perché il disegno vettoriale lascia timer attivi).
+3. **Chat dell'evento.** `BarraScrittura` accetta `avviso` (riga fissa "Non condividere telefono o indirizzo.") e `testoVietato` (qui `testoVietatoNellaChatEvento`): se il testo contiene telefono o email il messaggio non parte e compare l'errore in rosso, che sparisce appena si modifica il testo.
+
+## Sicurezza P5 — Perché un filtro sul telefono non è una protezione (controllo P5-R8)
+
+Il controllo di sicurezza degli eventi (registro in `docs/SICUREZZA.md` §8) insegna una regola
+che vale per tutta l'app: **ciò che il telefono nasconde, un client modificato lo vede comunque**.
+
+1. **Il `get` e la `list` sono due porte diverse.** In `firestore.rules` la lettura di un
+   evento singolo (`allow get`) controlla il blocco con l'organizzatore; la query (`allow list`)
+   no, perché le regole di una query non possono leggere un altro documento per ogni risultato.
+   Chi è bloccato non apre l'evento per id, ma lo trova con una query
+   `organizzatore == <uid>`: verificato sull'emulatore (SEC-013).
+2. **Ogni `list` deve restringere il perimetro.** Come per i profili (`cellaNellAreaDiRicerca`),
+   una query sugli eventi dovrebbe essere ammessa solo su celle vicine all'area di ricerca e solo
+   su eventi non ancora passati (SEC-014). Senza, con `startAfter` si scarica tutta la collezione.
+3. **Un limite che si aggira cambiando un campo non è un limite.** Se il centro della ricerca
+   (`areaRicerca`) si riscrive senza freni, il limite di area si aggira area per area: serve un
+   contatore nelle regole, come quello degli eventi creati (SEC-015).
+4. **Le dipendenze parlano con l'esterno.** Una mappa vettoriale scarica stile, tessere e font
+   da host decisi dallo stile stesso e li tiene in cache: ogni host va dichiarato
+   nell'informativa, la versione beta va fissata esatta (SEC-017, SEC-018, SEC-020).
+
+Come provarlo da soli: con gli emulatori accesi (`firebase emulators:exec --project demo-popi
+--only auth,firestore "..."`) si creano due utenti con l'API REST dell'emulatore di Auth, si
+semina un evento e un blocco con il token speciale `owner` (che salta le regole: solo
+sull'emulatore) e si confronta l'esito di `GET eventi/{id}` con quello di `:runQuery`.
+
+## Sicurezza P5 — Le correzioni: eventi nell'area, limite all'area di ricerca (SEC-013…018)
+
+Seguito del capitolo precedente: come si chiudono, senza Cloud Functions, le porte trovate nel
+controllo P5-R8. Branch `fix/P5-sicurezza`.
+
+1. **La query degli eventi resta nella propria zona (SEC-014).** In `firestore.rules`,
+   `allow list` di `eventi/{id}` chiede ora anche:
+   - `cellaEventoNellAreaDiRicerca(resource.data.geohash4)`: una cella di 4 caratteri (circa
+     20 × 28 km) è ammessa se la cella di 5 caratteri più vicina al centro dell'area, dentro
+     di lei, ha il centro entro 33 km da `utenti/{me}.areaRicerca` (25 km di raggio + due mezze
+     diagonali di cella + tolleranza). Il trucco: una cella di 4 caratteri è un blocco di 8 × 4
+     celle di 5, quindi basta "schiacciare" gli indici del centro dentro quel blocco e riusare
+     `distanzaQuadra` dei profili. `test/services/regole_celle_eventi_test.dart` riscrive la
+     formula in Dart e controlla, su 2000 punti di partenza in Italia, che ogni cella chiesta dal
+     telefono (`celleEventiEntroRaggio`) sia ammessa;
+   - `resource.data.inizio >= request.time - 12 h`: la query deve avere un `inizio >=` recente
+     (12 ore = durata massima di un evento), quindi lo storico non si scarica più.
+   Nel telefono `elencoEventiProvider` dichiara l'area prima della query, con lo stesso
+   `dichiaratoreAreaRicercaProvider` dei papà vicini (stessa cella: una sola scrittura).
+2. **Quello che le regole di una query vedono (SEC-013).** In una `list`, `resource.data`
+   contiene solo i campi vincolati dalla query. Se la regola usa `resource.data.organizzatore`
+   e la query non filtra quel campo, l'emulatore risponde "Property organizzatore is undefined":
+   per questo non si possono leggere i blocchi per ogni evento di una ricerca per area. Si usa
+   allora `resource.data.get('organizzatore', request.auth.uid) == request.auth.uid`: senza
+   filtro vale il predefinito (vero), con il filtro deve essere il mio uid. "Tutti gli eventi
+   di B" non si può più chiedere. Rischio residuo (in `docs/DECISIONI.md`): chi è bloccato e
+   conosce la zona di B vede gli eventi futuri di B nella ricerca per area.
+3. **Un contatore per l'area di ricerca (SEC-015).** Stesso schema del contatore delle
+   richieste: `contatoreAreaValido()` vuole che, se `areaRicerca` cambia, `areaGiorno` sia
+   `request.time.date()` e `areeNelGiorno` aumenti esattamente di 1, al massimo 10; se l'area
+   non cambia il contatore resta com'è. Sul telefono `impostaAreaRicerca` legge documento e
+   contatore in una transazione, calcola il prossimo valore con `contatoreDopoCambioArea`
+   (`lib/models/area_ricerca.dart`) e, oltre il limite, lancia `EccezioneLimiteAreaRicerca`.
+   Attenzione a un dettaglio: l'eccezione si lancia *fuori* da `eseguiProtettoProfilo`, che
+   altrimenti la trasformerebbe in un generico "sconosciuto". Gli elenchi la mostrano con il
+   campo `limiteAreaRicerca` dello stato (nessuna query fatta).
+4. **Versioni esatte (SEC-018).** In `pubspec.yaml` `vector_map_tiles: 9.0.0-beta.13` e
+   `vector_tile_renderer: 6.1.0`, senza `^`: un aggiornamento si fa solo a mano, dopo averlo letto.
+5. **Prove.** Casi nuovi in `test/regole/regole_sicurezza_p5.dart` (celle lontane, celle sparse,
+   senza data, data vecchia, query per organizzatore, undicesimo cambio di area, contatore
+   azzerato...) ed esecuzione completa:
+   `firebase emulators:exec --project demo-popi --only auth,firestore,storage "flutter test test/regole --concurrency=1"`.

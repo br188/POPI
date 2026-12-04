@@ -9,10 +9,12 @@ import '../../../core/theme/spaziature_app.dart';
 import '../../../models/costanti_contatti.dart';
 import '../../../providers/chat_provider.dart';
 import '../../../providers/contatti_provider.dart';
+import '../../../providers/eventi_provider.dart';
 import '../../contatti/widgets/scheda_richiesta.dart';
 import '../../contatti/widgets/scheletro_riga.dart';
 import '../../sicurezza/widgets/banner_sospeso.dart';
 import '../../vicini/widgets/stati_elenco.dart';
+import '../widgets/riga_chat_evento.dart';
 import '../widgets/riga_conversazione.dart';
 
 /// Messaggi (`/messaggi`, chat.md §3.1 e contatti.md §3.3): richieste
@@ -27,7 +29,25 @@ class MessaggiScreen extends ConsumerWidget {
     final conversazioni = ref.watch(conversazioniProvider);
     final ricevute = ref.watch(richiesteRicevuteProvider);
     final richieste = ricevute.value ?? const [];
-    final vuoto = conversazioni.vuoto && ricevute.hasValue && richieste.isEmpty;
+    final chatEventi = ref.watch(chatEventiProvider);
+    final vuoto =
+        conversazioni.vuoto &&
+        chatEventi.isEmpty &&
+        ricevute.hasValue &&
+        richieste.isEmpty;
+    // Conversazioni 1:1 e chat degli eventi insieme, dalla più recente
+    // (eventi.md §3.8): le righe senza data vanno in fondo.
+    final miste = <(DateTime?, Widget)>[
+      for (final v in conversazioni.voci)
+        (
+          v.riepilogo.aggiornataIl ?? v.riepilogo.ultimoMessaggio?.inviatoIl,
+          RigaConversazione(voce: v),
+        ),
+      for (final v in chatEventi)
+        (v.ultimoMessaggio?.inviatoIl, RigaChatEvento(voce: v)),
+    ];
+    final fine = DateTime.fromMillisecondsSinceEpoch(0);
+    miste.sort((a, b) => (b.$1 ?? fine).compareTo(a.$1 ?? fine));
 
     final righe = <Widget>[
       const BannerSospeso(),
@@ -99,7 +119,7 @@ class MessaggiScreen extends ConsumerWidget {
               ),
             ],
           )
-        else if (conversazioni.voci.isNotEmpty) ...[
+        else if (miste.isNotEmpty) ...[
           const SizedBox(height: SpaziatureApp.l),
           Semantics(
             header: true,
@@ -108,7 +128,7 @@ class MessaggiScreen extends ConsumerWidget {
               style: tema.textTheme.titleMedium,
             ),
           ),
-          for (final v in conversazioni.voci) RigaConversazione(voce: v),
+          for (final riga in miste) riga.$2,
           if (conversazioni.haAltre)
             TextButton(
               key: const Key('messaggi_carica_altre'),

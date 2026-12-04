@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/bozza_profilo.dart';
 import '../models/errore_profilo.dart';
-import '../models/zona.dart';
 import 'operazione_profilo.dart';
 import 'servizi_provider.dart';
 import 'stato_accesso_provider.dart';
@@ -29,17 +28,6 @@ mixin MetodiBozza {
   /// rimozione di quella salvata.
   void rimuoviFoto() => sostituisciBozza(
       bozzaCorrente.copia(togliFotoNuova: true, rimuoviFoto: true));
-
-  /// Zona confermata (dalla posizione o dalla ricerca). Con una zona dalla
-  /// posizione l'interruttore del quartiere torna acceso (predefinito, §3.2).
-  void impostaZona(Zona zona) => sostituisciBozza(bozzaCorrente.copia(
-        zona: zona,
-        mostraQuartiere: zona.quartiere != null,
-      ));
-
-  /// Interruttore "Mostra il mio quartiere".
-  void impostaMostraQuartiere(bool mostra) =>
-      sostituisciBozza(bozzaCorrente.copia(mostraQuartiere: mostra));
 
   /// Tocco su un'etichetta di interesse. Restituisce `false` se è
   /// l'undicesimo: mostrare "Puoi scegliere al massimo 10 interessi."

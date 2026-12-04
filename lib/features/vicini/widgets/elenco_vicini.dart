@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/percorsi.dart';
+import '../../../core/testi/testi_citta.dart';
 import '../../../core/testi/testi_vicini.dart';
 import '../../../core/theme/spaziature_app.dart';
 import '../../../models/errore_profilo.dart';
@@ -10,6 +11,7 @@ import '../../../providers/profilo_provider.dart';
 import '../../../providers/servizi_provider.dart';
 import '../../../providers/vicini_provider.dart';
 import 'intestazione_vicini.dart';
+import 'inviti_citta.dart';
 import 'scheda_papa_vicino.dart';
 import 'stati_elenco.dart';
 
@@ -80,6 +82,7 @@ class ElencoVicini extends ConsumerWidget {
     StatoElencoVicini stato,
   ) {
     final elenco = ref.read(elencoViciniProvider.notifier);
+    if (stato.senzaLuogo) return const [SchedaDoveVuoiCercare()];
     if (stato.caricamentoIniziale) {
       return [
         Semantics(
@@ -88,6 +91,15 @@ class ElencoVicini extends ConsumerWidget {
           child: const SizedBox(height: 1),
         ),
         for (var i = 0; i < 4; i++) const ScheletroScheda(),
+      ];
+    }
+    if (stato.erroreSchermoIntero && stato.limiteAreaRicerca) {
+      return [
+        const StatoMessaggio(
+          key: Key('vicini_limite_area'),
+          icona: Icons.schedule,
+          titolo: TestiCitta.limiteAreaRicerca,
+        ),
       ];
     }
     if (stato.erroreSchermoIntero) {
@@ -119,9 +131,8 @@ class ElencoVicini extends ConsumerWidget {
             header: true,
             child: Text(
               TestiVicini.sezione(voce.key),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.secondary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.secondary),
             ),
           ),
         ),

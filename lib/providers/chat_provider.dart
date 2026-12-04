@@ -21,6 +21,7 @@ import '../models/chat.dart';
 import '../models/coppia.dart';
 import '../models/costanti_chat.dart';
 import '../models/errore_chat.dart';
+import '../models/evento.dart';
 import '../models/messaggio.dart';
 import '../models/profilo.dart';
 import '../models/relazione_contatto.dart';
@@ -28,6 +29,7 @@ import '../models/riepilogo_conversazione.dart';
 import '../models/validatori_contatti_chat.dart';
 import '../services/repository_chat.dart';
 import 'contatti_provider.dart';
+import 'eventi_provider.dart';
 import 'servizi_provider.dart';
 import 'sicurezza_provider.dart';
 import 'stato_accesso_provider.dart';
@@ -178,11 +180,15 @@ final conversazioniProvider = Provider<StatoConversazioni>((ref) {
 /// conversazioni mostrate + richieste ricevute in attesa. Testo con
 /// `etichettaNumero(n)` (nascosto a 0, "99+" oltre 99); lettore di schermo
 /// "Messaggi, 3 da leggere".
+///
+/// P5.2: ogni chat di evento con il pallino "nuovi messaggi" conta 1
+/// (eventi.md §3.8); le righe sono in `chatEventiProvider`.
 final totaleDaLeggereProvider = Provider<int>((ref) {
   final voci = ref.watch(conversazioniProvider).voci;
   return totaleDaLeggere([
-    for (final v in voci) v.riepilogo,
-  ], ref.watch(numeroRichiesteRicevuteProvider));
+        for (final v in voci) v.riepilogo,
+      ], ref.watch(numeroRichiesteRicevuteProvider)) +
+      ref.watch(chatEventiConPallinoProvider);
 });
 
 /// Id della chat 1:1 con il papà [uid], per "Scrivi a Luca":
@@ -226,6 +232,22 @@ final _accessoChatProvider = Provider.autoDispose.family<AccessoChat, String>((
 ) {
   final me = ref.watch(statoAccessoProvider.select((s) => s.uid));
   if (me == null) return AccessoChat.negato;
+  // Chat dell'evento (P5.2): leggono solo i partecipanti attuali. Prima
+  // di leggere i messaggi si controlla la mia partecipazione.
+  final eventoId = idEventoDaChat(chatId);
+  if (eventoId != null) {
+    return switch (ref.watch(miaPartecipazioneProvider(eventoId))) {
+      AsyncData(value: null) => AccessoChat.negato,
+      AsyncData() => switch (ref.watch(_documentoChatProvider(chatId))) {
+        AsyncData(value: final chat?) when chat.tipo == TipoChat.evento =>
+          AccessoChat.consentito,
+        AsyncData() || AsyncError() => AccessoChat.negato,
+        _ => AccessoChat.attesa,
+      },
+      AsyncError() => AccessoChat.negato,
+      _ => AccessoChat.attesa,
+    };
+  }
   // Chat 1:1: l'altro si ricava dall'id; un id di cui non sono membro
   // (link vecchio, chat altrui) è negato senza nessuna lettura.
   final altro = altroDellaCoppia(chatId, me);
@@ -809,4 +831,204 @@ class ConversazioneNotifier extends Notifier<StatoConversazione> {
 final conversazioneProvider = NotifierProvider.autoDispose
     .family<ConversazioneNotifier, StatoConversazione, String>(
       ConversazioneNotifier.new,
+    );
+
+// ---------------------------------------------------------------------------
+// Chat dell'evento `/chat/evento_{id}` (P5.2, eventi.md §3.8)
+// ---------------------------------------------------------------------------
+
+/// Perché la chat dell'evento è di sola lettura.
+enum MotivoSolaLetturaEvento {
+  /// "La chat è chiusa." (evento annullato, rimosso o finito da più di 7
+  /// giorni).
+  chiusa,
+
+  /// Il mio profilo è sospeso: banner di sicurezza.md §3.6.
+  profiloSospeso,
+}
+
+/// Stato della chat dell'evento: stessa schermata della chat 1:1, con il
+/// titolo dell'evento nell'intestazione e il nome dell'autore sopra ogni
+/// gruppo di bolle degli altri (`profiloPapaProvider(messaggio.autore)`).
+class StatoConversazioneEvento {
+  const StatoConversazioneEvento({
+    required this.disponibilita,
+    this.evento,
+    this.messaggi = const [],
+    this.haAltri = false,
+    this.caricandoPrecedenti = false,
+    this.errorePrecedenti = false,
+    this.daCache = false,
+    this.errore,
+    this.motivoSolaLettura,
+  });
+
+  /// `nonDisponibile`: "Non partecipi più a questo evento." / chat negata
+  /// (nessun messaggio letto).
+  final DisponibilitaConversazione disponibilita;
+
+  /// Titolo e data nell'intestazione (tocco → `Percorsi.eventoDi(id)`).
+  final Evento? evento;
+
+  /// Messaggi in ordine cronologico, SENZA quelli dei papà esclusi (blocchi
+  /// in entrambe le direzioni, §7.5): al loro posto nulla.
+  final List<Messaggio> messaggi;
+  final bool haAltri;
+  final bool caricandoPrecedenti;
+  final bool errorePrecedenti;
+  final bool daCache;
+  final ErroreChat? errore;
+
+  /// `null` = barra di scrittura.
+  final MotivoSolaLetturaEvento? motivoSolaLettura;
+
+  bool get puoScrivere =>
+      disponibilita == DisponibilitaConversazione.disponibile &&
+      motivoSolaLettura == null;
+
+  @override
+  String toString() =>
+      'StatoConversazioneEvento(${disponibilita.name}, '
+      '${messaggi.length} messaggi)';
+}
+
+/// Chat dell'evento. Uso come `conversazioneProvider`:
+/// ```dart
+/// final stato = ref.watch(conversazioneEventoProvider(chatId));
+/// final c = ref.read(conversazioneEventoProvider(chatId).notifier);
+/// c.invia(testo); c.riprova(id); c.elimina(id); c.caricaPrecedenti();
+/// c.impostaPrimoPiano(false);
+/// ```
+/// Mentre è aperta (in primo piano) segna la chat come letta (T8, al più
+/// ogni 2 secondi), così il pallino in Messaggi si spegne.
+class ConversazioneEventoNotifier extends Notifier<StatoConversazioneEvento> {
+  ConversazioneEventoNotifier(this.chatId);
+
+  final String chatId;
+  bool _inPrimoPiano = true;
+  String? _ultimoLetto;
+  DateTime? _ultimaLettura;
+  Timer? _letturaRinviata;
+
+  String? get _eventoId => idEventoDaChat(chatId);
+
+  @override
+  StatoConversazioneEvento build() {
+    final me = ref.watch(statoAccessoProvider.select((s) => s.uid));
+    final eventoId = _eventoId;
+    ref.onDispose(() => _letturaRinviata?.cancel());
+    if (me == null || eventoId == null) {
+      return const StatoConversazioneEvento(
+        disponibilita: DisponibilitaConversazione.nonDisponibile,
+      );
+    }
+    final accesso = ref.watch(_accessoChatProvider(chatId));
+    final evento = ref.watch(eventoProvider(eventoId)).value;
+    if (accesso == AccessoChat.negato) {
+      return StatoConversazioneEvento(
+        disponibilita: DisponibilitaConversazione.nonDisponibile,
+        evento: evento,
+      );
+    }
+    if (accesso != AccessoChat.consentito) {
+      return StatoConversazioneEvento(
+        disponibilita: DisponibilitaConversazione.caricamento,
+        evento: evento,
+      );
+    }
+    final motore = ref.watch(_motoreMessaggiProvider(chatId));
+    final esclusi = ref.watch(uidEsclusiProvider);
+    final messaggi = [
+      for (final m in motore.messaggi)
+        if (m.autore == me || !esclusi.contains(m.autore)) m,
+    ];
+    final adesso = ref.watch(orologioProvider)();
+    final MotivoSolaLetturaEvento? motivo;
+    if (ref.watch(profiloSospesoProvider)) {
+      motivo = MotivoSolaLetturaEvento.profiloSospeso;
+    } else if (evento == null || evento.chatChiusa(adesso)) {
+      motivo = MotivoSolaLetturaEvento.chiusa;
+    } else {
+      motivo = null;
+    }
+    // Ultimo messaggio arrivato: se è nuovo, segna letto.
+    final ultimo = motore.messaggi.isEmpty ? null : motore.messaggi.last.id;
+    if (ultimo != _ultimoLetto || _ultimaLettura == null) {
+      _ultimoLetto = ultimo;
+      Future.microtask(_segnaLetto);
+    }
+    return StatoConversazioneEvento(
+      disponibilita: motore.caricamentoIniziale
+          ? DisponibilitaConversazione.caricamento
+          : DisponibilitaConversazione.disponibile,
+      evento: evento,
+      messaggi: messaggi,
+      haAltri: motore.haAltri,
+      caricandoPrecedenti: motore.caricandoPrecedenti,
+      errorePrecedenti: motore.errorePrecedenti,
+      daCache: motore.daCache,
+      errore: motore.errore,
+      motivoSolaLettura: motivo,
+    );
+  }
+
+  void _segnaLetto() {
+    final eventoId = _eventoId;
+    if (!ref.mounted || !_inPrimoPiano || eventoId == null) return;
+    final ora = DateTime.now();
+    final prima = _ultimaLettura;
+    const intervallo = Duration(seconds: 2);
+    if (prima != null && ora.difference(prima) < intervallo) {
+      _letturaRinviata ??= Timer(intervallo - ora.difference(prima), () {
+        _letturaRinviata = null;
+        _segnaLetto();
+      });
+      return;
+    }
+    _ultimaLettura = ora;
+    unawaited(segnaLettaChatEvento(ref, eventoId));
+  }
+
+  Chat? get _chat => ref.read(_documentoChatProvider(chatId)).value;
+
+  /// Come `ConversazioneNotifier.invia`: errore di validazione o `null`.
+  ErroreTestoMessaggio? invia(String testo) {
+    final pulito = pulisciTestoMessaggio(testo);
+    final errore = validaTestoMessaggio(pulito);
+    if (errore != null) return errore;
+    final me = ref.read(statoAccessoProvider).uid;
+    final chat = _chat;
+    if (me == null || chat == null || !state.puoScrivere) return null;
+    unawaited(
+      ref
+          .read(_motoreMessaggiProvider(chatId).notifier)
+          .invia(chat, me, pulito),
+    );
+    return null;
+  }
+
+  void riprova(String id) {
+    final chat = _chat;
+    if (chat == null || !state.puoScrivere) return;
+    unawaited(
+      ref.read(_motoreMessaggiProvider(chatId).notifier).riprova(chat, id),
+    );
+  }
+
+  void elimina(String id) =>
+      ref.read(_motoreMessaggiProvider(chatId).notifier).elimina(id);
+
+  Future<void> caricaPrecedenti() =>
+      ref.read(_motoreMessaggiProvider(chatId).notifier).caricaPrecedenti();
+
+  /// In primo piano la chat si segna letta; in secondo piano no.
+  void impostaPrimoPiano(bool inPrimoPiano) {
+    _inPrimoPiano = inPrimoPiano;
+    if (inPrimoPiano) _segnaLetto();
+  }
+}
+
+final conversazioneEventoProvider = NotifierProvider.autoDispose
+    .family<ConversazioneEventoNotifier, StatoConversazioneEvento, String>(
+      ConversazioneEventoNotifier.new,
     );

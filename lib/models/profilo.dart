@@ -103,12 +103,6 @@ class Profilo {
   /// Città della zona di casa, `null` = nessuna zona di casa (P5.0).
   final String? cittaCasa;
 
-  /// Città da mostrare: stringa vuota se non c'è la zona di casa.
-  ///
-  /// Mantenuta per le schermate di M1–M4; nelle nuove usare [haZona] e
-  /// [cittaCasa] (citta-ricerca.md §3.7: senza zona la riga non compare).
-  String get citta => cittaCasa ?? '';
-
   /// `null` = quartiere non mostrato, non disponibile o nessuna zona.
   final String? quartiere;
 

@@ -95,8 +95,14 @@ Future<(int, Map<String, dynamic>)> _chiama(
   }
 }
 
+/// Un GeoPoint di Firestore (luogo di un evento, P5.2).
+typedef PuntoProva = ({double lat, double lng});
+
 Map<String, dynamic> _valore(Object? v) => switch (v) {
   null => {'nullValue': null},
+  PuntoProva p => {
+    'geoPointValue': {'latitude': p.lat, 'longitude': p.lng},
+  },
   bool b => {'booleanValue': b},
   int i => {'integerValue': '$i'},
   String s => {'stringValue': s},

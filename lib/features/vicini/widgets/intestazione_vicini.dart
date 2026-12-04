@@ -10,8 +10,10 @@ import '../../../core/theme/spaziature_app.dart';
 import '../../../providers/profilo_provider.dart';
 import '../../../providers/vicini_provider.dart';
 import '../../profilo/widgets/avatar_profilo.dart';
+import 'barra_citta.dart';
 import 'barra_filtri.dart';
 import 'foglio_distanze.dart';
+import 'inviti_citta.dart';
 import 'selettore_raggio.dart';
 import 'stati_elenco.dart';
 
@@ -25,6 +27,8 @@ class IntestazioneVicini extends ConsumerWidget {
     final tema = Theme.of(context);
     final stato = ref.watch(elencoViciniProvider);
     final raggio = ref.watch(raggioViciniProvider);
+    final profiloSenzaZona =
+        ref.watch(profiloUtenteProvider).value?.haZona == false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -43,13 +47,15 @@ class IntestazioneVicini extends ConsumerWidget {
                       style: tema.textTheme.headlineMedium,
                     ),
                   ),
-                  const _ZonaDiPartenza(),
                 ],
               ),
             ),
             const _PulsanteMioProfilo(),
           ],
         ),
+        const SizedBox(height: SpaziatureApp.s),
+        const BarraCitta(),
+        if (profiloSenzaZona) const InvitoZonaCasa(),
         if (stato.profiloNascosto)
           BannerInfo(
             icona: Icons.visibility_off_outlined,
@@ -63,14 +69,16 @@ class IntestazioneVicini extends ConsumerWidget {
               child: const Text(TestiVicini.modificaProfilo),
             ),
           ),
+        if (!stato.senzaLuogo) ...[
         const SizedBox(height: SpaziatureApp.m - 2),
         SelettoreRaggio(
           raggioKm: raggio,
           onCambia: (km) =>
               ref.read(raggioViciniProvider.notifier).imposta(km),
         ),
-        const RigaPrivacyDistanze(),
+        RigaPrivacyDistanze(luogo: stato.luogo),
         const BarraFiltri(),
+        ],
         if (stato.daCache)
           const BannerInfo(
             icona: Icons.cloud_off_outlined,
@@ -96,62 +104,6 @@ class _Saluto extends ConsumerWidget {
         nome.trim().isEmpty ? TestiAuth.homeSaluto : TestiProfilo.saluto(nome),
         key: const Key('vicini_saluto'),
         style: Theme.of(context).textTheme.titleMedium,
-      ),
-    );
-  }
-}
-
-/// "Da Milano · Brera" (o "Da Milano (centro città)"): tocco → Modifica.
-class _ZonaDiPartenza extends ConsumerWidget {
-  const _ZonaDiPartenza();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profilo = ref.watch(profiloUtenteProvider).value;
-    if (profilo == null) return const SizedBox.shrink();
-    final manuale = ref.watch(documentoUtenteProvider).value?.cittaManuale;
-    final zona = manuale == true
-        ? profilo.citta
-        : TestiVicini.zona(profilo.citta, profilo.quartiere);
-    final tema = Theme.of(context);
-    final colori = tema.colorScheme;
-    return Semantics(
-      button: true,
-      hint: TestiVicini.cambiaZona,
-      excludeSemantics: true,
-      label:
-          '${TestiVicini.da}$zona'
-          '${manuale == true ? TestiVicini.centroCitta : ''}',
-      child: InkWell(
-        key: const Key('vicini_zona'),
-        onTap: () => context.push(Percorsi.profiloModifica),
-        borderRadius: BorderRadius.circular(SpaziatureApp.s),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: SpaziatureApp.areaMinima),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.place_outlined, size: 18, color: colori.primary),
-              const SizedBox(width: SpaziatureApp.xs),
-              Flexible(
-                child: Text.rich(
-                  TextSpan(
-                    style: tema.textTheme.bodyLarge,
-                    children: [
-                      const TextSpan(text: TestiVicini.da),
-                      TextSpan(
-                        text: zona,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      if (manuale == true)
-                        const TextSpan(text: TestiVicini.centroCitta),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

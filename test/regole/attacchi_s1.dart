@@ -53,6 +53,8 @@ Map<String, Object?> _datiProfilo({
   'creatoIl': _t0,
   'aggiornatoIl': _t0,
   'identitaCambiataIl': identita ?? _t0,
+  // P5.0: limite di 24 ore sulla zona (citta-ricerca §6.1).
+  'zonaCambiataIl': _t0,
 };
 
 Future<void> _profilo(
@@ -147,14 +149,15 @@ Future<int> _aggiornaProfilo(
 }) {
   final base = _datiProfilo(nome: 'Papa ${uid.substring(uid.length - 1)}');
   final dati = {...base, ...cambi, 'aggiornatoIl': server};
-  final cambiaId = [
-    'nomeVisualizzato',
-    'citta',
-    'paese',
-    'geohash',
-  ].any(cambi.containsKey);
-  if (cambiaId && identita && !cambi.containsKey('identitaCambiataIl')) {
+  if (cambi.containsKey('nomeVisualizzato') &&
+      identita &&
+      !cambi.containsKey('identitaCambiataIl')) {
     dati['identitaCambiataIl'] = server;
+  }
+  // P5.0: la zona ha il suo limite (zonaCambiataIl), non più identitaCambiataIl.
+  final cambiaZona = ['citta', 'paese', 'geohash'].any(cambi.containsKey);
+  if (cambiaZona && identita && !cambi.containsKey('zonaCambiataIl')) {
+    dati['zonaCambiataIl'] = server;
   }
   return commit([Scr.aggiorna('profili/$uid', dati)], tok ?? token(uid));
 }
@@ -412,6 +415,58 @@ void definisciAttacchiS1() {
       final r = await _runQuery([
         ..._tre(),
         _filtro('geohash', 'IN', ['u0nd9', 'sr2yk']),
+      ], tA);
+      expect(r.$1, 403);
+    });
+
+    // BUG-014: la ricerca vale in un'area dichiarata (utenti/A.areaRicerca),
+    // non più solo intorno alla propria cella. Restano negate le celle
+    // sparse o troppo distanti tra loro.
+    Future<void> area(String cella) async {
+      await utenteAdmin(uidA);
+      expect(
+        await commit([
+          Scr.aggiorna('utenti/$uidA', {
+            'areaRicerca': cella,
+            // SEC-015: primo cambio di area di oggi.
+            'areaGiorno': oggiUtc(),
+            'areeNelGiorno': 1,
+            'aggiornatoIl': server,
+          }),
+        ], tA),
+        200,
+        reason: ultimaRisposta,
+      );
+    }
+
+    _at('AT1', 'BUG-014: area di ricerca a Roma, query di Roma -> consentito (rischio residuo: un\'area alla volta)', () async {
+      await semina();
+      await area('sr2yk');
+      final r = await _runQuery([
+        ..._tre(),
+        _filtro('geohash', 'IN', ['sr2yk', 'sr2ym']),
+      ], tA);
+      expect(r.$1, 200, reason: r.$2);
+    });
+    _at(
+      'AT1',
+      'BUG-014: area a Roma, celle sparse Roma + Napoli -> negato',
+      () async {
+        await semina();
+        await area('sr2yk');
+        final r = await _runQuery([
+          ..._tre(),
+          _filtro('geohash', 'IN', ['sr2yk', 'sf8hk']),
+        ], tA);
+        expect(r.$1, 403);
+      },
+    );
+    _at('AT1', 'BUG-014: area a Roma, celle di Milano -> negato', () async {
+      await semina();
+      await area('sr2yk');
+      final r = await _runQuery([
+        ..._tre(),
+        _filtro('geohash', 'IN', ['u0nd9']),
       ], tA);
       expect(r.$1, 403);
     });
@@ -1003,59 +1058,75 @@ void definisciAttacchiS1() {
       expect(s, 403, reason: 'il batch ha creato 2 richieste contando 1');
       expect(await _contaDocumenti('contatti'), 0);
     });
-    _at('AT6', 'BUG-008 (corretto): nessun batch con 2..30 richieste e un solo +1 passa', () async {
-      await preparaDestinatari(30);
-      final passati = <int>[];
-      for (final n in [2, 3, 4, 5, 6, 8, 10, 15, 20, 30]) {
-        await pulisci();
+    _at(
+      'AT6',
+      'BUG-008 (corretto): nessun batch con 2..30 richieste e un solo +1 passa',
+      () async {
         await preparaDestinatari(30);
+        final passati = <int>[];
+        for (final n in [2, 3, 4, 5, 6, 8, 10, 15, 20, 30]) {
+          await pulisci();
+          await preparaDestinatari(30);
+          await utenteAdmin(uidA);
+          final scritture = <Scr>[
+            for (var i = 0; i < n; i++)
+              richiesta('dest${i.toString().padLeft(2, '0')}').first,
+            richiesta('dest00').last,
+          ];
+          if (await commit(scritture, tA) == 200) passati.add(n);
+        }
+        expect(passati, isEmpty, reason: 'batch con più richieste accettati');
+        expect(await _contaDocumenti('contatti'), 0);
+      },
+    );
+    _negato(
+      'AT6',
+      'BUG-008: richiesta con ultimaRichiesta di un\'altra coppia',
+      () async {
+        await preparaDestinatari(2);
         await utenteAdmin(uidA);
-        final scritture = <Scr>[
-          for (var i = 0; i < n; i++)
-            richiesta('dest${i.toString().padLeft(2, '0')}').first,
-          richiesta('dest00').last,
-        ];
-        if (await commit(scritture, tA) == 200) passati.add(n);
-      }
-      expect(passati, isEmpty, reason: 'batch con più richieste accettati');
-      expect(await _contaDocumenti('contatti'), 0);
-    });
-    _negato('AT6', 'BUG-008: richiesta con ultimaRichiesta di un\'altra coppia', () async {
-      await preparaDestinatari(2);
-      await utenteAdmin(uidA);
-      return commit([
-        richiesta('dest00').first,
-        richiesta('dest01').last,
-      ], tA);
-    });
-    _negato('AT6', 'BUG-008: richiesta con il +1 ma senza ultimaRichiesta', () async {
-      await preparaDestinatari(1);
-      await utenteAdmin(uidA);
-      return commit([
-        richiesta('dest00').first,
-        Scr.aggiorna('utenti/$uidA', {
-          'richiesteGiorno': oggiUtc(),
-          'richiesteNelGiorno': 1,
-          'aggiornatoIl': server,
-        }),
-      ], tA);
-    });
-    _negato('AT6', 'BUG-008: creazione di utenti/A con ultimaRichiesta già dentro', () async {
-      await _profilo(uidA);
-      return commit([
-        Scr.crea('utenti/$uidA', {
-          'maggiorenne': true,
-          'maggiorenneDichiaratoIl': server,
-          'informativaVersione': '2026-12-chat-provvisoria',
-          'informativaAccettataIl': server,
-          'terminiVersione': '2026-12-provvisori',
-          'terminiAccettatiIl': server,
-          'creatoIl': server,
-          'aggiornatoIl': server,
-          'ultimaRichiesta': 'x_y',
-        }),
-      ], tA);
-    });
+        return commit([
+          richiesta('dest00').first,
+          richiesta('dest01').last,
+        ], tA);
+      },
+    );
+    _negato(
+      'AT6',
+      'BUG-008: richiesta con il +1 ma senza ultimaRichiesta',
+      () async {
+        await preparaDestinatari(1);
+        await utenteAdmin(uidA);
+        return commit([
+          richiesta('dest00').first,
+          Scr.aggiorna('utenti/$uidA', {
+            'richiesteGiorno': oggiUtc(),
+            'richiesteNelGiorno': 1,
+            'aggiornatoIl': server,
+          }),
+        ], tA);
+      },
+    );
+    _negato(
+      'AT6',
+      'BUG-008: creazione di utenti/A con ultimaRichiesta già dentro',
+      () async {
+        await _profilo(uidA);
+        return commit([
+          Scr.crea('utenti/$uidA', {
+            'maggiorenne': true,
+            'maggiorenneDichiaratoIl': server,
+            'informativaVersione': '2026-12-chat-provvisoria',
+            'informativaAccettataIl': server,
+            'terminiVersione': '2026-12-provvisori',
+            'terminiAccettatiIl': server,
+            'creatoIl': server,
+            'aggiornatoIl': server,
+            'ultimaRichiesta': 'x_y',
+          }),
+        ], tA);
+      },
+    );
   });
 
   // ===================================================================
@@ -2154,7 +2225,8 @@ void definisciAttacchiS1() {
         );
       },
       storage: true,
-      skip: 'BUG-009, rischio residuo accettato: le regole di Storage non leggono i byte; '
+      skip:
+          'BUG-009, rischio residuo accettato: le regole di Storage non leggono i byte; '
           'serve una Cloud Function che controlla i magic byte (piano Blaze). '
           'Mitigazioni attive: contentType esatto, dimensione, nome fisso, niente '
           'metadati/codifica, client che carica solo JPEG ricodificati (fotoPronta).',
@@ -2182,10 +2254,17 @@ void definisciAttacchiS1() {
 
     // BUG-009: restrizioni sui metadati (caricamento multipart, dove
     // l'attaccante sceglie metadati, codifica e disposizione).
-    _consentito('AT14', 'BUG-009: multipart con soli nome e contentType', () async {
-      await _base();
-      return _caricaMultipart(fotoA, tA, _jpeg, {'contentType': 'image/jpeg'});
-    }, storage: true);
+    _consentito(
+      'AT14',
+      'BUG-009: multipart con soli nome e contentType',
+      () async {
+        await _base();
+        return _caricaMultipart(fotoA, tA, _jpeg, {
+          'contentType': 'image/jpeg',
+        });
+      },
+      storage: true,
+    );
     _negato('AT14', 'BUG-009: multipart con metadati personalizzati', () async {
       await _base();
       return _caricaMultipart(fotoA, tA, _jpeg, {
@@ -2200,13 +2279,18 @@ void definisciAttacchiS1() {
         'contentEncoding': 'gzip',
       });
     }, storage: true);
-    _negato('AT14', 'BUG-009: multipart con contentDisposition personalizzata', () async {
-      await _base();
-      return _caricaMultipart(fotoA, tA, _jpeg, {
-        'contentType': 'image/jpeg',
-        'contentDisposition': 'attachment; filename="x.html"',
-      });
-    }, storage: true);
+    _negato(
+      'AT14',
+      'BUG-009: multipart con contentDisposition personalizzata',
+      () async {
+        await _base();
+        return _caricaMultipart(fotoA, tA, _jpeg, {
+          'contentType': 'image/jpeg',
+          'contentDisposition': 'attachment; filename="x.html"',
+        });
+      },
+      storage: true,
+    );
     _negato('AT14', 'BUG-009: contentType image/jpeg con parametri', () async {
       await _base();
       return _caricaStorage(fotoA, tA, _jpeg, 'image/jpeg; charset=utf-8');
@@ -2296,7 +2380,9 @@ void definisciAttacchiS1() {
     });
     _negato('AT15', 'nome con 12 emoji composte famiglia (5 punti codice ciascuna) oltre il limite', () async {
       await _profilo(uidA);
-      return _aggiornaProfilo({'nomeVisualizzato': 'Pa${'👨\u200D👩\u200D👧' * 10}'});
+      return _aggiornaProfilo({
+        'nomeVisualizzato': 'Pa${'👨\u200D👩\u200D👧' * 10}',
+      });
     });
 
     // Filtro dei contatti: link, email, telefoni espliciti negati.
@@ -2399,10 +2485,16 @@ void definisciAttacchiS1() {
         return _aggiornaProfilo({'nomeVisualizzato': e.value});
       });
     }
-    _consentito('AT15', 'nome con emoji composte (famiglia, ZWJ ammesso)', () async {
-      await _profilo(uidA);
-      return _aggiornaProfilo({'nomeVisualizzato': 'Papa 👨\u200D👩\u200D👧'});
-    });
+    _consentito(
+      'AT15',
+      'nome con emoji composte (famiglia, ZWJ ammesso)',
+      () async {
+        await _profilo(uidA);
+        return _aggiornaProfilo({
+          'nomeVisualizzato': 'Papa 👨\u200D👩\u200D👧',
+        });
+      },
+    );
     _negato('AT15', 'BUG-010: presentazione con RLO', () async {
       await _profilo(uidA);
       return _aggiornaProfilo({'presentazione': 'Ciao \u202Egnp.exe'});
@@ -2431,10 +2523,14 @@ void definisciAttacchiS1() {
         }),
       ], tA);
     });
-    _negato('AT15', 'BUG-010: messaggio fatto solo di caratteri invisibili (U+200B)', () async {
-      await _chatAB();
-      return commit(_invio(testo: '\u200B\u200B\u200B'), tA);
-    });
+    _negato(
+      'AT15',
+      'BUG-010: messaggio fatto solo di caratteri invisibili (U+200B)',
+      () async {
+        await _chatAB();
+        return commit(_invio(testo: '\u200B\u200B\u200B'), tA);
+      },
+    );
     _negato('AT15', 'BUG-010: messaggio fatto solo di ZWJ', () async {
       await _chatAB();
       return commit(_invio(testo: '\u200D\u200D'), tA);
@@ -2449,7 +2545,8 @@ void definisciAttacchiS1() {
     });
     _at('AT15', 'messaggio con HTML e link è ACCETTATO e conservato alla lettera (i link nei messaggi sono ammessi, Flutter non interpreta l\'HTML)', () async {
       await _chatAB();
-      const testo = '<b onclick=x>ciao</b> http://x.it 👨\u200D👩\u200D👧 a capo\nok';
+      const testo =
+          '<b onclick=x>ciao</b> http://x.it 👨\u200D👩\u200D👧 a capo\nok';
       final s = await commit(_invio(testo: testo), tA);
       expect(s, 200, reason: ultimaRisposta);
       final salvato = (await _doc(
@@ -2505,7 +2602,7 @@ void definisciAttacchiS1() {
     );
     _at('AT16', 'cambiando cella di A (dopo 24 h) la cella di B restituita resta la stessa', () async {
       await _profilo(uidB);
-      await _profilo(uidA, visibile: false, identita: fa(giorni: 2));
+      await _profilo(uidA, visibile: false);
       final q = [
         ..._tre(),
         _filtro('geohash', 'IN', ['u0nd9', 'u0ndd', 'u0ndc', 'u0nde']),
@@ -2529,14 +2626,14 @@ void definisciAttacchiS1() {
       'secondo spostamento di A entro 24 h per triangolare B',
       () async {
         await _profilo(uidB);
-        await _profilo(uidA, visibile: false, identita: fa(giorni: 2));
+        await _profilo(uidA, visibile: false);
         expect(await _aggiornaProfilo({'geohash': 'u0ndd'}), 200);
         return _aggiornaProfilo({'geohash': 'u0ndc'}, identita: true);
       },
     );
     _negato('AT16', 'spostamento di A con identitaCambiataIl lasciato invariato (aggira l\'attesa)', () async {
-      await _profilo(uidA, visibile: false, identita: fa(giorni: 2));
-      return _aggiornaProfilo({'geohash': 'u0ndd', 'identitaCambiataIl': _t0});
+      await _profilo(uidA, visibile: false);
+      return _aggiornaProfilo({'geohash': 'u0ndd', 'zonaCambiataIl': _t0});
     });
     _negato(
       'AT16',
@@ -2554,6 +2651,7 @@ void definisciAttacchiS1() {
         'creatoIl': server,
         'aggiornatoIl': server,
         'identitaCambiataIl': server,
+        'zonaCambiataIl': server,
       };
       expect(
         await commit([Scr.crea('profili/$uidA', dati)], tA),
@@ -2568,7 +2666,7 @@ void definisciAttacchiS1() {
       expect(r.$1, 200);
       expect(_idProfili(r.$2), contains(uidB));
     });
-    _at('AT16', 'celle di profili visibili ma lontane da A (oltre 26 km) restano invisibili anche a celle adiacenti', () async {
+    _at('AT16', 'celle di profili visibili ma lontane dall\'area di A (oltre 29 km, BUG-014) restano invisibili anche a celle adiacenti', () async {
       await _profilo(uidA, visibile: false);
       await _profilo(uidB, geohash: 'u0nj9'); // circa 50 km
       final r = await _runQuery([

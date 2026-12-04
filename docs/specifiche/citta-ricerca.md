@@ -20,7 +20,7 @@ Separiamo due cose diverse:
 |---|---|---|
 | A cosa serve | Scegliere dove cercare papà ed eventi | Farsi trovare dai papà vicini |
 | Dove si sceglie | Barra in alto in Papà vicini ed Eventi | Schermata "Zona di casa" (dal Profilo o dall'invito in Papà vicini) |
-| Chi la vede | Nessuno: resta **solo sul telefono** | Gli altri papà: città, quartiere se mostrato, distanza per fasce |
+| Chi la vede | Nessun altro papà. Il luogo resta sul telefono; solo il **centro approssimato (cella di circa 5 km)** dell'area che guardi è copiato in `utenti/{uid}.areaRicerca`, leggibile solo da te (§4.4, BUG-014) | Gli altri papà: città, quartiere se mostrato, distanza per fasce |
 | Quando si cambia | In qualsiasi momento, senza limiti | Al massimo una volta ogni 24 ore (anti-profili falsi); rimuoverla è sempre possibile |
 | Obbligatoria | No (senza, si sceglie al primo ingresso) | No: senza, non si compare nell'elenco dei vicini |
 
@@ -60,7 +60,7 @@ posizione" come prima voce; città recenti. Cosa evitiamo: la posizione GPS prec
 | Città recenti (fino a 5) | Sì | Solo sul telefono |
 | Zona di casa facoltativa, fuori dall'onboarding | Sì | §3.4, §3.5 |
 | Città estere | No | Limite temporaneo già deciso da Bruno; l'elenco si potrà estendere (§5.4) |
-| Sincronizzazione del luogo attivo tra telefoni | No | Scelta di privacy: non esce dal telefono |
+| Sincronizzazione del luogo attivo tra telefoni | No | Il luogo scelto non si sincronizza; sul server c'è solo la cella `areaRicerca` (§4.4), non il nome del comune |
 
 ## 3. Flusso schermata per schermata
 
@@ -187,6 +187,18 @@ dall'account** e all'eliminazione dell'account (M6). Nessun campo in Firestore, 
 codici o geohash. Se il valore salvato non è valido (codice sconosciuto, `casa` senza zona di
 casa), si torna a §3.3.
 
+### 4.4 Eccezione: `areaRicerca` sul server (correzione dopo BUG-014)
+Le regole Firestore non possono verificare che le celle di una query siano vicine tra loro, quindi,
+prima di cercare, il telefono dichiara in `utenti/{uid}.areaRicerca` (geohash di 5 caratteri, cella
+di circa 5 km) il centro dell'area che sta guardando; le regole accettano solo celle entro 29 km da
+quel centro. Conseguenze, da dichiarare nell'informativa ([informativa-P5.md](informativa-P5.md)):
+- il luogo attivo **non** è più "solo sul telefono": la sua versione approssimata (cella, mai il
+  nome del comune e mai coordinate) è salvata sul server;
+- il campo è **privato**: lo legge e lo scrive solo il proprietario, nessun altro papà lo vede;
+- si sovrascrive a ogni cambio di area (nessuna cronologia) e si cancella con l'account;
+- non è usato per altro che per far funzionare la ricerca. Le frasi "resta solo sul telefono" e
+  "nessun dato in più sul server" di §2, §4.3, §7 e §9.2 vanno lette con questa eccezione.
+
 ## 5. Elenco dei comuni (fonte dei nomi, senza costi)
 
 ### 5.1 Scelta
@@ -283,8 +295,8 @@ si aggiornano di conseguenza; le altre restano verdi.
 
 ## 7. Privacy e sicurezza
 
-- **Cercare un'altra città non rivela la propria posizione**: il luogo attivo non si scrive in
-  Firestore né in Storage, non si invia a servizi esterni (ricerca e comune più vicino sono sul
+- **Cercare un'altra città non rivela la propria posizione**: il luogo attivo (nome del comune) non si scrive in
+  Firestore né in Storage; si salva solo la cella approssimata `areaRicerca`, privata (§4.4), non si invia a servizi esterni (ricerca e comune più vicino sono sul
   telefono), non compare nei log. Le query a Firestore contengono le celle del luogo cercato: le
   vede solo il backend, come oggi.
 - **Essere trovati dipende solo dalla zona di casa**: guardare Roma non fa comparire nessuno tra i
@@ -337,8 +349,8 @@ dall'onboarding, con invito in Papà vicini e riga nel Profilo. Scelta: **(c)**.
   in cima all'elenco finché la zona manca; da misurare in beta (quota di profili con zona).
 
 ### 9.2 Luogo attivo solo sul telefono
-Alternative: campo privato in `utenti/{uid}`. Scelta: solo sul telefono. Nessun dato in più sul
-server, nessuna regola nuova, nessun rischio che un errore di regole lo esponga; il prezzo è che
+Alternative: campo privato in `utenti/{uid}`. Scelta: solo sul telefono. Nessun nome di città sul
+server (resta solo la cella privata `areaRicerca`, §4.4, aggiunta per BUG-014), nessun rischio che un errore di regole lo esponga; il prezzo è che
 non si sincronizza tra due telefoni (accettabile).
 
 ### 9.3 Elenco dei comuni incluso nell'app

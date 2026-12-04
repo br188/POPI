@@ -14,7 +14,9 @@ class TestiSicurezza {
   static String bloccaTesto(String nome) =>
       "Non vi vedrete più nell'app: né nell'elenco, né nei contatti, né in "
       'chat. Le richieste e la conversazione si chiudono. $nome non riceve '
-      'avvisi. Puoi sbloccarlo quando vuoi da Il mio profilo.';
+      'avvisi. Puoi sbloccarlo quando vuoi da Il mio profilo. Se partecipate '
+      'allo stesso evento potreste vedervi. Chi conosce la zona di un evento '
+      'che organizzi potrebbe vederlo anche se lo hai bloccato.';
   static const String blocca = 'Blocca';
   static const String annulla = 'Annulla';
   static String haiBloccato(String nome) => 'Hai bloccato $nome.';
@@ -63,6 +65,8 @@ class TestiSicurezza {
     MotivoSegnalazione.inappropriato => 'Contenuti sessuali o inappropriati',
     MotivoSegnalazione.minori => 'Comportamento preoccupante verso i bambini',
     MotivoSegnalazione.altro => 'Altro',
+    MotivoSegnalazione.luogoNonPubblico =>
+      'Il luogo non è pubblico (per esempio una casa)',
   };
 
   // Profilo sospeso (§3.6). L'indirizzo di supporto lo fornisce Bruno (§13):

@@ -9,14 +9,13 @@ import '../../../providers/azioni_accesso_provider.dart';
 import '../../../providers/onboarding_provider.dart';
 import '../widgets/avatar_profilo.dart';
 import '../widgets/campi_testo_profilo.dart';
-import '../widgets/passo_zona.dart';
 import '../widgets/scheda_profilo.dart';
 import '../widgets/selettore_foto.dart';
 import '../widgets/selettori_scelta.dart';
 import '../../auth/widgets/messaggio_errore.dart';
 import '../../auth/widgets/pulsante_con_indicatore.dart';
 
-/// Onboarding in 5 passi (S4, profilo.md §3.1–3.6). Dopo "Completa il
+/// Onboarding in 4 passi (S4, profilo.md §3.1–3.6). Dopo "Completa il
 /// profilo" non si naviga: il router porta a Home.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -26,8 +25,8 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const int _passi = 5;
-  int _passo = 0; // 0..4
+  static const int _passi = 4;
+  int _passo = 0; // 0..3
   late final TextEditingController _nome;
   late final TextEditingController _presentazione;
 
@@ -79,25 +78,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final completamento = ref.watch(completamentoProfiloProvider);
 
     final Widget contenuto;
-    Widget? piede;
+    final Widget piede;
     switch (_passo) {
       case 0:
         contenuto = _passoNome(bozza, azioni);
         piede = _avanti(bozza.erroreNome == null);
       case 1:
-        contenuto = PassoZona(
-          zonaIniziale: bozza.zona,
-          mostraQuartiereIniziale: bozza.mostraQuartiere,
-          onConfermata: (zona, mostra) {
-            azioni.impostaZona(zona);
-            azioni.impostaMostraQuartiere(mostra);
-            _vaiA(2);
-          },
-        );
-      case 2:
         contenuto = _passoInteressi(bozza, azioni);
         piede = _avanti(bozza.erroreInteressi == null);
-      case 3:
+      case 2:
         contenuto = _passoFigli(bozza, azioni);
         piede = _piedeFigli(bozza, azioni);
       default:
@@ -165,7 +154,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
               ),
-              if (piede != null)
+
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     SpaziatureApp.margineSchermata,
@@ -254,7 +243,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           key: const Key('onboarding_salta'),
           onPressed: () {
             azioni.saltaFigli();
-            _vaiA(4);
+            _vaiA(3);
           },
           child: const Text(TestiProfilo.salta),
         ),
@@ -265,7 +254,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _passoPresentazione(
       BozzaProfilo bozza, BozzaOnboardingNotifier azioni, ErroreProfilo? errore) {
     final tema = Theme.of(context);
-    final zona = bozza.zona;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -285,8 +273,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         SchedaProfilo(
           avatar: AvatarProfilo(nome: bozza.nome, byteFoto: bozza.fotoNuova),
           nome: bozza.nome.trim(),
-          citta: zona?.citta ?? '',
-          quartiere: bozza.quartiereDaSalvare,
+          citta: null,
+          quartiere: null,
           interessi: bozza.interessi,
           figliNumero: bozza.figliNumero,
           figliFasce: bozza.figliFasce,

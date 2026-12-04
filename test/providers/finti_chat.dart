@@ -161,6 +161,19 @@ class RepositoryChatFinto implements RepositoryChat {
   );
 
   void _aggiornaRiepiloghi(Chat c, Messaggio m) {
+    // P5.2 (adattamento dello sviluppatore): la chat dell'evento aggiorna
+    // solo il suo `ultimoMessaggio` (strategia RiepilogoEvento).
+    if (c.tipo == TipoChat.evento) {
+      chat[c.id] = Chat(
+        id: c.id,
+        tipo: c.tipo,
+        membri: const [],
+        creataIl: c.creataIl,
+        evento: c.evento,
+        ultimoMessaggio: _ultimo(m),
+      );
+      return;
+    }
     for (final membro in c.membri) {
       final r = _riepiloghiDi(membro)[c.id];
       if (r == null) continue;

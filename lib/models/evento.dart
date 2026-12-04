@@ -90,6 +90,11 @@ class Evento {
   static const String campoCreatoIl = 'creatoIl';
   static const String campoAggiornatoIl = 'aggiornatoIl';
 
+  /// Campo FACOLTATIVO (BUG-015), non in [campi]: uid dell'ultimo papà
+  /// tolto dall'organizzatore (T6). Le regole lo vogliono nello stesso
+  /// aggiornamento del -1, per sapere quale partecipazione è sparita.
+  static const String campoUltimoRimosso = 'ultimoRimosso';
+
   /// Tutti e soli i campi del documento (le regole li vogliono esatti).
   static const List<String> campi = [
     campoOrganizzatore,
@@ -268,7 +273,11 @@ class Evento {
     notaCosto: notaCosto,
   );
 
-  Evento copia({int? numeroPartecipanti, StatoEvento? stato}) => Evento(
+  Evento copia({
+    int? numeroPartecipanti,
+    StatoEvento? stato,
+    String? motivoAnnullamento,
+  }) => Evento(
     id: id,
     organizzatore: organizzatore,
     titolo: titolo,
@@ -287,7 +296,7 @@ class Evento {
     gratuito: gratuito,
     notaCosto: notaCosto,
     stato: stato ?? this.stato,
-    motivoAnnullamento: motivoAnnullamento,
+    motivoAnnullamento: motivoAnnullamento ?? this.motivoAnnullamento,
     annullatoIl: annullatoIl,
     cambioImportanteIl: cambioImportanteIl,
     creatoIl: creatoIl,
@@ -350,8 +359,7 @@ class DatiEvento {
   final String notaCosto;
 
   /// Geohash di 4 caratteri del luogo (coerente con [luogo]).
-  String get geohash4 =>
-      codificaGeohash(luogo, CostantiEventi.precisioneCelle);
+  String get geohash4 => codificaGeohash(luogo, CostantiEventi.precisioneCelle);
 
   /// Cambiano data, ora, durata o luogo rispetto a [prima]? (→
   /// `cambioImportanteIl`, §3.6).
@@ -363,6 +371,37 @@ class DatiEvento {
 
   @override
   String toString() => 'DatiEvento()';
+}
+
+/// Campi del contatore di creazione in `utenti/{uid}` (eventi.md §5.3), con
+/// lo stesso schema del contatore delle richieste di contatto. In più
+/// [campoUltimoEvento] (come `ultimaRichiesta` per BUG-008): l'id
+/// dell'evento contato, così in un batch un solo +1 non può coprire due
+/// eventi.
+abstract final class CampiContatoreEventi {
+  static const String campoEventiGiorno = 'eventiGiorno';
+  static const String campoEventiNelGiorno = 'eventiNelGiorno';
+  static const String campoUltimoEvento = 'ultimoEvento';
+}
+
+/// Nuovo valore del contatore di creazione dopo un evento, oppure `null` se
+/// oggi (giorno UTC) ne sono già stati creati 3.
+({DateTime giorno, int numero})? contatoreDopoEvento({
+  required DateTime? giorno,
+  required int? nelGiorno,
+  required DateTime ora,
+}) {
+  DateTime mezzanotte(DateTime d) {
+    final u = d.toUtc();
+    return DateTime.utc(u.year, u.month, u.day);
+  }
+
+  final oggi = mezzanotte(ora);
+  final precedente = giorno != null && mezzanotte(giorno) == oggi
+      ? (nelGiorno ?? 0)
+      : 0;
+  if (precedente >= CostantiEventi.eventiMassimiAlGiorno) return null;
+  return (giorno: oggi, numero: precedente + 1);
 }
 
 /// Arrotonda le coordinate del luogo a 5 decimali (~1 m, §5.1).

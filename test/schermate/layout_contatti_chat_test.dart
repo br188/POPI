@@ -254,13 +254,10 @@ void main() {
         for (final scuro in [false, true]) {
           final etichetta =
               '${(testo * 100).round()}%${scuro ? ', scuro' : ', chiaro'}';
-          testWidgets(
-            'senza overflow né eccezioni ($etichetta)',
-            (t) async {
-              await prepara(t, Vista(testo: testo, scuro: scuro));
-              expect(t.takeException(), isNull);
-            },
-          );
+          testWidgets('senza overflow né eccezioni ($etichetta)', (t) async {
+            await prepara(t, Vista(testo: testo, scuro: scuro));
+            expect(t.takeException(), isNull);
+          });
         }
       }
     });

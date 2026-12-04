@@ -75,6 +75,65 @@ class RiepilogoDiretta implements StrategiaRiepilogo {
   }
 }
 
+/// Chat dell'evento (eventi.md §5.4, opzione "pallino" di chat.md §6): nello
+/// stesso batch del messaggio si aggiorna SOLO `ultimoMessaggio` del
+/// documento `chat/evento_{id}` (2 scritture per messaggio, nessuna nei
+/// documenti degli altri). Il pallino si calcola sul telefono confrontando
+/// `ultimoMessaggio.inviatoIl` con il mio `lettoFinoA`.
+class RiepilogoEvento implements StrategiaRiepilogo {
+  const RiepilogoEvento(this._db);
+
+  final FirebaseFirestore _db;
+
+  @override
+  void aggiungiAlBatch(
+    WriteBatch batch, {
+    required Chat chat,
+    required String me,
+    required String messaggioId,
+    required String testo,
+    required Object oraServer,
+  }) {
+    batch.update(
+      _db.collection(collezioneChat).doc(chat.id),
+      datiUltimoMessaggioEvento(
+        me: me,
+        messaggioId: messaggioId,
+        testo: testo,
+        oraServer: oraServer,
+      ),
+    );
+  }
+}
+
+/// Lunghezza massima della copia del testo in `ultimoMessaggio` della chat
+/// dell'evento (caratteri Unicode, come `size()` nelle regole).
+const int lunghezzaAnteprimaEvento = 100;
+
+/// I primi [lunghezzaAnteprimaEvento] caratteri Unicode di [testo] (mai a
+/// metà di un carattere fuori dal piano base, es. un'emoji).
+String anteprimaTesto(String testo) {
+  final r = testo.runes;
+  return r.length <= lunghezzaAnteprimaEvento
+      ? testo
+      : String.fromCharCodes(r.take(lunghezzaAnteprimaEvento));
+}
+
+/// Mappa pura dell'aggiornamento di `chat/evento_{id}` nel batch di invio.
+Map<String, Object> datiUltimoMessaggioEvento({
+  required String me,
+  required String messaggioId,
+  required String testo,
+  required Object oraServer,
+}) => {
+  Chat.campoUltimoMessaggio: {
+    UltimoMessaggio.campoId: messaggioId,
+    UltimoMessaggio.campoAutore: me,
+    UltimoMessaggio.campoTesto: anteprimaTesto(testo),
+    UltimoMessaggio.campoInviatoIl: oraServer,
+  },
+};
+
 /// Mappa pura dell'aggiornamento di un riepilogo nel batch di invio: il
 /// mio non cambia i non letti, quello dell'altro riceve [incremento].
 Map<String, Object> datiRiepilogoDopoInvio({
@@ -122,7 +181,12 @@ class FirestoreRepositoryChat implements RepositoryChat {
     this._db, {
     Map<TipoChat, StrategiaRiepilogo>? strategie,
     this._timeoutPreparazione = CostantiContatti.attesaMassimaAzioni,
-  }) : _strategie = strategie ?? {TipoChat.diretta: RiepilogoDiretta(_db)};
+  }) : _strategie =
+           strategie ??
+           {
+             TipoChat.diretta: RiepilogoDiretta(_db),
+             TipoChat.evento: RiepilogoEvento(_db),
+           };
 
   final FirebaseFirestore _db;
   final Map<TipoChat, StrategiaRiepilogo> _strategie;

@@ -18,64 +18,74 @@ Future<void> _inBackgroundEOra(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-      'Ripresa dell\'app in Verifica email con email confermata: si avanza alla Home',
-      (tester) async {
-    final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
-    final repo = RepositoryUtentiFinto()
-      ..imposta('uid-a@b.it', documentoCorrente());
-    await avviaApp(tester, servizio, repo);
-    expect(find.byType(VerificaEmailScreen), findsOneWidget);
+    'Ripresa dell\'app in Verifica email con email confermata: si avanza alla Home',
+    (tester) async {
+      final servizio = ServizioAccessoFinto(
+        utenteIniziale: utenteNonVerificato,
+      );
+      final repo = RepositoryUtentiFinto()
+        ..imposta('uid-a@b.it', documentoCorrente());
+      await avviaApp(tester, servizio, repo);
+      expect(find.byType(VerificaEmailScreen), findsOneWidget);
 
-    servizio.emailVerificataSulServer = true;
-    await _inBackgroundEOra(tester);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
+      servizio.emailVerificataSulServer = true;
+      await _inBackgroundEOra(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
 
-    expect(servizio.chiamateRicarica, 1);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(VerificaEmailScreen), findsNothing);
-  });
-
-  testWidgets(
-      'Ripresa dell\'app senza rete: resta in Verifica email senza errori visibili',
-      (tester) async {
-    final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
-    await avviaApp(tester, servizio, RepositoryUtentiFinto());
-
-    servizio.prossimoErrore = ErroreAccesso.nessunaRete;
-    await _inBackgroundEOra(tester);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-
-    expect(servizio.chiamateRicarica, 1);
-    expect(find.byType(VerificaEmailScreen), findsOneWidget);
-    expect(chiave('verifica_errore'), findsNothing);
-    expect(chiave('verifica_non_confermata'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(servizio.chiamateRicarica, 1);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(VerificaEmailScreen), findsNothing);
+    },
+  );
 
   testWidgets(
-      'Due riprese ravvicinate in Verifica email: una sola chiamata di ricarica',
-      (tester) async {
-    final servizio = ServizioAccessoFinto(utenteIniziale: utenteNonVerificato);
-    await avviaApp(tester, servizio, RepositoryUtentiFinto());
+    'Ripresa dell\'app senza rete: resta in Verifica email senza errori visibili',
+    (tester) async {
+      final servizio = ServizioAccessoFinto(
+        utenteIniziale: utenteNonVerificato,
+      );
+      await avviaApp(tester, servizio, RepositoryUtentiFinto());
 
-    servizio.attesa = Completer<void>();
-    await _inBackgroundEOra(tester);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    expect(servizio.chiamateRicarica, 1);
+      servizio.prossimoErrore = ErroreAccesso.nessunaRete;
+      await _inBackgroundEOra(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
 
-    servizio.attesa!.complete();
-    await tester.pumpAndSettle();
-    expect(servizio.chiamateRicarica, 1);
-    expect(find.byType(VerificaEmailScreen), findsOneWidget);
-  });
+      expect(servizio.chiamateRicarica, 1);
+      expect(find.byType(VerificaEmailScreen), findsOneWidget);
+      expect(chiave('verifica_errore'), findsNothing);
+      expect(chiave('verifica_non_confermata'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('Ripresa dell\'app da utente già attivo: nessuna ricarica',
-      (tester) async {
+  testWidgets(
+    'Due riprese ravvicinate in Verifica email: una sola chiamata di ricarica',
+    (tester) async {
+      final servizio = ServizioAccessoFinto(
+        utenteIniziale: utenteNonVerificato,
+      );
+      await avviaApp(tester, servizio, RepositoryUtentiFinto());
+
+      servizio.attesa = Completer<void>();
+      await _inBackgroundEOra(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(servizio.chiamateRicarica, 1);
+
+      servizio.attesa!.complete();
+      await tester.pumpAndSettle();
+      expect(servizio.chiamateRicarica, 1);
+      expect(find.byType(VerificaEmailScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets('Ripresa dell\'app da utente già attivo: nessuna ricarica', (
+    tester,
+  ) async {
     final servizio = ServizioAccessoFinto(utenteIniziale: utenteVerificato);
     final repo = RepositoryUtentiFinto()
       ..imposta('uid-a@b.it', documentoCorrente());

@@ -10,7 +10,7 @@ import '../../../models/riepilogo_conversazione.dart';
 import '../../../providers/chat_provider.dart';
 import '../../../providers/servizi_provider.dart';
 import '../../../providers/stato_accesso_provider.dart';
-import '../../contatti/widgets/avatar_altro.dart';
+import '../../profilo/widgets/avatar_altro.dart';
 
 /// Riga di Messaggi (chat.md §3.1): foto, nome, anteprima su una riga, ora e
 /// tondino dei non letti. Con i non letti nome e anteprima in grassetto; con
