@@ -140,6 +140,23 @@ class PassoRiepilogo extends ConsumerWidget {
             secondaria: true,
           ),
         ]),
+        Padding(
+          padding: const EdgeInsets.only(top: SpaziatureApp.m),
+          child: Row(
+            key: const Key('avviso_visibilita'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.visibility_outlined, size: 20, color: colori.primary),
+              const SizedBox(width: SpaziatureApp.s + 2),
+              Expanded(
+                child: Text(
+                  TestiEventi.avvisoVisibilitaEvento,
+                  style: tema.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
         if (stato.errore != null)
           Padding(
             padding: const EdgeInsets.only(top: SpaziatureApp.m),

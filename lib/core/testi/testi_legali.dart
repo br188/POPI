@@ -89,8 +89,25 @@ class TestiLegali {
       'tracciamento. Chi lo vede: il fornitore della mappa, nei limiti di '
       'cui sopra; gli altri papà non vedono nulla. Per quanto tempo: la '
       'conservazione dei dati tecnici dipende dal fornitore e dalle sue '
-      'regole (openfreemap.org). POPI non salva le tessere in modo '
-      'permanente.\n\n'
+      'regole (openfreemap.org). Sul tuo telefono: le parti di mappa già '
+      "viste sono tenute in una memoria temporanea dell'app per al massimo "
+      '7 giorni, per non scaricarle di nuovo, e poi cancellate. Chi ha il '
+      'tuo telefono sbloccato, o una copia dei suoi dati, potrebbe quindi '
+      'ricostruire quali zone hai guardato in quel periodo. Cancellando i '
+      "dati dell'app (o disinstallandola) la memoria si svuota subito.\n\n"
+      '"Apri in Mappe". Cosa: nel dettaglio di un evento il pulsante '
+      "\"Apri in Mappe\" apre l'app di mappe del tuo telefono (per esempio "
+      'Google '
+      'Maps o Apple Mappe) con le coordinate del luogo dell\'evento. Lo '
+      'fai solo tu, toccando il pulsante: POPI non lo apre mai da sola. '
+      'Perché: per aiutarti a raggiungere il luogo dell\'evento (art. '
+      '6.1.b). Chi lo vede: da quel momento i dati sono trattati dal '
+      "fornitore dell'app di mappe che hai scelto, secondo le sue regole e "
+      'non le nostre: può ricevere le coordinate del luogo (che è pubblico) '
+      'e, se lo permetti nella sua app, la tua posizione per il percorso. '
+      'POPI non riceve nulla di ritorno e non sa se hai toccato il '
+      'pulsante. Per quanto tempo: POPI non conserva nulla; la '
+      'conservazione presso il fornitore dipende dalle sue regole.\n\n'
       'Fonti dei dati geografici. Mappe: OpenFreeMap, © OpenMapTiles, dati '
       '© OpenStreetMap contributors (licenza ODbL). Elenco dei comuni '
       'italiani: dati ISTAT (licenza CC BY 4.0) e GeoNames (licenza CC BY '
