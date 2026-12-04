@@ -51,6 +51,8 @@ flutter:
   # P5.0: elenco dei comuni italiani incluso nell'app (fonte in assets/comuni/FONTE.md).
   assets:
     - assets/comuni/comuni_it.json
+    # SEC-018: stile mappa (scaricato a mano, vedi assets/mappe/FONTE.md).
+    - assets/mappe/
   # Font inclusi come asset (licenza OFL in assets/fonts/): nessun download a runtime.
   fonts:
     - family: Fraunces

@@ -255,7 +255,7 @@ void main() {
 
   group('CS13: informativa', () {
     test('la versione corrente è 2027-02-eventi-mappe-provvisoria (P5.2)', () {
-      expect(VersioniConsensi.informativa, '2027-02-eventi-mappe-provvisoria');
+      expect(VersioniConsensi.informativa, '2027-02-eventi-mappe-provvisoria-2');
     });
 
     test('contiene le frasi su contatti, messaggi, blocchi e segnalazioni', () {
